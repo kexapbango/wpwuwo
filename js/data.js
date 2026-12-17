@@ -149,6 +149,37 @@ const ARCSK = {
 };
 // In-game changelog (newest first): { v: version label, lines: short plain player words }
 const CHANGELOG = [
+  { v: '6i', lines: [
+    'Changelog, Card Book, Expedition, Fruit bag, Loot bag and the confirm and message boxes have the new dark look, with a round close button.',
+  ] },
+  { v: '6h', lines: [
+    'Skills screen redone: your arc skills as round buttons on the left, your hero in the middle, and the picked skill with its variants on the right.',
+  ] },
+  { v: '6g', lines: [
+    'Settings and Glossary have a darker look. Settings uses switches; the Glossary lists terms on the left and explains the one you tap on the right.',
+  ] },
+  { v: '6f', lines: [
+    'Shop screen redone: the shopkeeper with a speech box on the left, empty shelves on the right.',
+  ] },
+  { v: '6e', lines: [
+    'New Bag button on the main menu: your currency, food, loot and gear in one place. Tap food to eat it.',
+    'The gear window has a darker look.',
+  ] },
+  { v: '6d', lines: [
+    'Gear tab redone: your hero and Combat Power on top, six slots in a row, stats with gear bonuses in gold, and a larger bag you can filter by slot.',
+  ] },
+  { v: '6c', lines: [
+    'Hero screen, Gear tab: the hero with his six slots, his stats under them, and your equipment bag on the right. Tap a bag item or a slot to open it.',
+    'New Remove All and Auto Equip buttons. Auto Equip wears the rarest item for each slot.',
+    'You can dress any hero from here, no swapping needed. The old Equip page and the Equip gear button are gone.',
+    'New hero art for all four heroes.',
+    'Combat Power is on the hero screen (tap the ? beside it for the full Stats page).',
+  ] },
+  { v: '6b', lines: [
+    'Every hero has an element: Archer Wind, Scout Dark, Warden Water, Oracle Light. Elements have no effect in fights yet.',
+    'Character menu: filter heroes by element; each card shows its element.',
+    'Hero screen, Info tab: a short panel (element, role, HP, ATK, DEF). Tap the ? at the bottom for the full Stats page.',
+  ] },
   { v: '6a', lines: [
     'Hero screen: new Costume tab with the hero\'s ability and specials, and what each does.',
     'New Growth page: level, specials and ability, opened from the button at the bottom right of the hero screen.',
@@ -545,11 +576,11 @@ const STATS = [
 ];
 
 const HEROES = [
-  { id:'ranger1',  role:'ranger',   name:'Forest Archer', spr:'ranger1', camp:'ranger', ranged:true,  proj:'arrow', info:'Ranged · bow',            fams:['bow'], base:{ maxhp:90, atk:21, def:3.2, mdef:3.2, crit:.10 }, sp:['critDmg', 'pierce', 'opening'], ab:'eagleEye', cards:['deadeye'] },
-  { id:'ranger2',  role:'assassin', name:'Knife Scout',   spr:'ranger2', camp:'ranger', atkAnim:'throw',  ranged:true,  proj:'knife', info:'Throw · dagger',            fams:['dagger'], base:{ critDmg:1.75, maxhp:105, atk:11, def:3.2, mdef:3.2, crit:.15, combo:.2, comboMax:1, dodge:.15 }, sp:['combo', 'crit', 'dodge'], ab:'shadowStep', cards:['shadowdancer'], counters:true },
-  { id:'ranger3',  role:'tank',     name:'Blade Warden',  spr:'ranger3', camp:'ranger', ranged:false, shield:false,   info:'Melee · spear',           fams:['spear'], base:{ critDmg:1.5, maxhp:145, atk:8, def:15, mdef:15, block:.1, threat:2.5, guard:.3 }, sp:['block', 'lastStand', 'secondWind'], ab:'ironResolve', cards:['unbreakable'] },
+  { id:'ranger1',  role:'ranger',   name:'Forest Archer', spr:'ranger1', el:'wind', camp:'ranger', ranged:true,  proj:'arrow', info:'Ranged · bow',            fams:['bow'], base:{ maxhp:90, atk:21, def:3.2, mdef:3.2, crit:.10 }, sp:['critDmg', 'pierce', 'opening'], ab:'eagleEye', cards:['deadeye'] },
+  { id:'ranger2',  role:'assassin', name:'Knife Scout',   spr:'ranger2', el:'dark', camp:'ranger', atkAnim:'throw',  ranged:true,  proj:'knife', info:'Throw · dagger',            fams:['dagger'], base:{ critDmg:1.75, maxhp:105, atk:11, def:3.2, mdef:3.2, crit:.15, combo:.2, comboMax:1, dodge:.15 }, sp:['combo', 'crit', 'dodge'], ab:'shadowStep', cards:['shadowdancer'], counters:true },
+  { id:'ranger3',  role:'tank',     name:'Blade Warden',  spr:'ranger3', el:'water', camp:'ranger', ranged:false, shield:false,   info:'Melee · spear',           fams:['spear'], base:{ critDmg:1.5, maxhp:145, atk:8, def:15, mdef:15, block:.1, threat:2.5, guard:.3 }, sp:['block', 'lastStand', 'secondWind'], ab:'ironResolve', cards:['unbreakable'] },
   {
-    id: 'dark_oracle3', role: 'mage', name: '3rd Oracle', spr: 'dark_oracle3', camp: 'ranger',
+    id: 'dark_oracle3', role: 'mage', name: '3rd Oracle', spr: 'dark_oracle3', el: 'light', camp: 'ranger',
     atkAnim: 'attack', ranged: true, proj: 'default_orb', info: 'Ranged · staff', fams: ['staff'],
     base: { mp: 18, critDmg: 1.75 }, sp: ['magicPierce', 'spellDrain', 'skillDmg'], ab: 'smite', cards: ['verdict'],
   },

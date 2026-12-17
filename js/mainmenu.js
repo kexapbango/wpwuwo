@@ -8,7 +8,7 @@
     ['mBook', 'Card Book', 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14'],
     ['menuBtn', 'More', 'M4 7h16M4 12h16M4 17h16'],
   ];
-  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Skills', upgrade: 'Growth' };
+  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag' };
   const home = document.createElement('div'); home.id = 'home';
   home.innerHTML = `<img id="hArt" alt=""><button id="hProfile"><i></i><span><b></b><small></small></span></button>
     <div id="hRound">${ROUND.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>
@@ -20,9 +20,9 @@
   const rot = document.createElement('div'); rot.id = 'rotate'; rot.textContent = 'Turn your phone sideways to play.';
   document.body.appendChild(rot);
   const tab = p => document.querySelector(`.tab[data-p="${p}"]`);
-  title.firstChild.onclick = () => {      // Equip and Growth go back to their hero screen, the hero screen to the cards (the Character tab opens them), the rest to the main menu
+  title.firstChild.onclick = () => {      // Growth and Stats go back to their hero screen, the hero screen to the cards (the Character tab opens them), the rest to the main menu
     const id = document.querySelector('.page.on').id;
-    if (id === 'p-equip' || id === 'p-upgrade') openHero(); else (id === 'p-hero' ? tab('equip') : tab('adv')).click();
+    if (id === 'p-upgrade' || id === 'p-hstats') openHero(); else (id === 'p-hero' ? tab('equip') : tab('adv')).click();
   };
   $('hProfile').onclick = () => tab('equip').click();
   home.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.stopPropagation(); $(b.dataset.go).click(); });
@@ -53,7 +53,7 @@
     const on = page === 'adv' && !b.contains('run') && !b.contains('rest') && !b.contains('cut');
     if (b.contains('home') !== on) b.toggle('home', on);
     if (b.contains('advoff') === advOn()) b.toggle('advoff', !advOn());
-    set(title.lastChild, page === 'hero' ? heroTitle() : NAMES[page] || '');
+    set(title.lastChild, page === 'hero' ? heroTitle() : page === 'bag' ? bagTitle() : NAMES[page] || '');
     title.style.visibility = NAMES[page] ? '' : 'hidden';
     if (on) draw();
   }

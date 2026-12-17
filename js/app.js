@@ -21,7 +21,6 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + t.dataset.p)); SFX('click_001');
 });
-$('grid').innerHTML = '<div></div>'.repeat(20);
 // switching back to Adventure: re-measure the canvas
 document.querySelector('.tab[data-p="adv"]').addEventListener('click', () => requestAnimationFrame(Scene.resize));
 

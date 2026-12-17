@@ -1,5 +1,5 @@
 // Gear: the item list, rarity, the stat maths and the equipment bag operations (add, equip, unequip, merge, move from the loot bag).
-// The Equip tab's gear screen (slots, bag grid, the item window) is in js/equip.js.
+// The Equip tab's gear screen (slots, bag grid, the item window) is in js/gearpage.js.
 // Classic script, loaded after js/statmods.js and BEFORE js/adventure.js: heroBase() calls gearApply while the page loads, so this file must exist by then.
 // Only the data below runs at load; everything that reads S, T, run or hero() runs later, from handlers and the run. Numbers are placeholders (rules in GAME_DESIGN 12).
 

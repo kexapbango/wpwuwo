@@ -59,7 +59,6 @@ S.bag = S.bag || [];
 S.book = S.book || {};      // Card Book: ids of cards used in an adventure
 S.loot = S.loot || [];      // loot bag: [{id,n}], see LOOT in data.js
 S.gear = S.gear || { bag: [], eq: {} };      // equipment bag and what each hero wears, see js/gear.js
-if (S.eqUp == null) S.eqUp = true;          // Equip tab: true = the My Equipment panel is pulled up (stats hidden)
 S.up = S.up || {};
 for (const u of Object.values(S.up)) for (const k of ['hp', 'atk', 'def']) if (u[k]) {      // 5v: the separate HP / ATK / DEF upgrades are gone: give their coins back
   for (let n = 0; n < u[k].b; n++) S.coins += Math.round(UP_COST.core.base * Math.pow(UP_COST.core.grow, n));
@@ -173,7 +172,6 @@ function showStats() {
   $('rHunger').style.width = hu + '%'; $('rHunger').classList.toggle('empty', hu <= 0);
   $('rCoins').textContent = r ? r.coins : 0; $('rJunk').textContent = r ? r.junk : 0;
   $('hunger').style.width = hu + '%'; $('coins').textContent = S.coins; $('junk').textContent = S.junk;
-  $('stats').innerHTML = statSheet(heroBase(), hero()); if (typeof layoutInv === 'function') layoutInv();
 }
 function log(text, cls) {
   const p = document.createElement('p'); p.textContent = text; if (cls) p.className = cls;
@@ -459,16 +457,20 @@ function arcPick() {                               // first Arc 1 clear: pick 1 
     $('arcPickList').onclick = ev => { const b = ev.target.closest('[data-ap]'); if (!b || b.disabled) return; const id = b.dataset.ap; S.asks.own.push(id); if (!S.asks.eq) S.asks.eq = id; save(); $('arcPickOv').classList.remove('on'); SFX('click_001'); renderArcSkills(); res(); };
   });
 }
-function renderArcSkills() {                       // Skills tab: owned arc skills, one equipped, variants. Locked while an adventure is running
+const SK_ICON = { meadow: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14zM5 19l8-8', ward: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z', mark: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z' };
+let skSel = null;
+function renderArcSkills() {                       // Skills page: round buttons for the owned arc skills on the left, the hero in the middle, the picked skill and its variants on the right. Locked while an adventure is running
   const A = S.asks, lock = !!S.run, el = $('arcPanel'); if (!el) return;
-  if (!A.own.length) { el.innerHTML = '<h4>Arc skills</h4><p class="upnote">No arc skills yet. Clear Arc 1 to pick your first.</p>'; return; }
-  el.innerHTML = '<h4>Arc skills</h4><p class="upnote">' + (lock ? 'Locked: you are on an adventure.' : 'Equip one arc skill and pick its variant. Locked during an adventure.') + '</p>' + A.own.map(id => {
-    const d = ARCSK[id], eq = A.eq === id, v = A.v[id] || 0;
-    return `<div class="arcc${eq ? ' eq' : ''}"><b>${d.n}</b>${eq ? ' <span class="maxtag">Equipped</span>' : ''}${d.built === false ? ' <small>(effect comes in the next update)</small>' : ''}<div class="arcd">${d.d}</div>` +
-      d.vars.map((x, i) => `<label class="arcv"><input type="radio" name="av_${id}" data-ak="${id}" data-v="${i}" ${i === v ? 'checked' : ''} ${lock ? 'disabled' : ''}><span><b>${x.n}:</b> ${x.d}</span></label>`).join('') +
-      `<button class="cbtn ${eq ? 'grey' : 'green'}" data-ae="${id}" ${lock ? 'disabled' : ''}>${eq ? 'Unequip' : 'Equip'}</button></div>`;
-  }).join('');
+  const art = `assets/portraits/${hero().spr}.webp?v=${VER}`; if ($('skHero').getAttribute('src') !== art) $('skHero').src = art;
+  if (!A.own.includes(skSel)) skSel = A.eq || A.own[0] || null;
+  $('skRail').innerHTML = A.own.map(id => `<button data-sk="${id}" class="${id === skSel ? 'on' : ''}" aria-label="${ARCSK[id].n}"><svg viewBox="0 0 24 24"><path d="${SK_ICON[id] || 'M12 3l2.5 6 6.5.5-5 4.3 1.6 6.4-5.6-3.5-5.6 3.5 1.6-6.4-5-4.3 6.5-.5z'}"/></svg></button>`).join('');
+  if (!skSel) { el.innerHTML = '<div class="skn"><b>No arc skills yet</b><p>Clear Arc 1 to pick your first.</p></div>'; return; }
+  const d = ARCSK[skSel], eq = A.eq === skSel, v = A.v[skSel] || 0, off = lock || d.built === false;
+  el.innerHTML = `<div class="skh"><b>${d.n}</b>${eq ? '<span class="sktag">Equipped</span>' : ''}</div><p class="skd">${d.d}</p>` +
+    d.vars.map((x, i) => `<label class="trow"><span><b>${x.n}</b><small>${x.d}</small></span><input type="radio" name="av_${skSel}" data-ak="${skSel}" data-v="${i}" ${i === v ? 'checked' : ''} ${off ? 'disabled' : ''}></label>`).join('') +
+    `<div class="skf"><small>${lock ? 'Locked while you are on an adventure.' : ''}</small><button class="cbtn" data-ae="${skSel}" ${off ? 'disabled' : ''}>${d.built === false ? 'Unavailable' : eq ? 'Unequip' : 'Equip'}</button></div>`;
 }
+$('skRail').addEventListener('click', ev => { const b = ev.target.closest('[data-sk]'); if (!b) return; skSel = b.dataset.sk; SFX('click_001'); renderArcSkills(); });
 $('arcPanel').addEventListener('click', ev => { if (S.run) return; const b = ev.target.closest('[data-ae]'); if (!b) return; S.asks.eq = S.asks.eq === b.dataset.ae ? null : b.dataset.ae; save(); renderArcSkills(); });
 $('arcPanel').addEventListener('change', ev => { const r = ev.target.closest('[data-ak]'); if (!r || S.run) return; S.asks.v[r.dataset.ak] = +r.dataset.v; save(); renderArcSkills(); });
 document.querySelector('.tab[data-p="skills"]').addEventListener('click', renderArcSkills); renderArcSkills();
@@ -606,13 +608,8 @@ $('abandon').onclick = async () => {
   if (gearNote) message('Equipment', gearNote.replace(/^<br>/, ''));
 };
 
-// ---------- hero select (Equip tab: < and > swap the hero between runs) ----------
-const heroLine = h => (ROLES[h.role] ? ROLES[h.role].n + ' · ' : '') + h.info;
-function applyHero() { const h = hero(); Scene.setHero(h); $('heroName').textContent = h.name; $('heroInfo').textContent = heroLine(h); showStats(); if (typeof renderGear === 'function') renderGear(); }
-function swapHero(d) {
-  if (run) { $('heroInfo').textContent = 'Heroes can only be swapped between runs.'; SFX('back_001'); setTimeout(() => $('heroInfo').textContent = heroLine(hero()), 2200); return; }
-  S.hero = HEROES[(HEROES.indexOf(hero()) + d + HEROES.length) % HEROES.length].id; save(); applyHero(); SFX('click_001');
-}
+// ---------- the active hero (the hero screen's Gear tab shows any hero; heroes are made active in the Character menu) ----------
+function applyHero() { Scene.setHero(hero()); showStats(); if (typeof renderGear === 'function') renderGear(); }
 // ---------- Upgrade tab ----------
 // Quick switch (Step 4d-4b): tapping the same - or + twice quickly shows x5 / x10 chips next to it for a few seconds (switching bought levels only; buying stays one by one)
 let quick = null, qlast = null;
@@ -666,8 +663,7 @@ function renderUp() {
 }
 document.querySelector('.tab[data-p="upgrade"]').addEventListener('click', () => { upHero = hero(); renderUp(); });
 
-$('heroPrev').onclick = () => swapHero(-1); $('heroNext').onclick = () => swapHero(1);
-Scene.preview($('heroCv')); applyHero();
+applyHero();
 
 // ---------- boot: restore a saved run as resting, and count time spent away ----------
 setTitle();

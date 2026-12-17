@@ -32,7 +32,7 @@ function drawExp() {
     const f = expFound(); go = true;
     info = `${away.name} is back` + (f.length ? ' with:<br>' + f.map(expName).join('<br>') : ' with nothing this time.');
   }
-  $('expInfo').innerHTML = info + (expNote ? `<br><b style="color:#c62828">${expNote}</b>` : ''); $('expBtns').innerHTML = btns; $('expGo').style.display = go ? '' : 'none';
+  $('expInfo').innerHTML = info + (expNote ? `<br><b style="color:#ff8a80">${expNote}</b>` : ''); $('expBtns').innerHTML = btns; $('expGo').style.display = go ? '' : 'none';
   $('expBtns').querySelectorAll('button').forEach(b => b.onclick = () => { expSend(b.dataset.h); expNote = ''; SFX('click_001'); drawExp(); });
   $('expN').textContent = expBack() ? '!' : '';
 }

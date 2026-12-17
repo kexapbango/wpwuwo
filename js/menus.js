@@ -1,8 +1,11 @@
 // Menu button, Stats window, Changelog, Settings, Glossary windows.
 // Classic script, loaded after js/adventure.js: shares its globals (S, T, run, $, Scene, ...). Everything here runs after the core file has loaded.
 // Glossary (Step 4d-4b)
-function openGlossary() { $('gloList').innerHTML = GLOSSARY.map(([t, c, d]) => `<div class="gterm"><b class="${c}">${t}</b>: ${d}</div>`).join(''); $('gloOv').classList.add('on'); SFX('open_001'); }
-document.querySelectorAll('.gloBtn').forEach(b => b.onclick = openGlossary); $('gloClose').onclick = () => { $('gloOv').classList.remove('on'); SFX('click_001'); };
+let gloSel = 0;
+function gloShow(k) { const [t, c, d] = GLOSSARY[gloSel = k]; $('gloList').querySelectorAll('.gt').forEach((b, i) => b.classList.toggle('on', i === k)); $('gloText').className = 'c-' + c; $('gloText').innerHTML = `<b>${t}</b><p>${d}</p>`; $('gloText').scrollTop = 0; }
+function openGlossary() { $('gloList').innerHTML = GLOSSARY.map(([t, c], i) => `<button class="gt c-${c}" data-k="${i}"><i></i>${t}</button>`).join(''); gloShow(gloSel); $('gloOv').classList.add('on'); SFX('open_001'); }
+$('gloList').onclick = e => { const b = e.target.closest('.gt'); if (b) { gloShow(+b.dataset.k); SFX('click_001'); } };
+document.querySelectorAll('.gloBtn').forEach(b => b.onclick = openGlossary); $('gloClose').onclick = () => { $('gloOv').classList.remove('on'); SFX('close_001'); };
 
 // Menu + full stat view (Step 4d-8a)
 const DT_NAME = { phys: 'Physical', mag: 'Magical', hyb: 'Hybrid' };
