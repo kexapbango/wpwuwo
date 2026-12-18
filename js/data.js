@@ -149,6 +149,33 @@ const ARCSK = {
 };
 // In-game changelog (newest first): { v: version label, lines: short plain player words }
 const CHANGELOG = [
+  { v: '6p', lines: [
+    'Growth page: the stat list is dark thin rows like the Stats page, and the Level, special and ability cards are dark with off-white buttons.',
+    'Special tab: the level badge has a lighter fill and a gold ring and is no longer cut off at the left edge.',
+  ] },
+  { v: '6o', lines: [
+    'Hunger, coins and scrap no longer show on every screen: only the main menu has them, and the Shop shows your coins.',
+    'DEF and MDEF show only the damage they block; the DEF points in brackets are gone.',
+    'Costume tab: the Skill tab shows only the hero\'s ability, as plain text on the background. The specials moved to a new Special tab. The costume picker sits under the hero\'s feet, in the same place for every hero.',
+  ] },
+  { v: '6n', lines: [
+    'The Stats page now follows the Brown Dust 2 screen: dark thin rows with an icon, the total, the gold extra over the hero\'s base stats and a ? that explains the stat. Combat Power sits on top.',
+    'Costume tab: the skill icons are one row of round chips and the skill card scrolls above the Upgrade button instead of running under it.',
+  ] },
+  { v: '6m', lines: [
+    'Fixed a harmless error that showed in the browser console when you opened the Character menu.',
+  ] },
+  { v: '6l', lines: [
+    'Eight new heroes (13 costumes) appear in the roster as locked placeholders: tap one to look at it, double tap says it is unavailable.',
+    'Heroes now have a hero name and a costume name. Roster cards are smaller, with the costume name above the hero name.',
+    'The Costume screen has three tabs: Skill, Profile (an ID card) and Line.',
+  ] },
+  { v: '6k', lines: [
+    'Debug window and the weapon fit screen redone for landscape: the weapon preview stays on the left while you scroll the controls on the right.',
+  ] },
+  { v: '6j', lines: [
+    'The Stats window has the new dark look: tabs on top and the stats in two columns of thin rows.',
+  ] },
   { v: '6i', lines: [
     'Changelog, Card Book, Expedition, Fruit bag, Loot bag and the confirm and message boxes have the new dark look, with a round close button.',
   ] },

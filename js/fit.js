@@ -29,16 +29,16 @@
 
   function build() {
     const st = document.createElement('style');
-    st.textContent = `#fitOv{z-index:60} #fitBox{width:96%;max-height:96%;overflow-y:auto;background:#f9ebcb;border:.2em solid #2b1d14;border-radius:1em;padding:.6em;font-size:.8em;text-align:left;user-select:text;-webkit-user-select:text}
-#fitBox h3{margin:0 0 .3em;font-size:1.2em} #fitCv{width:100%;display:block;border-radius:.6em;background:linear-gradient(#cfe8f5,#e8f2d8)}
-.fsec{font-weight:bold;font-size:1.05em;margin:.7em 0 .15em;border-top:.12em solid #2b1d14;padding-top:.3em} .fhelp{font-size:.78em;opacity:.8;margin:.1em 0 .3em} #fitBox.nohelp .fhelp{display:none} #fHelp{float:right;font-size:.7em}\n.fchips{display:flex;flex-wrap:wrap;gap:.3em;margin:.25em 0;align-items:center} .fchips>span{font-size:.8em;opacity:.7;width:100%}
-.fchip{font:inherit;color:#2b1d14;padding:.3em .6em;border:.15em solid #2b1d14;border-radius:.6em;background:#fff6dc;cursor:pointer} .fchip.on{background:#ffa62b} .fchip.dot::after{content:' \\2022';color:#d33}
-.fdes{display:flex;flex-wrap:wrap;gap:.3em;margin:.25em 0} .fdes canvas{width:calc(25% - .3em);height:3.6em;border:.15em solid #2b1d14;border-radius:.5em;background:#fff6dc;cursor:pointer} .fdes canvas.on{background:#ffa62b} .fdes canvas.use{border-color:#d33}
+    st.textContent = `#fitOv{z-index:60} #fitBox{width:96%;max-height:94%;overflow-y:auto;display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);column-gap:1em;align-content:start;background:#2c3342;color:#f1eee7;border-radius:.6em;padding:.6em .9em;font-size:.8em;text-align:left;user-select:text;-webkit-user-select:text}
+#fitBox>*{grid-column:2;min-width:0} #fitBox>#fitCv{grid-column:1;grid-row:1/span 40;position:sticky;top:0;align-self:start} #fitBox h3{margin:0 0 .3em;font-size:1.2em;display:flex;align-items:center;gap:.5em} #fHelp{margin-left:auto} #fitCv{width:100%;height:auto;display:block;border-radius:.6em;background:linear-gradient(#cfe8f5,#e8f2d8)}
+.fsec{font-weight:bold;font-size:1.05em;margin:.7em 0 .15em;border-top:.1em solid #fff2;padding-top:.3em} .fhelp{font-size:.78em;opacity:.8;margin:.1em 0 .3em} #fitBox.nohelp .fhelp{display:none}\n.fchips{display:flex;flex-wrap:wrap;gap:.3em;margin:.25em 0;align-items:center} .fchips>span{font-size:.8em;opacity:.7;width:100%}
+.fchip{font:inherit;color:#f1eee7;padding:.3em .7em;border:0;border-radius:1em;background:#fff1;cursor:pointer} .fchip.on{background:#f4b73e;color:#23252c;font-weight:700} #fitBox .wx{width:2.2em;height:2.2em;font-size:1em} .fchip.dot::after{content:' \\2022';color:#d33}
+.fdes{display:flex;flex-wrap:wrap;gap:.3em;margin:.25em 0} .fdes canvas{width:calc(25% - .3em);height:3.6em;border:.12em solid #fff2;border-radius:.5em;background:#e9e6df;cursor:pointer} .fdes canvas.on{background:#f4b73e} .fdes canvas.use{border-color:#ff8a80}
 .frow{display:flex;align-items:center;gap:.3em;margin:.15em 0} .frow label{width:7.5em;flex:none} .frow input[type=range]{flex:1;min-width:0} .frow b{width:3.3em;text-align:right;flex:none}
-#fitSrc{font-size:.85em;margin:.2em 0} #fitOut{width:100%;height:9em;font:.75em monospace;user-select:text;-webkit-user-select:text} #fitBox select{font:inherit;padding:.2em}`;
+#fitSrc{font-size:.85em;margin:.2em 0} #fitOut{width:100%;height:9em;background:#1f2430;color:#f1eee7;border:.1em solid #fff2;border-radius:.4em;font:.75em monospace;user-select:text;-webkit-user-select:text} #fitBox select{font:inherit;padding:.2em;background:#1f2430;color:#f1eee7;border:.1em solid #fff2;border-radius:.3em}`;
     document.head.appendChild(st);
     el = document.createElement('div'); el.className = 'ov'; el.id = 'fitOv';
-    el.innerHTML = `<div id="fitBox"><h3>Weapon fit <button class="fchip" id="fHelp">? Help: on</button></h3><canvas id="fitCv" width="540" height="400"></canvas>
+    el.innerHTML = `<div id="fitBox"><h3>Weapon fit <button class="fchip" id="fHelp">? Help: on</button><button class="wx" id="fX" aria-label="Close">&#10005;</button></h3><canvas id="fitCv" width="540" height="400"></canvas>
 <div class="fsec">1. Pick the hero and the pose</div>
 <div class="fchips" id="fHero"></div><div class="fhelp" id="hHero"></div><div class="fchips" id="fAnim"></div><div class="fhelp" id="hAnim"></div>
 <div class="fsec">2. Pick the weapon</div>
@@ -50,7 +50,7 @@
 <textarea id="fitOut" readonly placeholder="Export prints the numbers here"></textarea>
 <div class="fsec">Advanced</div><div class="fchips" id="fTag"></div><div class="fhelp" id="hTag"></div></div>`;
     for (const k in HELP) el.querySelector('#' + k).innerHTML = lines(HELP[k]);
-    el.querySelector('#fHelp').onclick = () => { FS.help = !FS.help; el.querySelector('#fitBox').classList.toggle('nohelp', !FS.help); el.querySelector('#fHelp').textContent = FS.help ? '? Help: on' : '? Help: off'; };
+    el.querySelector('#fX').onclick = () => closeFit(); el.querySelector('#fHelp').onclick = () => { FS.help = !FS.help; el.querySelector('#fitBox').classList.toggle('nohelp', !FS.help); el.querySelector('#fHelp').textContent = FS.help ? '? Help: on' : '? Help: off'; };
     $('wrap').appendChild(el); cv = $('fitCv'); ctx = cv.getContext('2d');
     $('fSl').innerHTML = SL.map(([k, n, lo, hi, s, h]) => `<div class="frow"><label>${n}</label><button class="fchip" data-m="${k}" data-s="${-s}">-</button><input type="range" id="sl_${k}" min="${lo}" max="${hi}" step="${s}"><button class="fchip" data-m="${k}" data-s="${s}">+</button><b id="sv_${k}"></b></div><div class="fhelp">${h}</div>`).join('') +
       `<div class="frow"><label>Time</label><input type="range" id="sl_t" min="0" max="1" step=".01"><button class="fchip" id="fPlay">Play</button></div><div class="fhelp">Scrub through the animation, or press Play to run it.</div>`;

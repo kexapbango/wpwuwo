@@ -49,8 +49,10 @@
     set($('hArc'), `<small>Arc ${a + 1}</small><b>${stage(a).name}</b><div>Day ${run ? run.day : 1}</div>`);
   }
   function sync() {
-    const b = document.body.classList, page = document.querySelector('.page.on').id.slice(2);
+    const cur = document.querySelector('.page.on'); if (!cur) return;       // a tab click switches pages in two steps; skip the moment in between
+    const b = document.body.classList, page = cur.id.slice(2);
     const on = page === 'adv' && !b.contains('run') && !b.contains('rest') && !b.contains('cut');
+    document.body.dataset.page = page;
     if (b.contains('home') !== on) b.toggle('home', on);
     if (b.contains('advoff') === advOn()) b.toggle('advoff', !advOn());
     set(title.lastChild, page === 'hero' ? heroTitle() : page === 'bag' ? bagTitle() : NAMES[page] || '');

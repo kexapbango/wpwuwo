@@ -20,6 +20,7 @@ body { background:#14161b; font-family:system-ui, -apple-system, "Segoe UI", Rob
 #top { height:var(--bar); padding:.4em .7em; background:var(--ch); justify-content:flex-end; }
 #top .pill { flex:none; min-width:6.5em; background:var(--glass); }
 #top .pill.hung { flex:none; width:11em; }
+#top .pill { display:none; } body[data-page="shop"] #top .pill.cn { display:flex; }      /* the main menu has its own currency row; BD2 shows one currency on its store */
 #title { display:flex; align-items:center; gap:.7em; margin-right:auto; color:var(--text); font-size:1.4em; }
 #title button { font:inherit; color:inherit; background:var(--ch2); border:0; border-radius:2em; width:2.6em; height:1.8em; }
 body.run #title { display:none; }
@@ -84,7 +85,7 @@ body.home.advoff .tab.mid { background:#6d6f76; color:#b5b7bd; box-shadow:none; 
 #cInfo { position:absolute; left:.8em; bottom:.8em; width:34%; display:flex; flex-direction:column; gap:.15em; padding:.7em .9em; background:var(--glass); border-radius:.8em; }
 #cInfo small { color:var(--gold); } #cInfo b { font-size:1.5em; } #cInfo span { opacity:.75; margin-bottom:.5em; }
 #cInfo .cbtn { align-self:flex-start; min-width:7em; }
-#cGrid { position:absolute; left:40%; right:.8em; top:4.2em; bottom:.8em; display:grid; grid-template-columns:repeat(auto-fill, minmax(7.4em, 1fr)); grid-auto-rows:min-content; gap:.6em; overflow-y:auto; align-content:start; }
+#cGrid { position:absolute; left:40%; right:.8em; top:4.2em; bottom:.8em; display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); grid-auto-rows:min-content; gap:.4em; overflow-y:auto; align-content:start; }
 .hc { position:relative; aspect-ratio:3/4.2; padding:0; border:.16em solid transparent; border-radius:.6em; overflow:hidden; background:var(--ch2); color:var(--text); font:inherit; cursor:pointer; text-align:left; }
 .hc img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:top center; }
 .hc::after { content:''; position:absolute; inset:45% 0 0; background:linear-gradient(transparent, #000b); }
@@ -109,14 +110,9 @@ body:not(.home) #tabs { display:none; }
 #hsGear { position:absolute; left:6em; bottom:.8em; min-width:7em; }
 
 #hsGrow { position:absolute; right:.8em; bottom:.8em; min-width:10em; }
-#p-hero[data-tab="costume"] #hBrief, #p-hero[data-tab="costume"] #hBar, #p-hero[data-tab="costume"] #hsGear, #p-hero:not([data-tab="costume"]) #hCos { display:none; }
+#p-hero[data-tab="costume"] #hBrief, #p-hero[data-tab="costume"] #hBar, #p-hero[data-tab="costume"] #hsGear, #p-hero:not([data-tab="costume"]) #hCos, #p-hero:not([data-tab="costume"]) #hPick { display:none; }
 /* Costume tab: skill chips on top, the selected skill's text in a light card */
 #hCos { position:absolute; right:.8em; top:.8em; bottom:4.4em; width:40%; display:flex; flex-direction:column; gap:.7em; overflow-y:auto; }
-.ccs { display:flex; flex-wrap:wrap; gap:.5em; }
-.cc { display:flex; align-items:center; gap:.5em; padding:.3em .9em .3em .3em; border:.12em solid transparent; border-radius:3em; background:var(--glass); color:var(--text); font:inherit; font-size:.85em; cursor:pointer; }
-.cc img, .cc b { width:2.4em; height:2.4em; border-radius:50%; object-fit:cover; flex:none; }
-.cc b { display:flex; align-items:center; justify-content:center; background:var(--ch2); color:var(--gold); }
-.cc.on { border-color:var(--gold); }
 #hCos section { font-size:.85em; padding:.9em 1em; background:var(--paper); color:#23252c; border-radius:.8em; line-height:1.4; }
 #hCos header { display:flex; align-items:center; gap:.8em; margin-bottom:.5em; }
 #hCos header img, #hCos header i { width:4.4em; height:4.4em; border-radius:22%; flex:none; object-fit:cover; box-shadow:0 .15em .5em #0006; }
@@ -188,9 +184,17 @@ body:not(.home) #tabs { display:none; }
 /* Stats page */
 #p-hstats { overflow:hidden; color:var(--text); background:radial-gradient(ellipse at 50% 40%, #2c3242 0%, #12141b 75%); }
 #p-hstats h2 { position:absolute; left:0; right:0; top:.5em; margin:0; text-align:center; font-size:1.6em; font-weight:500; }
-#sStats { position:absolute; left:2.5em; top:3.6em; bottom:.8em; width:56%; margin:0; padding:.5em; overflow-y:auto; align-content:start; grid-template-columns:repeat(2, 1fr); font-size:.85em; background:var(--paper); border-radius:.8em; }
-#sSide { position:absolute; left:calc(2.5em + 58%); right:2.5em; top:3.6em; display:flex; flex-direction:column; }
-#sSide p { display:flex; justify-content:space-between; align-items:center; margin:0; padding:.7em .3em; border-bottom:.1em solid #fff3; } #sSide p span { opacity:.75; } #sSide p b { display:flex; align-items:center; gap:.4em; font-weight:600; }
+#sCP { position:absolute; left:0; right:0; top:3.6em; display:flex; align-items:center; justify-content:center; gap:.5em; font-size:1.15em; cursor:pointer; } #sCP b { font-weight:600; } #sCP .si { width:1.3em; height:1.3em; }
+#sStats, #sSide { position:absolute; top:6.6em; bottom:.6em; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#fff4 transparent; }
+#sStats { left:7%; width:42%; } #sSide { left:51%; width:42%; top:7.3em; }
+#sStats .sg { display:block; margin:.7em 0 .1em; padding:0 .2em; font-style:normal; font-size:.7em; letter-spacing:.08em; text-transform:uppercase; opacity:.5; } #sStats .sg:first-child { margin-top:0; }
+.sr { display:flex; align-items:center; gap:.55em; margin:0; padding:.5em .2em; border-bottom:.08em solid #fff2; font-size:.95em; cursor:pointer; }
+.sr .si { width:1.3em; height:1.3em; flex:none; } .si { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; } .si .dot { fill:currentColor; stroke:none; opacity:.55; }
+.sr > span { flex:1; min-width:0; } .sr > b { font-weight:600; } .sr > b.gold { color:var(--gold); } .sr > em { font-style:normal; color:var(--gold); min-width:3.6em; text-align:right; }
+.sr.z > b, .sr.z > span, .sr.z > .si { opacity:.55; } .sr > .el { flex:none; width:1.3em; height:1.3em; }
+.sq { flex:none; width:1.4em; height:1.4em; padding:0; border:0; border-radius:50%; background:#8b8e97; color:#1a1c22; font:inherit; font-size:.8em; font-weight:700; line-height:1.4em; text-align:center; }
+#sSide .sr > span { flex:1; } #sSide .sr > b { text-align:right; }
+#p-hstats .stip { background:#171b24; color:var(--text); border:.1em solid #fff2; box-shadow:none; } #p-hstats .stip::before { border-bottom-color:#171b24; } #p-hstats .stip.up::before { border-top-color:#171b24; border-bottom-color:transparent; }
 /* hero screen, Gear tab: slots around the hero, stat list, equipment bag */
 #p-hero:not([data-tab="gear"]) #hGear { display:none; }
 #p-hero[data-tab="gear"] #hsArt, #p-hero[data-tab="gear"] #hBrief, #p-hero[data-tab="gear"] #hBar, #p-hero[data-tab="gear"] #hsGrow { display:none; }
@@ -289,3 +293,60 @@ body:not(.home) #tabs { display:none; }
 #bagOv #bagGrid, #lootOv #lootGrid { grid-template-columns:repeat(6,minmax(0,1fr)); flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; align-content:start; }
 #bagInfo, #lootInfo { flex:none; }
 #bookList h4 { background:none; color:var(--text); text-align:left; padding:0; border-radius:0; }
+/* Stats window (menu): thin rows like the BD2 stats screen, two columns */
+.wt small { display:block; margin-top:.1em; font-size:.8em; opacity:.65; }
+#statOv #stTabs { flex:none; display:flex; justify-content:flex-start; gap:.4em; margin:0; padding:.5em 1.1em 0; }
+#statOv .stab { border:0; background:#fff1; color:var(--text); font-size:.85em; padding:.3em 1em; } #statOv .stab.on { background:var(--paper); color:#23252c; font-weight:700; }
+#statOv #stBody { grid-template-columns:repeat(2,1fr); column-gap:1.6em; row-gap:0; margin:.2em 0; font-size:.9em; }
+#statOv #stBody span[data-k] { display:flex; justify-content:space-between; align-items:center; padding:.5em .2em; border-bottom:.1em solid #fff2; color:var(--text); } #statOv #stBody span b { font-weight:600; } #statOv #stBody span.z { opacity:.5; }
+#statOv #stBody i.sg { margin-top:.7em; padding-bottom:.2em; font-size:.85em; letter-spacing:0; text-transform:none; color:var(--text); opacity:.6; border-bottom-color:#fff2; }
+#stAbil p { margin:.5em 0 0; font-size:.85em; line-height:1.45; }
+#statOv .kw.r, #statOv .uv.r { color:#ff8a80; } #statOv .kw.m, #statOv .uv.m { color:#c9a0ff; } #statOv .kw.b, #statOv .uv.b { color:#7fb6ff; } #statOv .kw.g, #statOv .uv.g { color:#7fd98a; } #statOv .kw.y, #statOv .uv.y { color:#ffd36a; }
+#statOv #stBody span[data-k] { background:none; border-radius:0; padding:.5em .2em; }
+#statOv .stip { background:#171b24; color:var(--text); border:.1em solid #fff2; box-shadow:none; }
+#statOv .stip::before { border-bottom-color:#171b24; } #statOv .stip.up::before { border-top-color:#171b24; border-bottom-color:transparent; }
+/* Debug window and weapon fit screen (tools): dark, landscape-first */
+#dbgOv .dgrid { grid-template-columns:repeat(3,1fr); margin:.2em 0 .4em; } #dbgOv .dcards { grid-template-columns:repeat(3,1fr); margin:.2em 0 .4em; }
+#dbgOv .dgrid button, #dbgOv .dcards button { border:0; border-radius:.4em; background:#fff1; color:var(--text); font-size:.8em; } #dbgOv .dgrid button:disabled { opacity:.35; } #dbgOv .dgrid button.danger { background:#d4483c; color:#fff; }
+#dbgOv .dcards button { border-left:.35em solid var(--rc); } #dbgOv .dcards .dh { border-bottom-color:#fff3; background:none; color:var(--text); }
+/* Roster: small cards like the BD2 swap screen (costume name small above the hero name), placeholder heroes greyed out */
+.hc { border-width:.14em; border-radius:.4em; } .hc span { left:.35em; right:.35em; bottom:.3em; }
+.hc span small { font-size:.6em; opacity:.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hc b { font-size:.8em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hc em { font-size:.7em; }
+.hc .el { right:.25em; top:.25em; font-size:.7em; } .hc u { top:1.9em; right:.25em; font-size:.6em; }
+.hc.ph img, .hl.ph i { filter:grayscale(1) brightness(.55); } .hc img[src*="ph_marug"] { object-position:center; } .hl i[style*="ph_marug"] { background-position:center; background-size:cover; }
+/* Costume tab: costume and hero name, costume picker, tabs Skill / Profile / Line */
+.chd b { display:block; font-size:1.3em; } .chd em { font-style:normal; font-size:.85em; opacity:.65; }
+.cst { display:flex; border-bottom:.1em solid #fff3; } .cst button { flex:1; padding:.5em 0; border:0; border-bottom:.15em solid transparent; background:none; color:var(--text); font:inherit; opacity:.55; cursor:pointer; } .cst button.on { opacity:1; font-weight:700; border-bottom-color:var(--gold); }
+#hCos section.cbody { background:none; color:var(--text); padding:.2em 0; } #hCos .sk + .sk { margin-top:1em; padding-top:.8em; border-top:.08em solid #fff2; }
+#hCos header em { color:inherit; opacity:.65; }
+.idh { display:flex; align-items:center; gap:.7em; margin-bottom:.4em; } .idh .pt { width:3.4em; height:3.4em; border-radius:50%; background:#cfd6da no-repeat top center / 230%; flex:none; } .idh span { flex:1; } .idh b { display:block; font-size:1.2em; } .idh em { font-style:normal; opacity:.65; } .idh .el { width:2.2em; height:2.2em; }
+.idc p:not(.story) { display:flex; justify-content:space-between; gap:1em; margin:0; padding:.3em 0; border-bottom:.08em solid #fff2; } .idc p span { opacity:.65; } .idc p b { text-align:right; font-weight:600; }
+.idc .story { margin:.6em 0 0; opacity:.85; line-height:1.5; }
+.lq { padding:.5em 0; border-bottom:.08em solid #fff2; } .lq:last-child { border-bottom:0; } .lq small { opacity:.6; } .lq p { margin:.15em 0 0; }
+#hCos > * { flex:none; } #p-hero[data-ph="1"] #hCos { bottom:.8em; }
+/* Costume tab: the skill icons are one row of round chips (the card names the skill); the card scrolls on its own and stops above the Upgrade button */
+#hCos { overflow:hidden; bottom:5em; } #p-hero[data-ph="1"] #hCos { bottom:.8em; }
+#hCos > section.cbody { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#fff4 transparent; }
+.chd b { font-size:1.15em; }
+
+/* Costume tab: the costume picker under the hero's feet (same spot for every hero) */
+#hPick { position:absolute; left:16%; width:38%; bottom:.7em; display:flex; flex-direction:column; align-items:center; gap:.25em; pointer-events:none; } #hPick small { font-size:.75em; text-shadow:0 .1em .3em #000; } #hPick div { display:flex; gap:.5em; }
+.cp { pointer-events:auto; flex:none; width:3.2em; height:3.2em; padding:0; border:.15em solid #fff5; border-radius:50%; overflow:hidden; background:var(--ch2); } .cp img { width:100%; height:100%; object-fit:cover; object-position:top center; } .cp.on { border-color:var(--gold); }
+
+/* 6p Growth page: dark thin rows like the Stats page; the Level / special / ability cards are dark; highlights lightened for dark panels */
+#p-upgrade .uprow { background:var(--glass); color:var(--text); }
+#p-upgrade .uprow .un small { color:var(--text); opacity:.65; }
+#p-upgrade .uprow .ub { background:var(--paper); color:#23252c; font-weight:700; } #p-upgrade .uprow .ub:disabled { background:#fff2; color:#fff6; filter:none; }
+#p-upgrade .uprow .ub.qx { background:var(--gold); color:#23252c; }
+#p-upgrade .uprow .ubuy { background:var(--paper); color:#23252c; box-shadow:none; } #p-upgrade .uprow .ubuy:disabled { background:none; color:#fff9; box-shadow:inset 0 0 0 .1em #fff4; filter:none; }
+#upStats { padding:0 .2em; background:none; border-radius:0; column-gap:1.6em; row-gap:0; font-size:.85em; }
+#upStats span[data-k] { display:flex; justify-content:space-between; align-items:center; padding:.45em .2em; border:0; border-bottom:.08em solid #fff2; border-radius:0; background:none; color:var(--text); }
+#upStats span[data-k] b { font-weight:600; color:inherit; font-variant-numeric:tabular-nums; } #upStats span.z { opacity:.5; }
+#upStats i.sg { margin-top:.7em; padding-bottom:.2em; font-size:.85em; letter-spacing:0; text-transform:none; color:var(--text); opacity:.6; border-bottom-color:#fff2; }
+#p-upgrade .stip { background:#171b24; color:var(--text); border:.1em solid #fff2; box-shadow:none; } #p-upgrade .stip::before { border-bottom-color:#171b24; } #p-upgrade .stip.up::before { border-top-color:#171b24; border-bottom-color:transparent; }
+#p-upgrade .kw, #p-upgrade .uv, #hCos .kw, #hCos .uv { color:#ffb36b; }
+#p-upgrade .kw.r, #p-upgrade .uv.r, #hCos .kw.r, #hCos .uv.r { color:#ff8a80; } #p-upgrade .kw.m, #p-upgrade .uv.m, #hCos .kw.m, #hCos .uv.m { color:#c9a0ff; } #p-upgrade .kw.b, #p-upgrade .uv.b, #hCos .kw.b, #hCos .uv.b { color:#7fb6ff; }
+#p-upgrade .kw.g, #p-upgrade .uv.g, #hCos .kw.g, #hCos .uv.g { color:#7fd98a; } #p-upgrade .kw.y, #p-upgrade .uv.y, #hCos .kw.y, #hCos .uv.y { color:#ffd36a; }
+/* 6p Costume tab, Special: the level badge gets a lighter fill and a gold ring, and room so the scroll box does not clip it */
+#hCos section.cbody { padding:.2em .4em .2em .3em; }
+#hCos header i { background:#3b4254; box-shadow:inset 0 0 0 .08em #f2bd4a99; }

@@ -77,8 +77,9 @@ const advOn = () => !!S.advOn;                                            // Adv
 let chal = null;                                                          // Boss Challenge in progress: { arc, mul, diff } (Step 4c-6)
 const arcNow = () => chal ? chal.arc : S.arc;                               // the arc being played (a challenge plays an earlier arc)
 const kNow = () => T.DEF_K * Math.pow(T.K_ARC, arcNow() || 0);             // K of the arc being played (K_ARC per arc; enemy DEF is scaled by the same factor, so blocked shares never depend on it)
+const heroRaw = h => Object.assign({}, HERO_BASE, (ROLES[h.role] || {}).base, h.base);      // a hero's own base stats: no level, upgrades or gear (the Stats page shows the gain over these)
 function heroBase(h = hero()) {                 // base stats + Upgrade tab (core % of this hero's base, then its specials)
-  const p = Object.assign({}, HERO_BASE, (ROLES[h.role] || {}).base, h.base), b0 = Object.assign({}, p);
+  const b0 = heroRaw(h), p = Object.assign({}, b0);
   const lv = 1 + upOf(h.id, 'lv').u, gm = (lv + 10) / 11;
   p.maxhp *= (lv + 5) / 6; p.atk *= gm; p.mp *= gm;
   for (const k of h.sp || []) UP_SPECIAL[k].f(p, Math.min(UP_SPECIAL[k].max, upOf(h.id, k).u));
@@ -88,19 +89,29 @@ function heroBase(h = hero()) {                 // base stats + Upgrade tab (cor
 }
 // every stat of a hero build, even the empty ones (Equip + Upgrade tabs); b = a heroBase() result
 const STAT_GROUPS = [['Core', ['maxhp', 'atk', 'mp', 'def', 'mdef']], ['Offense', ['spd', 'crit', 'critDmg', 'acc', 'ppen', 'mpen', 'combo', 'steal', 'vamp']], ['Defense', ['dodge', 'block', 'dr', 'resil', 'eres', 'rgn', 'ahl', 'thorns']], ['Hero', ['opening', 'lastStand', 'swChance', 'skdmg', 'smdmg', 'jgdmg', 'smvamp']]];
-function statSheet(b, h, adv) {      // adv = the adventure view: card-only stats (Thorns, lifesteal, spellvamp, accuracy, resilience) show only when above 0
+// The stat rows of a hero build, in groups: [[group name, [{ k, s (the STATS entry), v (shown value), z (empty), t (tap text), gs (gain over the base b0, e.g. '+12' or '+4.5%'; '' when none or no b0) }]]]
+function statList(b, h, b0) {      // adv view: card-only stats (Thorns, lifesteal, spellvamp, accuracy, resilience) show only when above 0
                        // the stats EVERY hero has (even when empty) + the hero's own special stats (only the ones in his `sp` list, e.g. 2nd Wind only on the Warden)
-  const pc = x => Math.round(x * 1000) / 10 + '%', fm = { n: x => Math.round(x), r: x => Math.round(x * 10) / 10, p: pc, x: v => pc(v - 1), d: x => Math.round(100 * x / (x + kNow())) + '% (' + Math.round(x) + ')' };      // d = DEF: damage blocked first, DEF points in brackets
+  const pc = x => Math.round(x * 1000) / 10 + '%', bl = x => Math.round(100 * x / (x + kNow())), fm = { n: x => Math.round(x), r: x => Math.round(x * 10) / 10, p: pc, x: v => pc(v - 1), d: x => bl(x) + '%' };      // d = DEF: the damage blocked
+  const gm = { n: (a, c) => Math.round(a) - Math.round(c), r: (a, c) => Math.round((a - c) * 10) / 10, p: (a, c) => pc(a - c), x: (a, c) => pc(a - c), d: (a, c) => bl(a) - bl(c) + '%' };      // gain over the base, in the shown unit
   const by = {}; for (const s of STATS) { if (s.k === 'spd' && !T.SPEED_ON) continue; const own = s.basic || (h && (h.sp || []).some(k => k === s.spk)), card = s.cardOnly && !s.basic; if (card ? b[s.k] > 0 : own) by[s.k] = s; }      // every basic stat (even at 0) + the hero's own special stats
-  return STAT_GROUPS.map(([g, keys]) => { const l = keys.filter(k => by[k]); return l.length ? `<i class="sg">${g}</i>` + l.map(k => { const v = fm[by[k].f]((b[k] || 0) + (by[k].add || []).reduce((a, x) => a + (b[x] || 0), 0)); return `<span data-k="${k}" data-v="${v}"${by[k].t ? ` data-t="${by[k].t(b)}"` : ''} class="${v === 0 || v === '0%' ? 'z' : ''}">${by[k].n}<b>${v}</b></span>`; }).join('') : ''; }).join('');
+  const tot = (o, k) => (o[k] || 0) + (by[k].add || []).reduce((a, x) => a + (o[x] || 0), 0);
+  return STAT_GROUPS.map(([g, keys]) => [g, keys.filter(k => by[k]).map(k => {
+    const s = by[k], v = fm[s.f](tot(b, k)); let gs = '';
+    if (b0) { const d = gm[s.f](tot(b, k), tot(b0, k)); if (parseFloat(d) > 0) gs = '+' + d; }
+    return { k, s, v, z: v === 0 || v === '0%', t: s.t ? s.t(b) : '', gs };
+  })]).filter(([, l]) => l.length);
+}
+function statSheet(b, h, adv) {
+  return statList(b, h).map(([g, l]) => `<i class="sg">${g}</i>` + l.map(r => `<span data-k="${r.k}" data-v="${r.v}"${r.t ? ` data-t="${r.t}"` : ''} class="${r.z ? 'z' : ''}">${r.s.n}<b>${r.v}</b></span>`).join('')).join('');
 }
 // tap a stat on any stat sheet: a speech bubble (pointing at the stat) with what it is; tap it again or elsewhere to close
 document.addEventListener('click', e => {
-  const old = document.querySelector('.stip'), sp = e.target.closest && e.target.closest('.statsheet span[data-k]'), same = old && sp && old.dataset.k === sp.dataset.k && old.parentElement === sp.parentElement;
+  const old = document.querySelector('.stip'), sp = e.target.closest && e.target.closest('.statsheet span[data-k], #p-hstats [data-k]'), same = old && sp && old.dataset.k === sp.dataset.k && old.parentElement === sp.parentElement;
   if (old) old.remove(); if (!sp || same) return;
-  const s = STATS.find(x => x.k === sp.dataset.k), box = sp.parentElement; if (!s) return;
+  const s = STATS.find(x => x.k === sp.dataset.k) || (window.STAT_EXTRA || {})[sp.dataset.k], box = sp.parentElement; if (!s) return;
   const tip = document.createElement('div'); tip.className = 'stip'; tip.dataset.k = s.k; tip.innerHTML = `<b>${s.n}</b> <em>${sp.dataset.v}</em><br>${kw(sp.dataset.t || s.d)}`; box.appendChild(tip);
-  const cx = sp.offsetLeft + sp.offsetWidth / 2, left = Math.max(0, Math.min(cx - tip.offsetWidth / 2, box.clientWidth - tip.offsetWidth)), above = sp.offsetTop > box.clientHeight / 2;
+  const cx = sp.offsetLeft + sp.offsetWidth / 2, left = Math.max(0, Math.min(cx - tip.offsetWidth / 2, box.clientWidth - tip.offsetWidth)), above = sp.offsetTop - box.scrollTop > box.clientHeight / 2;
   tip.style.left = left + 'px'; tip.style.top = (above ? sp.offsetTop - tip.offsetHeight - 9 : sp.offsetTop + sp.offsetHeight + 9) + 'px'; tip.style.setProperty('--ax', (cx - left) + 'px'); if (above) tip.classList.add('up');
 });
 let resetting = false;
