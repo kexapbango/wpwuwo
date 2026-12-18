@@ -95,9 +95,11 @@ const RAR = { c:['Common','#9aa7b5'], u:['Rare','#4da3ff'], e:['Epic','#c06bff']
 // cost of the next level = round(base * grow ^ levelsBought)
 const uv = (x, c) => `<span class="uv${c ? ' ' + c : ''}">${x}</span>`, uvR = x => uv(x, 'r'), uvM = x => uv(x, 'm'), uvB = x => uv(x, 'b'), uvG = x => uv(x, 'g'), uvY = x => uv(x, 'y');      // categories: r = attack/damage, m = magic, b = defense, g = health/healing, y = crit/luck      // marks the number a level upgrades (bold + colour on the Upgrade tab)
 const UP_COST = { core: { base: 15, grow: 1.10 }, special: { base: 30, grow: 1.12 }, ab: { base: 100, grow: 2, off: 1 } };   // ab: rank 1 is free, rank 2 costs 100, then 200, 400, 800 (Step 3.8c: cheaper curves, income x3)
-// core: one hero level, the same for every hero. The stored number is levels ABOVE 1. HP = base x (level + 5) / 6; ATK and Magic Power = base x (level + 10) / 11
+// hero level, the same curve for every hero; stored as levels ABOVE 1. HP = base x (level + 5) / 6; ATK and Magic Power = base x (level + 10) / 11
 const LV_MAX = 100;
-const UP_CORE = { lv: { name: 'Level', max: LV_MAX - 1 } };
+// Hero level is EXP (6q): S.up[id].lv = { b: levels above 1, u: the same, x: EXP toward the next level }. Mushrooms (S.mush) are the only EXP source; xp = EXP each, price = coins in the Shop [DRAFT placeholders]
+const MUSH = { y: { name: 'Yellow Mushroom', icon: 'assets/items/mush_y.webp', xp: 20, price: 20 }, b: { name: 'Blue Mushroom', icon: 'assets/items/mush_b.webp', xp: 100, price: 100 }, r: { name: 'King Mushroom', icon: 'assets/items/mush_r.webp', xp: 500, price: 500 } };
+const lvNeed = n => Math.round(UP_COST.core.base * Math.pow(UP_COST.core.grow, n));      // EXP from level n + 1 to n + 2 (the old coin cost of that level)
 // specials: each hero has 3 (HEROES[].sp). f(p, lv) adds lv levels to the stats; d(lv) describes the total
 const UP_SPECIAL = {
   critDmg:    { name: 'Crit Damage',  max: 10, f: (p, l) => p.critDmg += .05 * l,  d: l => `${uv('+' + 5 * l + '%')} crit damage` },
@@ -148,7 +150,40 @@ const ARCSK = {
     vars: [{ n: 'Steady', d: '200% ATK, can crit.' }, { n: 'Brutal', d: '300% ATK, cannot crit.' }] },
 };
 // In-game changelog (newest first): { v: version label, lines: short plain player words }
+// Portrait art. A name in ALT_ART has an alternate at assets/portraits/alt/<name>.webp, shown when Settings > Alternate art (18+) is on; every other name shows its original.
+const ALT_ART = ['ph_fox', 'ph_ronin2'];
+const portrait = n => `assets/portraits/${typeof S !== 'undefined' && S && S.altArt && ALT_ART.includes(n) ? 'alt/' : ''}${n}.webp?v=${VER}`;
+const artSync = () => ['bKeep', 'sKeep'].forEach(id => { const el = document.getElementById(id); if (el) el.src = portrait('shopkeeper'); });      // the two shopkeeper images are in the markup
+
 const CHANGELOG = [
+  { v: '6u', lines: [
+    'Main menu: a hall backdrop, and the hero is shown large, cropped at the hips.',
+    'Main menu, top left: your own profile (a name and an avatar). Tap it to change them.',
+    'Main menu: the new house icon at the top right picks which hero and costume the menu shows.',
+  ] },
+  { v: '6t', lines: [
+    'Main menu: the bottom row has no bar. New buttons: Draw, Collection (the Card Book), Mission and Event. Their pages are empty for now.',
+    'Main menu, top right: Notifications and Mail (empty for now), Settings and Menu icons, and icons on the currency pills.',
+    'Main menu: Expedition moved to the right, Glossary is a round button on the left.',
+  ] },
+  { v: '6s2', lines: [
+    'Stat sheets show one Penetration row. Physical Pen is red, Magic Pen is purple, and with both the number switches between them.',
+    'Stat sheets show only the attack stat a hero uses: Phys ATK or Magic Pwr.',
+    'The dark bar at the top of every page is gone. Back and the page title float over the page.',
+    'The main menu has the same dark background as the hero screen.',
+  ] },
+  { v: '6r2', lines: [
+    'Two new locked heroes in the Character menu: Corvin and Grimm.',
+  ] },
+  { v: '6r', lines: [
+    'New portraits for Carni, Golden Mirage Dancer, Tired Worker, Blood Weaver and Sleepy Sleepy.',
+    'Settings: Alternate art (18+) shows more revealing art where a hero has it. Off by default; turning it on asks first.',
+  ] },
+  { v: '6q', lines: [
+    'Hero level now comes from EXP. Feed Yellow, Blue and King mushrooms on the Growth page. Slide to pick how many levels to gain (it uses Yellow first, then Blue, then King); the stats and Combat Power show what the feed adds.',
+    'Growth page: your hero stands in the middle with the mushrooms below; levels are no longer bought with coins.',
+    'Shop sells the three mushrooms for coins (placeholder prices); mushrooms show in the Bag and Debug can give them.',
+  ] },
   { v: '6p', lines: [
     'Growth page: the stat list is dark thin rows like the Stats page, and the Level, special and ability cards are dark with off-white buttons.',
     'Special tab: the level badge has a lighter fill and a gold ring and is no longer cut off at the left edge.',

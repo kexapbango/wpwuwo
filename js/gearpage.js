@@ -12,11 +12,7 @@ function gearStatRows(h) {        // the hero's sheet, with what gear adds in go
   $('gStats').innerHTML = statSheet(heroBase(h), h);
   const worn = S.gear.eq[h.id], bare = document.createElement('div');
   delete S.gear.eq[h.id]; bare.innerHTML = statSheet(heroBase(h), h); if (worn) S.gear.eq[h.id] = worn;
-  $('gStats').querySelectorAll('span[data-k]').forEach(sp => {
-    const was = bare.querySelector(`span[data-k="${sp.dataset.k}"]`), v = sp.dataset.v;
-    const d = Math.round((parseFloat(v) - (was ? parseFloat(was.dataset.v) : 0)) * 10) / 10;
-    if (d) sp.querySelector('b').insertAdjacentHTML('beforeend', ` <u>(${d > 0 ? '+' : ''}${d}${v.includes('%') ? '%' : ''})</u>`);
-  });
+  statGains($('gStats'), bare);
 }
 function gearSd() {               // the small hero, idling while the Gear tab is on screen
   const c = $('gSd'); if (!c || !c.offsetParent) return requestAnimationFrame(gearSd);

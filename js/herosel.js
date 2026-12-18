@@ -73,7 +73,7 @@
     const cos = costumesOf(h), ci = costumeIx(h), c = cos[ci], tabs = [['skill', 'Skill'], ...(h.sp && h.sp.length ? [['special', 'Special']] : []), ['profile', 'Profile'], ['line', 'Line']];
     if (!tabs.some(([k]) => k === ct)) ct = 'skill';
     cs = ct === 'special' ? h.sp[0] : 'ab';                // what the Upgrade button opens on the Growth page
-    $('hPick').innerHTML = '<small>Select Costume</small><div>' + cos.map((x, i) => `<button class="cp${i === ci ? ' on' : ''}" data-co="${i}" title="${x.n}"><img src="assets/portraits/${h.ph ? 'ph_' + x.id : h.spr}.webp?v=${VER}" alt=""></button>`).join('') + '</div>';
+    $('hPick').innerHTML = '<small>Select Costume</small><div>' + cos.map((x, i) => `<button class="cp${i === ci ? ' on' : ''}" data-co="${i}" title="${x.n}"><img src="${portrait(h.ph ? 'ph_' + x.id : h.spr)}" alt=""></button>`).join('') + '</div>';
     $('hCos').innerHTML = `<div class="chd"><b>${c.n}</b><em>${heroNm(h)} · ${(ROLES[h.role] || {}).n || ''}</em></div>`
       + `<nav class="cst">${tabs.map(([k, n]) => `<button data-ct="${k}" class="${ct === k ? 'on' : ''}">${n}</button>`).join('')}</nav>`
       + (ct === 'profile' ? profileBody(h, c) : ct === 'line' ? lineBody(h) : ct === 'special' ? specialBody(h) : skillBody(h, c));

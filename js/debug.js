@@ -26,6 +26,7 @@ const DEBUG = [
   ['Full HP', true, () => { S.hp = stats().maxhp; }],
   ['Full hunger', false, () => { S.hunger = 100; }],
   ['Empty hunger', false, () => { S.hunger = 0; }],
+  ['+100 of each mushroom', false, () => { for (const k of MK) S.mush[k] += 100; if (window.renderUp) renderUp(); log('[debug] Mushrooms: ' + MK.map(k => S.mush[k] + ' ' + MUSH[k].name).join(', ') + '.', 'muted'); }],
   ['+5 random fruit', false, () => { log('[debug] ' + findFood(5), 'muted'); }],
   ['+10000 coins', false, () => { S.coins += 10000; }],
   ['Empty coins', false, () => { S.coins = 0; }],

@@ -17,6 +17,7 @@
     crit: '<circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
     critDmg: '<path d="M12 2l2.6 6.4L21 9.2l-5 4.4 1.6 7.4L12 17l-5.6 4 1.6-7.4-5-4.4 6.4-.8z"/>',
     spd: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+    pen: '<path d="M3 12h12M11 7l5 5-5 5M20 4v16"/>',
     dodge: '<path d="M3 8h10a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7"/>',
     hero: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>',
     range: '<path d="M3 12h15M13 6l6 6-6 6"/>',
@@ -40,8 +41,8 @@
     const h = viewedHero(), b = heroBase(h), role = (ROLES[h.role] || {}).n || '';
     const cp = combatPower(h).toLocaleString('en-US'); $('sCP').dataset.v = cp;
     $('sCP').innerHTML = `<span>Combat Power</span>${ico('cp')}<b>${cp}</b>${q()}`;
-    $('sStats').innerHTML = statList(b, h, heroRaw(h)).map(([g, l]) => `<i class="sg">${g}</i>` + l.map(r =>
-      `<p class="sr${r.z ? ' z' : ''}" data-k="${r.k}" data-v="${r.v}"${r.t ? ` data-t="${r.t}"` : ''}>${ico(r.k)}<span>${r.s.n}</span><b>${r.v}</b><em>${r.gs ? '(' + r.gs + ')' : ''}</em>${q()}</p>`).join('')).join('');
+    $('sStats').innerHTML = statList(b, h, heroRaw(h)).map(([g, l]) => `<i class="sg">${g}</i>` + l.map(r => { const pc = r.pen && penCell(r);      // Penetration: penCell (adventure.js)
+      return `<p class="sr${r.z ? ' z' : ''}${pc && pc.ic ? ' ' + pc.ic : ''}"${pc && pc.ic === 'cy' ? ` style="${penDelay()}"` : ''} data-k="${r.k}" data-v="${r.v}"${r.t ? ` data-t="${r.t}"` : ''}>${ico(r.k)}<span>${r.s.n}</span><b${pc && pc.c ? ` class="${pc.c}"` : ''}>${pc ? pc.h : r.v}</b><em${pc && pc.c === 'cy' ? ' class="cy"' : ''}>${pc ? pc.gain : r.gs ? '(' + r.gs + ')' : ''}</em>${q()}</p>`; }).join('')).join('');
     const row = (k, i, n, v, cls) => `<p class="sr" data-k="${k}" data-v="${v.replace(/<[^>]*>/g, '')}">${i}<span>${n}</span><b${cls ? ` class="${cls}"` : ''}>${v}</b>${q()}</p>`;
     const at = b.atype === 'mag' ? 'Magical' : b.atype === 'hyb' ? 'Hybrid' : 'Physical';
     $('sSide').innerHTML = row('hero', ico('hero'), 'Hero', h.name) + row('el', elIcon(h.el), 'Element', elName(h.el), 'gold') + row('role', ico('hero'), 'Role', role)

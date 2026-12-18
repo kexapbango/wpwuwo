@@ -6,6 +6,7 @@
   const pic = f => `<img class="pic" src="${f}?v=${VER}" alt="">`, dot = c => `<i class="cur" style="background:${c}"></i>`;
   const things = () => [
     { name: 'Coins', n: S.coins, art: dot('var(--gold)'), info: 'Pays for upgrades and bag slots.' },
+    ...MK.map(k => ({ name: MUSH[k].name, n: S.mush[k], art: pic(MUSH[k].icon), info: `+${MUSH[k].xp} EXP for a hero. Feed it on the Growth page.` })),
     { name: 'Scrap', n: S.junk, art: pic('assets/items/scrap.png'), info: 'Made from junk.' },
     { name: GMAGIC.currency, n: shards(), art: dot('#c97bff'), info: 'Makes a Magical item.' },
     { name: GSWAP.currency, n: reforge(), art: dot('#6fd3c7'), info: 'Swaps one small stat on gear.' },

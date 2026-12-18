@@ -60,6 +60,7 @@ S.book = S.book || {};      // Card Book: ids of cards used in an adventure
 S.loot = S.loot || [];      // loot bag: [{id,n}], see LOOT in data.js
 S.gear = S.gear || { bag: [], eq: {} };      // equipment bag and what each hero wears, see js/gear.js
 S.up = S.up || {};
+S.mush = Object.assign({ y: 0, b: 0, r: 0 }, S.mush);      // mushrooms owned (EXP items, MUSH in data.js)
 for (const u of Object.values(S.up)) for (const k of ['hp', 'atk', 'def']) if (u[k]) {      // 5v: the separate HP / ATK / DEF upgrades are gone: give their coins back
   for (let n = 0; n < u[k].b; n++) S.coins += Math.round(UP_COST.core.base * Math.pow(UP_COST.core.grow, n));
   delete u[k];
@@ -70,7 +71,7 @@ const hero = () => HEROES.find(h => h.id === S.hero) || HEROES[0];       // the 
 const abMin = hid => { const h = HEROES.find(x => x.id === hid); return h && h.abStart != null ? h.abStart : 0; };      // the rank a hero starts with: 0 for every hero (rank 0 does nothing; rank 1 is bought)
 const upOf = (hid, key) => {                    // b = levels bought, u = levels switched on (key 'lv': levels above 1)
   const o = ((S.up[hid] || {})[key]) || (key === 'ab' ? { b: abMin(hid), u: abMin(hid) } : { b: 0, u: 0 });
-  return o;
+  return key === 'lv' ? { b: o.b, u: o.b, x: o.x || 0 } : o;      // the level is EXP now: no switching levels off, x = EXP toward the next level
 };
 const upLocked = () => !!run;                    // Step 3.8b: while a run is active (adventuring OR resting) you can buy, but not switch levels off/on
 const advOn = () => !!S.advOn;                                            // Adventure and Boss Challenge are off unless Debug turns them on (S.advOn)
@@ -96,20 +97,46 @@ function statList(b, h, b0) {      // adv view: card-only stats (Thorns, lifeste
   const gm = { n: (a, c) => Math.round(a) - Math.round(c), r: (a, c) => Math.round((a - c) * 10) / 10, p: (a, c) => pc(a - c), x: (a, c) => pc(a - c), d: (a, c) => bl(a) - bl(c) + '%' };      // gain over the base, in the shown unit
   const by = {}; for (const s of STATS) { if (s.k === 'spd' && !T.SPEED_ON) continue; const own = s.basic || (h && (h.sp || []).some(k => k === s.spk)), card = s.cardOnly && !s.basic; if (card ? b[s.k] > 0 : own) by[s.k] = s; }      // every basic stat (even at 0) + the hero's own special stats
   const tot = (o, k) => (o[k] || 0) + (by[k].add || []).reduce((a, x) => a + (o[x] || 0), 0);
-  return STAT_GROUPS.map(([g, keys]) => [g, keys.filter(k => by[k]).map(k => {
-    const s = by[k], v = fm[s.f](tot(b, k)); let gs = '';
-    if (b0) { const d = gm[s.f](tot(b, k), tot(b0, k)); if (parseFloat(d) > 0) gs = '+' + d; }
-    return { k, s, v, z: v === 0 || v === '0%', t: s.t ? s.t(b) : '', gs };
+  const at = b.atype || (b.mp > 0 ? (b.atk > 0 ? 'hyb' : 'mag') : 'phys');      // the attack stat a build uses: the other one shows only when it is above 0 (DEF and MDEF stay paired)
+  const one = k => { const s = by[k], v = fm[s.f](tot(b, k)); let gs = ''; if (b0) { const d = gm[s.f](tot(b, k), tot(b0, k)); if (parseFloat(d) > 0) gs = '+' + d; } return { k, s, v, z: v === 0 || v === '0%', t: s.t ? s.t(b) : '', gs }; };
+  return STAT_GROUPS.map(([g, keys]) => [g, keys.filter(k => by[k] && k !== 'mpen' && !(k === 'atk' && at === 'mag' && !(b.atk > 0)) && !(k === 'mp' && at === 'phys' && !(b.mp > 0))).map(k => {
+    if (k !== 'ppen') return one(k);
+    const p = one('ppen'), m = one('mpen');      // Physical Pen and Magic Pen share one row, `pen`: see penCell
+    return { k: 'pen', s: PEN_S, v: p.z ? m.v : m.z ? p.v : p.v + ' / ' + m.v, z: p.z && m.z, t: '', gs: '', pen: { p, m } };
   })]).filter(([, l]) => l.length);
 }
+// Penetration row [DRAFT]: one row for both stats. Only Physical Pen above 0: its value in red. Only Magic Pen: purple. Both: the two values cross-fade (red, then purple) on one clock. Both 0: plain.
+const PEN_S = { k: 'pen', n: 'Penetration', d: 'Share of enemy DEF your hits ignore: Physical Pen against Physical DEF (red), Magic Pen against Magical DEF (purple). With both, the number switches between them.' };
+const PEN_T = 3.2;      // seconds per cycle (css .cy)
+const penDelay = () => `animation-delay:${(-(Date.now() / 1000) % PEN_T).toFixed(2)}s`;      // every cycling piece starts at the same phase, however often a sheet is redrawn
+function penCell(r) {      // { c: class for the value cell, h: its html, gain: html of the gains (statpage), ic: class for the row (icon colour) }
+  const { p, m } = r.pen, u = (x, c, k) => `<s class="pv ${c}" data-u="${k}" style="${penDelay()}">${x.v}</s>`, gn = (x, c) => `<s class="pv ${c}" style="${penDelay()}">${x.gs ? '(' + x.gs + ')' : ''}</s>`;
+  if (p.z && m.z) return { c: '', h: '0%', gain: '', ic: '' };
+  if (m.z) return { c: 'pr', h: u(p, 'pr', 'pp'), gain: p.gs ? '(' + p.gs + ')' : '', ic: 'pr' };
+  if (p.z) return { c: 'pm', h: u(m, 'pm', 'pm'), gain: m.gs ? '(' + m.gs + ')' : '', ic: 'pm' };
+  return { c: 'cy', h: u(p, 'pr', 'pp') + u(m, 'pm', 'pm'), gain: gn(p, 'pr') + gn(m, 'pm'), ic: 'cy' };
+}
 function statSheet(b, h, adv) {
-  return statList(b, h).map(([g, l]) => `<i class="sg">${g}</i>` + l.map(r => `<span data-k="${r.k}" data-v="${r.v}"${r.t ? ` data-t="${r.t}"` : ''} class="${r.z ? 'z' : ''}">${r.s.n}<b>${r.v}</b></span>`).join('')).join('');
+  return statList(b, h).map(([g, l]) => `<i class="sg">${g}</i>` + l.map(r => { const pc = r.pen && penCell(r);
+    return `<span data-k="${r.k}" data-v="${r.v}"${r.pen ? ` data-pp="${r.pen.p.v}" data-pm="${r.pen.m.v}"` : ''}${r.t ? ` data-t="${r.t}"` : ''} class="${r.z ? 'z' : ''}">${r.s.n}<b${pc && pc.c ? ` class="${pc.c}"` : ''}>${pc ? pc.h : r.v}</b></span>`; }).join('')).join('');
+}
+// gold gain of every row of sheet `el` over the same row of sheet `was` (a Penetration row gains per value); up = only gains above 0 (the Growth preview)
+function statGains(el, was, up) {
+  const num = x => parseFloat(String(x).replace(/,/g, ''));
+  el.querySelectorAll('span[data-k]').forEach(sp => {
+    const w = was.querySelector(`span[data-k="${sp.dataset.k}"]`), us = [...sp.querySelectorAll('s[data-u]')];
+    (us.length ? us : [sp.querySelector('b')]).forEach(u => {
+      const a = us.length ? sp.dataset[u.dataset.u] : sp.dataset.v, c = w ? (us.length ? w.dataset[u.dataset.u] : w.dataset.v) : 0;
+      const d = Math.round((num(a) - (c ? num(c) : 0)) * 10) / 10;
+      if (up ? d > 0 : d) u.insertAdjacentHTML('beforeend', ` <u>(${d > 0 ? '+' : ''}${d}${String(a).includes('%') ? '%' : ''})</u>`);
+    });
+  });
 }
 // tap a stat on any stat sheet: a speech bubble (pointing at the stat) with what it is; tap it again or elsewhere to close
 document.addEventListener('click', e => {
   const old = document.querySelector('.stip'), sp = e.target.closest && e.target.closest('.statsheet span[data-k], #p-hstats [data-k]'), same = old && sp && old.dataset.k === sp.dataset.k && old.parentElement === sp.parentElement;
   if (old) old.remove(); if (!sp || same) return;
-  const s = STATS.find(x => x.k === sp.dataset.k) || (window.STAT_EXTRA || {})[sp.dataset.k], box = sp.parentElement; if (!s) return;
+  const s = STATS.find(x => x.k === sp.dataset.k) || (sp.dataset.k === 'pen' ? PEN_S : 0) || (window.STAT_EXTRA || {})[sp.dataset.k], box = sp.parentElement; if (!s) return;
   const tip = document.createElement('div'); tip.className = 'stip'; tip.dataset.k = s.k; tip.innerHTML = `<b>${s.n}</b> <em>${sp.dataset.v}</em><br>${kw(sp.dataset.t || s.d)}`; box.appendChild(tip);
   const cx = sp.offsetLeft + sp.offsetWidth / 2, left = Math.max(0, Math.min(cx - tip.offsetWidth / 2, box.clientWidth - tip.offsetWidth)), above = sp.offsetTop - box.scrollTop > box.clientHeight / 2;
   tip.style.left = left + 'px'; tip.style.top = (above ? sp.offsetTop - tip.offsetHeight - 9 : sp.offsetTop + sp.offsetHeight + 9) + 'px'; tip.style.setProperty('--ax', (cx - left) + 'px'); if (above) tip.classList.add('up');
@@ -472,7 +499,7 @@ const SK_ICON = { meadow: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14zM5 19l8-8', ward:
 let skSel = null;
 function renderArcSkills() {                       // Skills page: round buttons for the owned arc skills on the left, the hero in the middle, the picked skill and its variants on the right. Locked while an adventure is running
   const A = S.asks, lock = !!S.run, el = $('arcPanel'); if (!el) return;
-  const art = `assets/portraits/${hero().spr}.webp?v=${VER}`; if ($('skHero').getAttribute('src') !== art) $('skHero').src = art;
+  const art = portrait(hero().spr); if ($('skHero').getAttribute('src') !== art) $('skHero').src = art;
   if (!A.own.includes(skSel)) skSel = A.eq || A.own[0] || null;
   $('skRail').innerHTML = A.own.map(id => `<button data-sk="${id}" class="${id === skSel ? 'on' : ''}" aria-label="${ARCSK[id].n}"><svg viewBox="0 0 24 24"><path d="${SK_ICON[id] || 'M12 3l2.5 6 6.5.5-5 4.3 1.6 6.4-5.6-3.5-5.6 3.5 1.6-6.4-5-4.3 6.5-.5z'}"/></svg></button>`).join('');
   if (!skSel) { el.innerHTML = '<div class="skn"><b>No arc skills yet</b><p>Clear Arc 1 to pick your first.</p></div>'; return; }
@@ -605,7 +632,14 @@ $('start').onclick = startOrContinue;
 $('next').onclick = nextStep;
 $('rest').onclick = rest;
 $('swapWarn').checked = !S.noSwapWarn; $('swapWarn').onchange = e => { S.noSwapWarn = !e.target.checked; save(); };
-$('shakeOn').checked = !S.noShake; $('shakeOn').onchange = e => { S.noShake = !e.target.checked; save(); };      // Screen shake (3rd Oracle pack): on by default
+$('shakeOn').checked = !S.noShake; $('shakeOn').onchange = e => { S.noShake = !e.target.checked; save(); };
+$('altArt').checked = !!S.altArt;      // Alternate art (18+): off by default, asks before turning on
+$('altArt').onchange = async e => {
+  const on = e.target.checked;
+  if (on && !(await ask('Alternate art (18+)', 'This shows more revealing art. Turn it on only if you are 18 or older.', 'I am 18 or older'))) { e.target.checked = false; return; }
+  S.altArt = on; save(); artSync();
+};
+artSync();      // Screen shake (3rd Oracle pack): on by default
 function syncPause() { Scene.setPaused(paused || frozen); $('freezeBtn').classList.toggle('on', frozen); document.body.classList.toggle('frozen', frozen); }
 function setFreeze(on) { if (mode !== 'run' || paused) return; frozen = on; syncPause(); SFX(on ? 'open_001' : 'close_001'); }      // Freeze: the road and the fight stop, nothing else does
 $('freezeBtn').onclick = () => setFreeze(!frozen);
@@ -627,15 +661,10 @@ let quick = null, qlast = null;
 const qx = (k, f) => (quick && quick.id === k + (f || '') && Date.now() < quick.until) ? [5, 10].map(n => `<button class="ub qx" data-k="${k}"${f ? ` data-f="${f}"` : ''} data-a="${quick.dir * n}">${quick.dir < 0 ? '−' : '+'}${n}</button>`).join('') : '';
 document.addEventListener('click', e => { if (quick && !(e.target.closest && e.target.closest('.ub'))) { quick = null; renderUp(); } });
 let upHero = null;                               // the hero shown on the Upgrade tab (any hero, no need to swap)
-const atkLabel = h => { const t = heroBase(h).atype; return t === 'mag' ? 'Magic Power' : t === 'hyb' ? 'Hybrid Attack' : 'Physical Attack'; };      // the ATK upgrade is named after the hero's attack type
 const upCost = (kind, b) => Math.round(UP_COST[kind].base * Math.pow(UP_COST[kind].grow, b - (UP_COST[kind].off || 0)));
-function upRow(h, key, kind, def) {
-  const o = upOf(h.id, key), cost = upCost(kind, o.b), mx = def.max, atMax = o.b >= mx, lk = upLocked();
-  const core = kind === 'core', base = core ? heroBase(h) : null, mag = core && base.atype === 'mag', r1d = x => Math.round(x * 10) / 10;
-  const nm = def.name;
-  const desc = core ? `HP ${uv(Math.round(base.maxhp), 'g')} · ${atkLabel(h)} ${uv(r1d(mag ? base.mp : base.atk), mag ? 'm' : 'r')}` : def.d(o.u);
-  const full = kind !== 'core' && o.u >= def.max;
-  return `<div class="uprow" data-row="${key}"><div class="un${full ? ' max' : ''}"><b>${nm}</b><small>${core ? desc : kw(desc)}${full ? ' <span class="maxtag">MAX</span>' : ''}</small><small>${core ? `Lv ${o.u + 1} / ${o.b + 1} bought · max ${LV_MAX}` : `Lv ${o.u} / ${o.b} bought · max ${mx}`}</small></div>
+function upRow(h, key, kind, def) {      // a special's row
+  const o = upOf(h.id, key), cost = upCost(kind, o.b), mx = def.max, atMax = o.b >= mx, lk = upLocked(), full = o.u >= def.max;
+  return `<div class="uprow" data-row="${key}"><div class="un${full ? ' max' : ''}"><b>${def.name}</b><small>${kw(def.d(o.u))}${full ? ' <span class="maxtag">MAX</span>' : ''}</small><small>Lv ${o.u} / ${o.b} bought · max ${mx}</small></div>
     ${qx(key)}<button class="ub" data-k="${key}" data-a="-1" ${lk || o.u <= 0 ? 'disabled' : ''}>−</button><button class="ub" data-k="${key}" data-a="1" ${lk || o.u >= o.b ? 'disabled' : ''}>+</button>
     <button class="cbtn ${atMax ? 'grey' : 'yellow'} ubuy" data-k="${key}" data-kind="${kind}" ${atMax || S.coins < cost ? 'disabled' : ''}>${atMax ? 'MAX' : 'Buy ' + cost}</button></div>`;
 }
@@ -650,7 +679,6 @@ function renderUp() {
   const h = upHero || hero(); upHero = h;
   $('upName').textContent = h.name;
   $('upLock').style.display = upLocked() ? '' : 'none'; $('upStats').innerHTML = statSheet(heroBase(h), h);
-  $('upCore').innerHTML = Object.keys(UP_CORE).map(k => upRow(h, k, 'core', UP_CORE[k])).join('');
   $('upSpec').innerHTML = (h.sp || []).length ? h.sp.map(k => upRow(h, k, 'special', UP_SPECIAL[k])).join('') : '<p class="upnote">This hero has no specials.</p>';
   $('upAb').innerHTML = h.ab ? abRow(h) : '<p class="upnote">This hero has no ability.</p>';
   $('p-upgrade').querySelectorAll('.ub').forEach(b => b.onclick = () => {
@@ -664,7 +692,7 @@ function renderUp() {
     S.up[h.id] = S.up[h.id] || {}; S.up[h.id][k] = Object.assign({}, o, { [f]: v }); SFX('click_001'); save(); showStats(); renderUp();
   });
   $('p-upgrade').querySelectorAll('.ubuy').forEach(b => b.onclick = () => {
-    const k = b.dataset.k, o = upOf(h.id, k), def = b.dataset.kind === 'core' ? UP_CORE[k] : b.dataset.kind === 'ab' ? UP_ABILITY[h.ab] : UP_SPECIAL[k], cost = upCost(b.dataset.kind, o.b);
+    const k = b.dataset.k, o = upOf(h.id, k), def = b.dataset.kind === 'ab' ? UP_ABILITY[h.ab] : UP_SPECIAL[k], cost = upCost(b.dataset.kind, o.b);
     if (o.b >= def.max || S.coins < cost) return;
     const on = x => x + (upLocked() || x === o.b ? 1 : 0);          // a new level is switched on if all were on, and always when bought during a run (you can't switch it yourself then)
     spend(cost); S.up[h.id] = S.up[h.id] || {}; S.up[h.id][k] = k === 'def' ? { b: o.b + 1, u: on(o.u), m: on(o.m) } : { b: o.b + 1, u: on(o.u) };
