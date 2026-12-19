@@ -19,9 +19,9 @@
     Scrap: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/>',
     Hunger: '<path d="M12 8c-3-3-8-1-7 5s5 8 7 6c2 2 6 0 7-6s-4-8-7-5zm0 0c0-3 1-5 4-5"/>',
   };
-  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw', coll: 'Collection', mission: 'Mission', event: 'Event', mail: 'Mail', notif: 'Notifications' };
+  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw Costume', coll: 'Collection', mission: 'Mission', event: 'Event', mail: 'Mailbox', notif: 'Notifications' };
   const home = document.createElement('div'); home.id = 'home';
-  home.innerHTML = `<img id="hHall" alt="" src="assets/ui/lobby_hall.svg?v=6u"><img id="hArt" alt=""><button id="hProfile"><i></i><span><b></b></span></button>
+  home.innerHTML = `<img id="hHall" alt="" src="assets/ui/lobby_hall.svg?v=7i"><img id="hArt" alt=""><button id="hProfile"><i></i><span><b></b></span></button>
     <div id="hRound">${ROUND.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>
     <div id="hQuick">${QUICK.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>
     <div id="hMoney"></div><div id="hIcons">${ICONS.map(r => `<button data-go="${r[0]}" aria-label="${r[1]}">${ic(r[2])}</button>`).join('')}</div><div id="hArc"></div>`;
@@ -34,6 +34,7 @@
   const tab = p => document.querySelector(`.tab[data-p="${p}"]`);
   title.firstChild.onclick = () => {      // Growth and Stats go back to their hero screen, the hero screen to the cards (the Character tab opens them), the rest to the main menu
     const id = document.querySelector('.page.on').id;
+    if (typeof inboxBack === 'function' && inboxBack(id)) return;      // an opened mail or notice closes first
     if (id === 'p-upgrade' || id === 'p-hstats') openHero(); else (id === 'p-hero' ? tab('equip') : tab('adv')).click();
   };
   $('hProfile').onclick = () => { if (typeof openProfile === 'function') openProfile(); };
@@ -51,9 +52,17 @@
     if (taps.length >= 5) { taps = []; openDebug(); }
   });
 
+  const HALL = 'assets/ui/lobby_hall.svg';
+  function backdrop(src) {      // a region's art, or the hall (no region, or its file is missing)
+    const im = $('hHall'), q = '?v=' + VER;
+    im.onerror = () => { im.onerror = null; im.src = HALL + q; };
+    im.src = (src || HALL) + q;
+  }
   const set = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
   function draw() {
     const h = hero(), a = arcNow(), lob = typeof lobbyArt === 'function' ? lobbyArt() : { src: portrait(h.spr) };      // lobby.js loads later: the first draw at page load uses the active hero
+    const rg = typeof lobbyRegion === 'function' ? lobbyRegion() || '' : '';
+    if ($('hHall').dataset.rg !== rg) { $('hHall').dataset.rg = rg; backdrop(rg); }
     if ($('hArt').getAttribute('src') !== lob.src) $('hArt').src = lob.src;
     $('hArt').classList.toggle('full', !!lob.full);
     const av = typeof profileAvatar === 'function' ? profileAvatar() : lob.src;
@@ -70,7 +79,8 @@
     document.body.dataset.page = page;
     if (b.contains('home') !== on) b.toggle('home', on);
     if (b.contains('advoff') === advOn()) b.toggle('advoff', !advOn());
-    set(title.lastChild, page === 'hero' ? heroTitle() : page === 'bag' ? bagTitle() : NAMES[page] || '');
+    const inb = (page === 'mail' || page === 'notif') && typeof inboxTitle === 'function';
+    set(title.querySelector('span'), page === 'hero' ? heroTitle() : page === 'bag' ? bagTitle() : inb ? inboxTitle(page) : NAMES[page] || '');
     title.style.visibility = NAMES[page] ? '' : 'hidden';
     if (on) draw();
   }

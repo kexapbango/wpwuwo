@@ -20,7 +20,7 @@
     if (pg === 'ab') {
       if (!h.ab) return '<p class="upnote">This hero has no ability.</p>';
       const o = upOf(h.id, 'ab'), mx = UP_ABILITY[h.ab].max;
-      return `<div class="gring"></div><img class="gic${o.u ? '' : ' dim'}" src="assets/ui/abil_${h.ab}.png?v=${VER}" alt="">
+      return `<div class="gring"></div><img class="gic${o.u ? '' : ' dim'}" src="${abilPic(h.ab, o.u)}" alt="">
         <div class="gdots">${Array.from({ length: mx }, (_, i) => `<i class="${i < o.u ? 'on' : i < o.b ? 'bought' : ''}"></i>`).join('')}</div>`;
     }
     return '';

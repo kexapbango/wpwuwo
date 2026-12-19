@@ -1,4 +1,4 @@
-// Stats page (page p-hstats): Combat Power on top, every stat of the viewed hero down the left (total, gold gain over his base stats, ?), his element, role, attack type and range on the right. Opened by the ? on the hero screen: openHeroStats().
+// Stats page (page p-hstats): Combat Power on top, every stat of the viewed hero down the left (total, gold gain over his base stats, ?), his domain, role, attack type and range on the right. Opened by the ? on the hero screen: openHeroStats().
 // Classic script, loaded after js/growth.js and before js/herosel.js.
 (function () {
   // Combat Power [DRAFT]: the geometric mean of offense (the stronger attack x expected crit) and durability (HP over the share that gets through DEF / MDEF), x10. Display only.
@@ -24,11 +24,12 @@
     cp: '<path d="M4 4l16 16M20 4L4 20M4 4h4M4 4v4M20 4h-4M20 4v4"/>',
   };
   const ico = k => `<svg class="si" viewBox="0 0 24 24">${ICON[k] || '<circle cx="12" cy="12" r="3" class="dot"/>'}</svg>`;
+  window.statIcon = ico;      // the Gear tab puts the same icons on its stat rows
   // text of the ? bubbles on this page (stats use their own entry in STATS)
   window.STAT_EXTRA = {
     cp: { k: 'cp', n: 'Combat Power', d: 'A rough strength number, display only: 10 x the square root of (offense x durability). Offense is the stronger of ATK and Magic Power x (1 + crit chance x (crit damage - 1)). Durability is HP / the share of damage that gets through DEF and MDEF.' },
     hero: { k: 'hero', n: 'Hero', d: 'The hero shown on this page. Viewing a hero does not make him the active one.' },
-    el: { k: 'el', n: 'Element', d: 'The hero\'s element. No damage rule uses it yet.' },
+    dom: { k: 'dom', n: 'Domain', d: 'What the hero\'s power acts on: Matter, Biology, Electromagnetism, Mechanics, Energy & Thermodynamics or Spacetime. A second domain, if he has one, follows the first. No damage rule uses it yet.' },
     role: { k: 'role', n: 'Role', d: 'What the hero does in a fight.' },
     atk: { k: 'atk', n: 'Attack', d: 'Whether the basic attack hits as Physical (blocked by DEF), Magical (blocked by MDEF) or Hybrid.' },
     range: { k: 'range', n: 'Range', d: 'Ranged heroes attack from the back line; melee heroes step in.' },
@@ -45,7 +46,7 @@
       return `<p class="sr${r.z ? ' z' : ''}${pc && pc.ic ? ' ' + pc.ic : ''}"${pc && pc.ic === 'cy' ? ` style="${penDelay()}"` : ''} data-k="${r.k}" data-v="${r.v}"${r.t ? ` data-t="${r.t}"` : ''}>${ico(r.k)}<span>${r.s.n}</span><b${pc && pc.c ? ` class="${pc.c}"` : ''}>${pc ? pc.h : r.v}</b><em${pc && pc.c === 'cy' ? ' class="cy"' : ''}>${pc ? pc.gain : r.gs ? '(' + r.gs + ')' : ''}</em>${q()}</p>`; }).join('')).join('');
     const row = (k, i, n, v, cls) => `<p class="sr" data-k="${k}" data-v="${v.replace(/<[^>]*>/g, '')}">${i}<span>${n}</span><b${cls ? ` class="${cls}"` : ''}>${v}</b>${q()}</p>`;
     const at = b.atype === 'mag' ? 'Magical' : b.atype === 'hyb' ? 'Hybrid' : 'Physical';
-    $('sSide').innerHTML = row('hero', ico('hero'), 'Hero', h.name) + row('el', elIcon(h.el), 'Element', elName(h.el), 'gold') + row('role', ico('hero'), 'Role', role)
+    $('sSide').innerHTML = row('hero', ico('hero'), 'Hero', h.name) + row('dom', domIcons(h) || ico('hero'), 'Domain', domNames(h) || 'None', 'gold') + row('role', ico('hero'), 'Role', role)
       + row('atk', ico(b.atype === 'mag' ? 'mp' : 'atk'), 'Attack', at) + row('range', ico('range'), 'Range', h.ranged ? 'Ranged' : 'Melee');
     $('sStats').scrollTop = 0;
   }

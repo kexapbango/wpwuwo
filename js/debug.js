@@ -41,6 +41,11 @@ const DEBUG = [
   ['Expedition: finish now', false, () => { if (S.exp) S.exp.end = Date.now() - 1; }],
   ['Clear all gear', false, () => { S.gear = { bag: [], eq: {} }; S.loot = S.loot.filter(s => !(LOOT[s.id] && LOOT[s.id].kind === 'gear')); renderLoot(); renderGear(); }],
   ['+50 scrap', false, () => { S.junk += 50; }],
+  ['Draw: +2000 scrap', false, () => { S.junk += 2000; }],
+  ['Draw: +10 Fortune Cookies', false, () => { S.cookie = (S.cookie || 0) + 10; }],
+  ['Draw: pity to 49 (next draw is a 5-star)', false, () => { S.pity = 49; }],
+  ['Remove all heroes (back to the starter four)', false, () => { S.own = []; S.lobby = null; S.pav = null; window.COS = {}; }],
+  ['Add all heroes (every costume)', false, () => { S.own = PLACEHOLDERS.flatMap(h => h.costumes.map(c => h.id + ':' + c.id)); }],
   ['Reveal all cards', false, () => { CARDS_ALL.forEach(c => { S.book[c.id] = 1; }); }],
   ['Clear card book', false, () => { S.book = {}; }],
   ['Give loot (1 of each)', false, () => { Object.keys(LOOT).filter(k => !LOOT[k].v).forEach(k => addLoot(k, 1)); }],
@@ -51,6 +56,7 @@ const DEBUG = [
   ['Altar on the next node', true, () => { if (run && run.myth) { run.myth.due = true; run.myth.end = false; if (run.plan.some(n => n.real === 'altar')) run.plan.forEach(n => { if (n.real === 'altar') n.real = 'nothing'; }); mythPlace(run.node); log('[debug] The altar waits on a later node.', 'muted'); } }],
   ['Win this fight', true, () => { DBG.win = true; }],
   ['Grant all arc skills', false, () => { S.asks.own = Object.keys(ARCSK); if (!S.asks.eq) S.asks.eq = 'ward'; save(); renderArcSkills(); log('[debug] All arc skills granted (Verdant Ward equipped).', 'muted'); }],
+  ['Reset shop limits', false, () => { S.shop = {}; save(); log('[debug] Shop limits are back to full.', 'muted'); }],
   ['Reset arc skills', false, () => { S.asks = { own: [], eq: null, v: {} }; save(); renderArcSkills(); log('[debug] Arc skills reset.', 'muted'); }],
   ['Speed x1.25 (3 fights)', true, () => { run.effects.push({ stat: 'spd', mult: 1.25, fights: 3, src: 'Debug' }); showStats(); log('[debug] Speed x1.25.', 'muted'); }],
   ['Stun me (next round)', true, () => { DBG.cc = 'stun'; }],
@@ -61,6 +67,7 @@ const DEBUG = [
   ['Next arc', false, () => { run = S.run = null; S.arc++; Scene.clearEnemy(); setBusy(false); paused = false; frozen = false; syncPause(); setMode('idle'); }],
   ['Previous arc', false, () => { run = S.run = null; S.arc = Math.max(0, S.arc - 1); Scene.clearEnemy(); setBusy(false); paused = false; frozen = false; syncPause(); setMode('idle'); }],
   ['Weapon fit screen', false, () => { openFit(); return 'stay'; }],
+  ['Send test mail (3)', false, () => { sendMail({ t: 'Test reward', b: 'Coins and scrap sent from Debug.', r: { coins: 100, junk: 12, cookie: 2 } }); sendMail({ t: 'Test coins', b: 'A smaller test reward.', r: { coins: 50 }, days: 1 }); sendMail({ t: 'Test message', from: 'Debug', b: 'A mail without a reward.\n\nIt has a few lines, so the opened page can be checked.\n\nThird paragraph.\nFourth line.\nFifth line.\nSixth line.\nSeventh line.' }); }],
   ['Reset save', false, async () => { if (await ask('Reset save?', 'Deletes all progress (coins, scrap, arcs, current run).', 'Reset')) { resetting = true; localStorage.removeItem(SAVE_KEY); location.reload(); } }, 'danger'],
 ];
 function openDebug() {

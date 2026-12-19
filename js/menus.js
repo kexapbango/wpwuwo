@@ -1,4 +1,4 @@
-// Menu button, Stats window, Changelog, Settings, Glossary windows.
+// Menu button, Stats window, Settings, Glossary windows.
 // Classic script, loaded after js/adventure.js: shares its globals (S, T, run, $, Scene, ...). Everything here runs after the core file has loaded.
 // Glossary (Step 4d-4b)
 let gloSel = 0;
@@ -51,9 +51,6 @@ $('menuBtn').onclick = e => { e.stopPropagation(); $('mChal').classList.toggle('
 document.addEventListener('click', e => { if (!e.target.closest('#menuDd, #menuBtn')) menuClose(); });
 $('mBag').onclick = () => { menuClose(); bagSel = -1; renderBag(); $('bagOv').classList.add('on'); SFX('open_001'); };      // just a window: the run is not paused, but CONTINUE is covered
 $('mGlo').onclick = () => { menuClose(); openGlossary(); };
-$('mLog').onclick = () => { menuClose(); $('logList').innerHTML = CHANGELOG.map(r => `<div class="clog"><b>${r.v}</b><ul>${r.lines.map(l => `<li>${l}</li>`).join('')}</ul></div>`).join('');
-  $('logList').querySelectorAll('.clog').forEach(d => d.onclick = () => { const was = d.classList.contains('open'); $('logList').querySelectorAll('.clog').forEach(x => x.classList.remove('open')); if (!was) d.classList.add('open'); SFX('click_001'); }); $('logOv').classList.add('on'); SFX('open_001'); };
-$('logClose').onclick = () => { $('logOv').classList.remove('on'); SFX('click_001'); };
 $('mSet').onclick = () => { menuClose(); $('setOv').classList.add('on'); SFX('open_001'); };
 $('mStat').onclick = () => { menuClose(); openStats(0); };
 $('setClose').onclick = () => { $('setOv').classList.remove('on'); SFX('close_001'); };

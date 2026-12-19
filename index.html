@@ -95,7 +95,7 @@ i.up { position:absolute; left:.25em; bottom:.1em; font-style:normal; font-size:
 .statsheet { position:relative; display:grid; grid-template-columns:repeat(3, 1fr); gap:.25em; font-size:.7em; margin:.4em 0 .6em; } .statsheet span[data-k] { cursor:pointer; } .statsheet i.sg { grid-column:1/-1; font-style:normal; font-size:.9em; letter-spacing:.06em; text-transform:uppercase; color:#3a2718; opacity:.75; border-bottom:.1em solid #7b5a3a66; margin-top:.25em; }
 .stip { pointer-events:none; position:absolute; z-index:6; width:78%; padding:.45em .6em; background:#2b1d14; color:#fff1d6; border-radius:.6em; font-size:1.05em; line-height:1.3; white-space:normal; box-shadow:0 .2em .6em #0006; } .stip b { font-weight:bold; } .statsheet .stip span { all:unset; display:inline; font-weight:bold; } .statsheet .statsheet .stip .kw.r, .statsheet .stip .uv.r { color:#ff8a80 } .statsheet .stip .kw.m { color:#d7aaff } .statsheet .stip .kw.b { color:#82b9ff } .statsheet .stip .kw.g { color:#8fe08f } .statsheet .stip .kw.y { color:#ffd56a } .stip em { font-style:normal; color:#ffd56a; } .stip::before { content:''; position:absolute; top:-.45em; left:calc(var(--ax) - .45em); border:.45em solid transparent; border-top:0; border-bottom-color:#2b1d14; } .stip.up::before { top:auto; bottom:-.45em; border-bottom:0; border-top:.45em solid #2b1d14; border-top-color:#2b1d14; border-bottom-color:transparent; }
 .uv { font-weight:bold; color:#b8460e; } .uv.r { color:#c62828 } .uv.m { color:#7b3fb8 } .uv.b { color:#1565c0 } .uv.g { color:#2e7d32 } .uv.y { color:#b07a00 } .kw.r { color:#c62828 } .kw.m { color:#7b3fb8 } .kw.b { color:#1565c0 } .kw.g { color:#2e7d32 } .kw.y { color:#b07a00 }
-.uprow .ub.qx { width:auto; padding:0 .5em; background:#b07a00; font-size:.85em } .clog { margin:.5em .3em; text-align:left; font-size:.85em; line-height:1.35 } .clog b { display:block; margin-bottom:.15em } .clog ul { margin:0; padding-left:1.2em } .maxtag { display:inline; font-size:.8em; font-weight:bold; color:#b07a00; } .statsheet span { display:flex; justify-content:space-between; gap:.3em; padding:.2em .6em; background:#7b5a3a; color:#fff; border-radius:.7em; white-space:nowrap; } .statsheet span.z { opacity:.5; } .statsheet b { font-weight:normal; }
+.uprow .ub.qx { width:auto; padding:0 .5em; background:#b07a00; font-size:.85em } .maxtag { display:inline; font-size:.8em; font-weight:bold; color:#b07a00; } .statsheet span { display:flex; justify-content:space-between; gap:.3em; padding:.2em .6em; background:#7b5a3a; color:#fff; border-radius:.7em; white-space:nowrap; } .statsheet span.z { opacity:.5; } .statsheet b { font-weight:normal; }
 #gearOv .box { max-height:90%; overflow-y:auto; } #gPic { display:block; margin:0 auto; max-width:80%; max-height:7em; } #gInfo { line-height:1.7; } .gsw { font:inherit; font-size:.85em; padding:.15em .5em; margin:.1em; border:.1em solid #7b5a3a; border-radius:.4em; background:#fff8; color:inherit; cursor:pointer; } .gsw:disabled { opacity:.45; } .gcps { display:flex; flex-wrap:wrap; justify-content:center; margin:.2em 0; } .gcp { line-height:1.3; } .gcp.on { background:#ffe28a; border-color:#a06a00; } #gPick div { display:flex; flex-wrap:wrap; justify-content:center; margin:.3em 0 .6em; } #expBtns { display:flex; flex-direction:column; gap:.4em; margin-bottom:.6em; } #expBtns .cbtn { font-size:1em; padding:.4em 1em; } #gErr { color:#c62828; font-weight:bold; }
 .arcc { margin:.5em .2em; padding:.5em .6em; border:.12em solid #7b5a3a88; border-radius:.5em; background:#fff3 } .arcc.eq { border-color:#e0a21f; background:#ffe9a044 } .arcc .arcd { font-size:.8em; line-height:1.3; margin:.2em 0 } .arcc .arcv { display:flex; gap:.4em; align-items:flex-start; font-size:.8em; line-height:1.3; margin:.25em 0 } .arcc .cbtn { font-size:.9em; padding:.3em 1em; margin-top:.3em }
 /* tabs */
@@ -128,7 +128,6 @@ i.up { position:absolute; left:.25em; bottom:.1em; font-style:normal; font-size:
 .box.cards { width:94%; max-height:88%; overflow-y:auto; padding:.8em .6em; }
 .box.bag { max-height:92%; display:flex; flex-direction:column; box-sizing:border-box; } .box.bag > * { flex:none; }      /* only the slot grid scrolls; the info text and buttons stay in view */
 #lootGrid { flex:0 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; align-content:start; }
-.clog { cursor:pointer; background:#f6ead2; border:.12em solid #2b1d14; border-radius:.4em; padding:.35em .6em; } .clog b { display:flex; justify-content:space-between; margin:0; } .clog b::after { content:"\25B8"; } .clog.open b::after { content:"\25BE"; } .clog ul { display:none; margin-top:.3em; } .clog.open ul { display:block; }
 #cardsNote { font-size:.7em; margin:0 0 .5em; opacity:.7; }
 #cardsCols { display:grid; grid-template-columns:repeat(3, 1fr); gap:.4em; align-items:start; }
 .ccol > h4 { margin:0 0 .3em; font-size:.8em; padding:.2em 0; background:#2b1d14; color:#ffe9b0; border-radius:.4em; } .ccol > h4.over { color:#ff8a7a; }
@@ -196,15 +195,15 @@ body.frozen #next { opacity:.4; filter:grayscale(1); pointer-events:none; } body
 .etip { pointer-events:none; position:absolute; z-index:7; top:2.4em; width:15em; max-width:90vw; padding:.45em .6em; background:#2b1d14; color:#fff1d6; border-radius:.6em; font-size:1em; line-height:1.3; white-space:normal; box-shadow:0 .2em .6em #0006; } .etip b { font-weight:bold; } .etip em { opacity:.8; font-style:normal; }
 #foeEff .etip { right:0; left:auto !important; }
 </style>
-<link rel="stylesheet" href="css/landscape.css?v=6u">
+<link rel="stylesheet" href="css/landscape.css?v=7m">
 </head>
 <body>
 <div id="wrap">
   <div id="top"><button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4.5" height="14" rx="1"/><rect x="11.5" y="3" width="4.5" height="14" rx="1"/></svg></button><div id="track"><span class="dl">Day <b id="tDay">1</b></span><div class="nodes" id="nodes"></div></div><button id="speedBtn" aria-label="Fight speed">1x</button><div class="pill hung">Hunger <div class="bar"><i id="hunger"></i><span id="hungerT">100/100</span></div></div><div class="pill cn"><img src="assets/items/genericItem_color_159.png?v=39"><b id="coins">0</b></div><div class="pill"><img src="assets/items/scrap.png?v=39"><b id="junk">0</b></div></div>
   <div id="effBar"><div id="effRow"></div><div id="foeEff"></div></div>
 
-  <div class="page" id="p-bag"><div id="bRail"><button data-s="items">Items</button><button data-s="gear">Gear</button></div><img id="bKeep" src="assets/portraits/shopkeeper.webp?v=6u" alt=""><div id="bSide"><div id="bFilt"></div><div id="bGrid"></div><button class="cbtn" id="bBuy"></button></div></div>
-  <div class="page" id="p-shop"><div id="sRail"><button class="on" data-s="goods">Goods</button></div><img id="sKeep" src="assets/portraits/shopkeeper.webp?v=6u" alt=""><div id="sSpeech">Nothing for sale yet.<br>Come back after your next trip.</div><div id="sGrid"><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div></div></div>
+  <div class="page" id="p-bag"><div id="bRail"><button data-s="items" aria-label="Goods"></button><button data-s="gear" aria-label="Gear"></button><button data-s="cos" aria-label="Costume"></button><button data-s="col" aria-label="Collection"></button></div><img id="bKeep" src="assets/portraits/shopkeeper.webp?v=7m" alt=""><div id="bSide"><div id="bTop"><label id="bDet" class="dsw"><span>See Details</span><input type="checkbox" id="bDetC"><i></i></label><button id="bBuy" aria-label="More bag slots">+</button><button id="bSortB"></button></div><div id="bFilt"></div><div id="bGrid"></div></div></div>
+  <div class="page" id="p-shop"><div id="sRail"><button class="on" data-s="goods" aria-label="Goods"><img src="assets/items/mush_y.webp?v=7m" alt=""></button></div><img id="sKeep" src="assets/portraits/shopkeeper.webp?v=7m" alt=""><div id="sSpeech">Nothing for sale yet.<br>Come back after your next trip.</div><div id="sGrid"><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div></div></div>
 
   <div class="page on" id="p-adv">
     <canvas id="cv"></canvas>
@@ -216,7 +215,7 @@ body.frozen #next { opacity:.4; filter:grayscale(1); pointer-events:none; } body
     <p id="restNote">Resting... events still find you, just slower.</p>
     <button class="cbtn yellow" id="start">START</button>
     <button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="2.6" rx="1.2"/><rect x="3" y="8.7" width="14" height="2.6" rx="1.2"/><rect x="3" y="13.4" width="14" height="2.6" rx="1.2"/></svg></button>
-    <div id="menuDd"><button id="mBag">Fruit bag <b id="bagN">0</b></button><button id="mLoot">Loot bag <b id="lootN">0</b></button><button id="mExp">Expedition <b id="expN"></b></button><button id="mBook">Card Book</button><button id="mGlo">Glossary</button><button id="mLog">Changelog</button><button id="mSet">Settings</button><button id="mStat">Stats</button><button id="mChal">Boss Challenge</button></div>
+    <div id="menuDd"><button id="mBag">Fruit bag <b id="bagN">0</b></button><button id="mLoot">Loot bag <b id="lootN">0</b></button><button id="mExp">Expedition <b id="expN"></b></button><button id="mBook">Card Book</button><button id="mGlo">Glossary</button><button id="mSet">Settings</button><button id="mStat">Stats</button><button id="mChal">Boss Challenge</button></div>
     <button id="cardsBtn" aria-label="Your cards"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="11" height="15" rx="2" transform="rotate(-12 8 13)"/><rect x="9" y="3" width="11" height="15" rx="2" class="f"/></svg><b id="cardsN">0</b></button>
     <button id="fdBtn" aria-label="Fight data"><svg viewBox="0 0 24 24"><rect x="4" y="12" width="4" height="8"/><rect x="10" y="4" width="4" height="16" class="f"/><rect x="16" y="9" width="4" height="11"/></svg></button>
     <div id="panel">
@@ -266,10 +265,9 @@ body.frozen #next { opacity:.4; filter:grayscale(1); pointer-events:none; } body
   <div class="ov" id="cardOv"><div class="cwrap"><div class="ribbon">Choose a Card</div><p class="csub" id="cardSub"></p><p id="cardSlots"></p><div id="cardList"></div><div class="row"><button class="cbtn grey" id="cardBack">Back</button><button class="cbtn green" id="cardGo">Pick</button><button class="cbtn yellow" id="cardSkip">Skip</button></div></div></div>
   <div class="ov" id="dbgOv"><div class="box win wide"><div class="wh"><h3>Debug</h3><button class="wx" id="dbgClose" aria-label="Close">&#10005;</button></div><div class="wb"><div class="dgrid" id="dbgBtns"></div><div class="dcards" id="dbgCards"></div></div></div></div>
   <div class="ov" id="arcPickOv"><div class="box cards"><h3>Choose an arc skill</h3><p>A permanent skill from the Meadow Road. Pick one.</p><div id="arcPickList"></div></div></div>
-  <div class="ov" id="logOv"><div class="box win wide"><div class="wh"><h3>Changelog</h3><button class="wx" id="logClose" aria-label="Close">&#10005;</button></div><div class="wb"><div id="logList"></div></div></div></div>
   <div class="ov" id="gloOv"><div class="box win glo"><div class="wh"><h3>Glossary</h3><button class="wx" id="gloClose" aria-label="Close">&#10005;</button></div><div class="wb"><div id="gloList"></div><div id="gloText"></div></div></div></div>
   <div id="tipStrip"></div>
-  <div class="ov" id="itemOv"><div class="box"><h3 id="iName"></h3><p id="iInfo"></p><div class="row"><button class="cbtn grey" id="iClose">Close</button><button class="cbtn yellow" id="iEat">Eat</button></div></div></div>
+  <div class="ov" id="itemOv"><div class="box bw"><button class="wx" id="iClose" aria-label="Close">&#10005;</button><div class="bwl"><h3 id="iName"></h3><small id="iCat"></small><em id="iHave"></em><div id="iInfo"></div><div id="iSk"></div><div class="bwf"><button class="bt" id="iTrash" aria-label="Throw away"></button><button class="cbtn yellow" id="iEat">Eat</button></div></div><div class="bwr" id="iArt"></div></div></div>
   <div class="ov" id="gearOv"><div class="box"><h3 id="gTitle"></h3><canvas id="gPic"></canvas><p id="gInfo"></p><div id="gPick"></div><p id="gErr"></p><div class="row"><button class="cbtn yellow" id="gMain">Equip</button><button class="cbtn green" id="gMerge">Merge</button></div><div class="row" style="margin-top:.5em"><button class="cbtn grey" id="gClose">Close</button></div></div></div>
   <div class="ov" id="expOv"><div class="box win"><div class="wh"><h3>Gear expedition</h3><button class="wx" id="expClose" aria-label="Close">&#10005;</button></div><div class="wb"><p id="expInfo"></p><div id="expBtns"></div></div><div class="wf"><button class="cbtn" id="expGo">Collect</button></div></div></div>
   <div class="ov" id="msgOv"><div class="box win dlg"><div class="wh"><h3 id="mTitle"></h3></div><div class="wb"><p id="mMsg"></p></div><div class="wf"><button class="cbtn" id="mOk">OK</button></div></div></div>
@@ -287,44 +285,47 @@ body.frozen #next { opacity:.4; filter:grayscale(1); pointer-events:none; } body
     <button class="tab" data-p="upgrade"><svg viewBox="0 0 32 32"><path d="M16 2l12 7v14l-12 7-12-7V9z"/><path d="M16 8l7 8h-4v7h-6v-7H9z" fill="#3a2718"/></svg>Upgrade</button>
   </div>
 </div>
-<script>const VER = '6u';  /* bump on every release: cache-busts scripts and assets */</script>
-<script src="js/data.js?v=6u"></script>
-<script src="js/cards.js?v=6u"></script>
-<script src="js/rig.js?v=6u"></script>
-<script src="js/rigs_heroes.js?v=6u"></script>
-<script src="js/rigs_creatures.js?v=6u"></script>
-<script src="js/xanims.js?v=6u"></script>
-<script src="js/retarget.js?v=6u"></script>
-<script src="js/scene.js?v=6u"></script>
-<script src="js/app.js?v=6u"></script>
-<script src="js/abilities.js?v=6u"></script>
-<script src="js/statmods.js?v=6u"></script>
-<script src="js/gear.js?v=6u"></script>
-<script src="js/wlen.js?v=6u"></script>
-<script src="js/weapons.js?v=6u"></script>
-<script src="js/combat.js?v=6u"></script>
-<script src="js/levelup.js?v=6u"></script>
-<script src="js/fightdata.js?v=6u"></script>
-<script src="js/adventure.js?v=6u"></script>
-<script src="js/encounters.js?v=6u"></script>
-<script src="js/bags.js?v=6u"></script>
-<script src="js/expedition.js?v=6u"></script>
-<script src="js/effects.js?v=6u"></script>
-<script src="js/menus.js?v=6u"></script>
-<script src="js/debug.js?v=6u"></script>
-<script src="js/fit.js?v=6u"></script>
-<script src="js/mainmenu.js?v=6u"></script>
-<script src="js/stubs.js?v=6u"></script>
-<script src="js/elements.js?v=6u"></script>
-<script src="js/roster.js?v=6u"></script>
-<script src="js/lobby.js?v=6u"></script>
-<script src="js/charmenu.js?v=6u"></script>
-<script src="js/mushroom.js?v=6u"></script>
-<script src="js/growth.js?v=6u"></script>
-<script src="js/statpage.js?v=6u"></script>
-<script src="js/herosel.js?v=6u"></script>
-<script src="js/gearpage.js?v=6u"></script>
-<script src="js/bagpage.js?v=6u"></script>
-<script src="js/shop.js?v=6u"></script>
+<script>const VER = '7m';  /* bump on every release: cache-busts scripts and assets */</script>
+<script src="js/data.js?v=7m"></script>
+<script src="js/cards.js?v=7m"></script>
+<script src="js/rig.js?v=7m"></script>
+<script src="js/rigs_heroes.js?v=7m"></script>
+<script src="js/rigs_creatures.js?v=7m"></script>
+<script src="js/xanims.js?v=7m"></script>
+<script src="js/retarget.js?v=7m"></script>
+<script src="js/scene.js?v=7m"></script>
+<script src="js/app.js?v=7m"></script>
+<script src="js/abilities.js?v=7m"></script>
+<script src="js/statmods.js?v=7m"></script>
+<script src="js/gear.js?v=7m"></script>
+<script src="js/wlen.js?v=7m"></script>
+<script src="js/weapons.js?v=7m"></script>
+<script src="js/combat.js?v=7m"></script>
+<script src="js/levelup.js?v=7m"></script>
+<script src="js/fightdata.js?v=7m"></script>
+<script src="js/adventure.js?v=7m"></script>
+<script src="js/encounters.js?v=7m"></script>
+<script src="js/bags.js?v=7m"></script>
+<script src="js/expedition.js?v=7m"></script>
+<script src="js/effects.js?v=7m"></script>
+<script src="js/menus.js?v=7m"></script>
+<script src="js/debug.js?v=7m"></script>
+<script src="js/fit.js?v=7m"></script>
+<script src="js/mainmenu.js?v=7m"></script>
+<script src="js/stubs.js?v=7m"></script>
+<script src="js/inbox.js?v=7m"></script>
+<script src="js/domains.js?v=7m"></script>
+<script src="js/roster.js?v=7m"></script>
+<script src="js/lobby.js?v=7m"></script>
+<script src="js/draw.js?v=7m"></script>
+<script src="js/charmenu.js?v=7m"></script>
+<script src="js/mushroom.js?v=7m"></script>
+<script src="js/growth.js?v=7m"></script>
+<script src="js/statpage.js?v=7m"></script>
+<script src="js/herosel.js?v=7m"></script>
+<script src="js/gpreview.js?v=7m"></script>
+<script src="js/gearpage.js?v=7m"></script>
+<script src="js/bagpage.js?v=7m"></script>
+<script src="js/shop.js?v=7m"></script>
 </body>
 </html>

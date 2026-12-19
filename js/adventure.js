@@ -51,7 +51,7 @@ const DBG = { win: false, ally: null, cc: null };      // ally = an ALLIES id th
 // ---------- save ----------
 const SAVE_KEY = 'wanderblade_v3';
 let S = null; try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
-S = S || { coins: 0, junk: 0, arc: 0, run: null, t: Date.now() };
+S = S || { coins: 0, junk: 2000, arc: 0, run: null, t: Date.now() };
 // HP and hunger are permanent (not part of a run) since Step 3.6; old saves take them from the run in progress
 if (S.hunger == null) S.hunger = S.run && S.run.hunger != null ? S.run.hunger : 100;
 if (S.hp == null) S.hp = S.run && S.run.hp != null ? S.run.hp : null;   // null = full (set in showStats)
@@ -60,6 +60,7 @@ S.book = S.book || {};      // Card Book: ids of cards used in an adventure
 S.loot = S.loot || [];      // loot bag: [{id,n}], see LOOT in data.js
 S.gear = S.gear || { bag: [], eq: {} };      // equipment bag and what each hero wears, see js/gear.js
 S.up = S.up || {};
+S.shop = S.shop || {};      // shop purchases { id: { n: bought, p: period key } } (js/shop.js)
 S.mush = Object.assign({ y: 0, b: 0, r: 0 }, S.mush);      // mushrooms owned (EXP items, MUSH in data.js)
 for (const u of Object.values(S.up)) for (const k of ['hp', 'atk', 'def']) if (u[k]) {      // 5v: the separate HP / ATK / DEF upgrades are gone: give their coins back
   for (let n = 0; n < u[k].b; n++) S.coins += Math.round(UP_COST.core.base * Math.pow(UP_COST.core.grow, n));

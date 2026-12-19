@@ -45,7 +45,7 @@ const LOOT = {
   rust_nail:  { name: 'Rusty Nail',     icon: 'assets/items/genericItem_color_141.png', kind: 'junk', coins: 2, scrap: 1, w: 50 },
   torn_cloth: { name: 'Torn Cloth',     icon: 'assets/items/genericItem_color_144.png', kind: 'junk', coins: 3, scrap: 1, w: 35 },
   cracked_pot:{ name: 'Cracked Pot',    icon: 'assets/items/genericItem_color_159.png', kind: 'junk', coins: 6, scrap: 2, w: 15 },
-  feather:    { name: 'Strange Feather',icon: 'assets/items/backpack.png',              kind: 'keep', info: 'A keepsake.' },
+  feather:    { name: 'Strange Feather',icon: 'assets/items/strange_feather.svg',        kind: 'keep', info: 'A white feather found on the road. Someone strong passed this way.' },
 };
 // Food (Step 3.6): goes into the backpack, eaten by hand to refill hunger. w = how often it is found.
 const FOODS = {
@@ -98,7 +98,9 @@ const UP_COST = { core: { base: 15, grow: 1.10 }, special: { base: 30, grow: 1.1
 // hero level, the same curve for every hero; stored as levels ABOVE 1. HP = base x (level + 5) / 6; ATK and Magic Power = base x (level + 10) / 11
 const LV_MAX = 100;
 // Hero level is EXP (6q): S.up[id].lv = { b: levels above 1, u: the same, x: EXP toward the next level }. Mushrooms (S.mush) are the only EXP source; xp = EXP each, price = coins in the Shop [DRAFT placeholders]
-const MUSH = { y: { name: 'Yellow Mushroom', icon: 'assets/items/mush_y.webp', xp: 20, price: 20 }, b: { name: 'Blue Mushroom', icon: 'assets/items/mush_b.webp', xp: 100, price: 100 }, r: { name: 'King Mushroom', icon: 'assets/items/mush_r.webp', xp: 500, price: 500 } };
+const MUSH = { y: { name: 'Yellow Mushroom', icon: 'assets/items/mush_y.webp', xp: 20 }, b: { name: 'Blue Mushroom', icon: 'assets/items/mush_b.webp', xp: 100 }, r: { name: 'King Mushroom', icon: 'assets/items/mush_r.webp', xp: 500 } };
+// Shop goods [DRAFT placeholder prices and limits]. kind says how the item is shown and given (ITEM in js/shop.js; add a kind there for each new sort of good). price is for ONE item. cap = how many can be bought per period (null = no limit); per = 'day' | 'week' | 'month' | 'never' (the real calendar of the device; 'never' = the cap is for good).
+const SHOP = [{ id: 'mush_y', kind: 'mush', k: 'y', price: 20, per: 'day', cap: 50 }, { id: 'mush_b', kind: 'mush', k: 'b', price: 100, per: 'week', cap: 20 }, { id: 'mush_r', kind: 'mush', k: 'r', price: 500, per: 'month', cap: 5 }];
 const lvNeed = n => Math.round(UP_COST.core.base * Math.pow(UP_COST.core.grow, n));      // EXP from level n + 1 to n + 2 (the old coin cost of that level)
 // specials: each hero has 3 (HEROES[].sp). f(p, lv) adds lv levels to the stats; d(lv) describes the total
 const UP_SPECIAL = {
@@ -119,6 +121,7 @@ const UP_SPECIAL = {
 };
 
 // hero abilities (Character special): passive triggers, ranks 0 to 5 (rank 0 does nothing). f(p, r) writes the rank's numbers into the stats
+const abilPic = (ab, rank) => `assets/ui/abil_${ab}${rank >= 5 ? '_5' : ''}.png?v=${VER}`;      // a hero ability's icon; rank 5 (the top) has its own art
 const UP_ABILITY = {
   // r5 = the extra the top rank adds, shown on every hero's ability row (Step 4d-4a). Rank 0 does nothing.
   eagleEye: { name: 'Eagle Eye', max: 5, f: (p, r) => p.eagle = { n: r >= 5 ? 2 : 3, mul: .10 * r },
@@ -156,6 +159,80 @@ const portrait = n => `assets/portraits/${typeof S !== 'undefined' && S && S.alt
 const artSync = () => ['bKeep', 'sKeep'].forEach(id => { const el = document.getElementById(id); if (el) el.src = portrait('shopkeeper'); });      // the two shopkeeper images are in the markup
 
 const CHANGELOG = [
+  { v: '7m', lines: [
+    'New domain icons: small emblems with a gradient and a glow (a crystal cluster, helix and leaf, bolt in field lines, arrow and shock rings, fire and ice, hourglass in an orbit). Still placeholder art.',
+    'Character menu: a hero with two domains has a card that blends both colours; a hero with none is grey.',
+  ] },
+  { v: '7l', lines: [
+    'The five elements are replaced by six domains: Matter, Biology, Electromagnetism, Mechanics, Energy & Thermodynamics and Spacetime. They still have no effect in fights.',
+    'Domain icons are coloured glyphs (placeholder art). A hero can have a second domain, shown as a small icon.',
+    'Domains: Archer Mechanics, Warden Matter, Oracle Electromagnetism, Scout Spacetime; the placeholder heroes have one or two.',
+    'Character menu: the filter row has the six domain icons; a two-domain hero shows under both.',
+    'The Info panel, Stats page, Growth Preview and the draw reveal show the domain.',
+  ] },
+  { v: '7k', lines: [
+    'Abilities at rank 5 (Eagle Eye, Iron Resolve, Smite, Shadow Step) get their own icon, on the Costume tab, in Growth Preview, on the growth ring and in the Bag.',
+    'The Bag costume window shows the skill icon under the text (a numbered chip per skill for the drawn heroes).',
+    'See Details now shows cards with the item name and its stat rows, in the Bag and on the hero Gear tab (same switch).',
+    'Bag: the sort button and the grid sit higher, right under the title.',
+  ] },
+  { v: '7j', lines: [
+    'The Bag follows Brown Dust 2: round icons for Goods, Gear, Costume and Collection, a count in the title, a sort button, rarity marks on goods, and a wide item window with the picture on the right.',
+    'New Costume page (the costumes you own, with their skill text) and a Collection page for keepsakes such as the Strange Feather.',
+    'Gear page: See Details switch, rarity-tinted cells and a round + button for more slots.',
+  ] },
+  { v: '7i', lines: [
+    'Growth Preview now has three tabs: Characters (stats at any level, with a Specials switch to see them with and without your specials), Costume (his ability at any rank, and the costumes you own) and Special (each special at any level).',
+    'The Growth Preview pill sits on the right of the hero\'s name and the stars right under it.',
+  ] },
+  { v: '7h', lines: [
+    'Hero screen, Info tab: the stars sit under the hero\'s name, with a Growth Preview pill next to it. It shows his stats, Combat Power and art at any level from 1 to 100, with the gain over now.',
+    'The Growth button on the Info tab is now a small pill.',
+  ] },
+  { v: '7g', lines: [
+    'Character menu: cards are tinted by element and show stars, the attack type and the hero\'s skill upgrade as +N.',
+    'Filter by attack type, sort by default, level, name or stars, and search by hero or costume name.',
+  ] },
+  { v: '7f', lines: [
+    'Gear tab: tap a bag item and it shows where it goes. The slot says Equip, and the stats show what would change in green. Tap Equip to wear it; tap the item again for its details.',
+  ] },
+  { v: '7e', lines: [
+    'Gear tab: the stat rows have icons, and the last row is no longer cut off.',
+    'Gear Presets: five flags at the top of the bag side. Save what a hero wears, then put it back on with one tap; it tells you what the bag no longer has.',
+  ] },
+  { v: '7d', lines: [
+    'Shop: the number on a card is how many you can still buy. It refills daily, weekly or monthly (each good has its own), and a sold-out card says so. A purchase is one item at the price shown.',
+    'Tap the magnifier to see the item, how many you own and how many more you can buy. The Shop is a list now, so more goods can be added later.',
+    'Debug: Reset shop limits.',
+  ] },
+
+  { v: '7b', lines: [
+    'Draw: before every 5-star, Fortuna steps in with a line of her own. A bright burst opens behind her.',
+    'Skip passes the 5-stars you already own, but never a new one.',
+    '5-star and 4-star cards sparkle when they show.',
+  ] },
+  { v: '7a', lines: [
+    'Draw: your draws now start face down. Tap to flip each card and see the costume, with a rainbow beam behind a 5-star and a purple one behind a 4-star.',
+    'Auto flips the cards for you, Skip jumps to the summary (new 5-stars still stop you). The summary shows every card with NEW or a Golden Soul.',
+    'The pull screens are full screen, with no top bar or currency. Fortuna is on the Draw banner.',
+  ] },
+  { v: '6y', lines: [
+    'Draw: wish on a Fortune Cookie or Scrap to draw hero costumes (5% for a 5-star, a 5-star at least every 50 draws). A costume you already own turns into a Golden Soul.',
+    'You start with the three rangers and the 3rd Oracle. The other heroes and costumes come from Draw.',
+    'Fortune Cookies can arrive in mail and show in the Bag.',
+  ] },
+  { v: '6x', lines: [
+    'Mail: tap a mail to open it (sender, date, full text, time left, rewards) and use Receive inside. Records show received mail for 30 days.',
+    'Notifications: tap a build to read its full description on a bigger page. The page lists only updates.',
+  ] },
+  { v: '6w', lines: [
+    'Notifications: a full page for update notices. The Changelog moved here; tap a notice to open it. The bell shows a red dot for new ones.',
+    'Mail: a full page of messages with rewards (coins, scrap). Tap one or use Receive all; received mail goes to Records. The envelope shows a red dot for new mail.',
+    'Kestrel and Mirel are now men in their profiles.',
+  ] },
+  { v: '6v', lines: [
+    'Main menu: each hero now stands in front of the backdrop of their home region (village, academy, desert, cliffs, grove, storm coast, shrine, dark castle, cave).',
+  ] },
   { v: '6u', lines: [
     'Main menu: a hall backdrop, and the hero is shown large, cropped at the hips.',
     'Main menu, top left: your own profile (a name and an avatar). Tap it to change them.',
@@ -638,11 +715,11 @@ const STATS = [
 ];
 
 const HEROES = [
-  { id:'ranger1',  role:'ranger',   name:'Forest Archer', spr:'ranger1', el:'wind', camp:'ranger', ranged:true,  proj:'arrow', info:'Ranged · bow',            fams:['bow'], base:{ maxhp:90, atk:21, def:3.2, mdef:3.2, crit:.10 }, sp:['critDmg', 'pierce', 'opening'], ab:'eagleEye', cards:['deadeye'] },
-  { id:'ranger2',  role:'assassin', name:'Knife Scout',   spr:'ranger2', el:'dark', camp:'ranger', atkAnim:'throw',  ranged:true,  proj:'knife', info:'Throw · dagger',            fams:['dagger'], base:{ critDmg:1.75, maxhp:105, atk:11, def:3.2, mdef:3.2, crit:.15, combo:.2, comboMax:1, dodge:.15 }, sp:['combo', 'crit', 'dodge'], ab:'shadowStep', cards:['shadowdancer'], counters:true },
-  { id:'ranger3',  role:'tank',     name:'Blade Warden',  spr:'ranger3', el:'water', camp:'ranger', ranged:false, shield:false,   info:'Melee · spear',           fams:['spear'], base:{ critDmg:1.5, maxhp:145, atk:8, def:15, mdef:15, block:.1, threat:2.5, guard:.3 }, sp:['block', 'lastStand', 'secondWind'], ab:'ironResolve', cards:['unbreakable'] },
+  { id:'ranger1',  role:'ranger',   name:'Forest Archer', spr:'ranger1', dom:['mech'], camp:'ranger', ranged:true,  proj:'arrow', info:'Ranged · bow',            fams:['bow'], base:{ maxhp:90, atk:21, def:3.2, mdef:3.2, crit:.10 }, sp:['critDmg', 'pierce', 'opening'], ab:'eagleEye', cards:['deadeye'] },
+  { id:'ranger2',  role:'assassin', name:'Knife Scout',   spr:'ranger2', dom:['space'], camp:'ranger', atkAnim:'throw',  ranged:true,  proj:'knife', info:'Throw · dagger',            fams:['dagger'], base:{ critDmg:1.75, maxhp:105, atk:11, def:3.2, mdef:3.2, crit:.15, combo:.2, comboMax:1, dodge:.15 }, sp:['combo', 'crit', 'dodge'], ab:'shadowStep', cards:['shadowdancer'], counters:true },
+  { id:'ranger3',  role:'tank',     name:'Blade Warden',  spr:'ranger3', dom:['matter'], camp:'ranger', ranged:false, shield:false,   info:'Melee · spear',           fams:['spear'], base:{ critDmg:1.5, maxhp:145, atk:8, def:15, mdef:15, block:.1, threat:2.5, guard:.3 }, sp:['block', 'lastStand', 'secondWind'], ab:'ironResolve', cards:['unbreakable'] },
   {
-    id: 'dark_oracle3', role: 'mage', name: '3rd Oracle', spr: 'dark_oracle3', el: 'light', camp: 'ranger',
+    id: 'dark_oracle3', role: 'mage', name: '3rd Oracle', spr: 'dark_oracle3', dom: ['em'], camp: 'ranger',
     atkAnim: 'attack', ranged: true, proj: 'default_orb', info: 'Ranged · staff', fams: ['staff'],
     base: { mp: 18, critDmg: 1.75 }, sp: ['magicPierce', 'spellDrain', 'skillDmg'], ab: 'smite', cards: ['verdict'],
   },
