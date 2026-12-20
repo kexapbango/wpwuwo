@@ -1,8 +1,8 @@
-// Player profile and lobby art (main menu, top left and the home-gear icon). Loaded after roster.js; mainmenu.js calls these only when they exist.
+// Player name and avatar helpers and the lobby art (main menu, top left and the home-gear icon). Loaded after roster.js; mainmenu.js calls these only when they exist. The Profile window itself is js/profile.js.
 // Each hero has a region (REGION): the main menu shows its backdrop behind the hero.
 // S.pname = the player's name, S.pav = {h, c} avatar (null = the lobby art), S.lobby = {h, c} lobby art (null = the active hero). h = hero id, c = costume index.
 (function () {
-  const NAME = 'Wanderer', MAXN = 14;
+  const NAME = 'Wanderer';
   const FULL = ['ph_marug'];      // art that is not a standing figure: shown whole instead of cropped hips-up
   const REGION = { ranger1: 'village', ranger2: 'village', ranger3: 'village', dark_oracle3: 'academy', ph_astro: 'academy', ph_blood: 'academy', ph_gmd: 'desert', ph_debala: 'highcliff', ph_carni: 'grove', ph_ronin: 'thunder', ph_fox: 'shrine', ph_raven: 'castle', ph_hollow: 'castle', ph_marug: 'cave' };      // hero id -> region backdrop name (assets/ui/region_<name>); a hero not listed keeps the hall
   const find = id => allHeroes().find(h => h.id === id);
@@ -31,13 +31,5 @@
     open(o);
   };
 
-  window.openProfile = () => {      // the profile pill: the player's name and avatar
-    const o = ov('profOv');
-    o.innerHTML = `<div class="box win wide"><div class="wh"><h3>Profile</h3><button class="wx" aria-label="Close">&#10005;</button></div><div class="wb"><label class="pname"><span>Name</span><input id="pnameIn" maxlength="${MAXN}" placeholder="${NAME}" value="${S.pname || ''}" autocomplete="off"></label><div class="psub">Avatar</div>${grid(spec(S.pav))}</div><div class="wf"><button class="cbtn grey" id="pavAct"${S.pav ? '' : ' disabled'}>Use lobby art</button><button class="cbtn" id="pDone">Done</button></div></div>`;
-    const done = () => { S.pname = o.querySelector('#pnameIn').value.trim().slice(0, MAXN) || null; save(); close(o); };
-    o.querySelector('.wx').onclick = done; o.querySelector('#pDone').onclick = done;
-    o.querySelector('#pavAct').onclick = () => { S.pav = null; save(); o.classList.remove('on'); openProfile(); };
-    wire(o, v => { S.pav = v; save(); o.classList.remove('on'); openProfile(); });
-    open(o);
-  };
+  window.lobbyKit = { ov, close, open, grid, wire, spec, all: allHeroes, costumes: costumesOf, owns, art: artAt, artOfAvatar: () => { const a = spec(S.pav) || lobbyNow(); return artAt(a.h, a.c); } };      // for js/profile.js (the Profile window)
 })();

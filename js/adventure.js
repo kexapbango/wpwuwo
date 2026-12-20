@@ -90,7 +90,7 @@ function heroBase(h = hero()) {                 // base stats + Upgrade tab (cor
   return p;
 }
 // every stat of a hero build, even the empty ones (Equip + Upgrade tabs); b = a heroBase() result
-const STAT_GROUPS = [['Core', ['maxhp', 'atk', 'mp', 'def', 'mdef']], ['Offense', ['spd', 'crit', 'critDmg', 'acc', 'ppen', 'mpen', 'combo', 'steal', 'vamp']], ['Defense', ['dodge', 'block', 'dr', 'resil', 'eres', 'rgn', 'ahl', 'thorns']], ['Hero', ['opening', 'lastStand', 'swChance', 'skdmg', 'smdmg', 'jgdmg', 'smvamp']]];
+const STAT_GROUPS = [['Core', ['maxhp', 'atk', 'mp', 'def', 'mdef']], ['Offense', ['spd', 'crit', 'critDmg', 'acc', 'ppen', 'mpen', 'combo', 'steal', 'vamp', 'ddmg']], ['Defense', ['dodge', 'block', 'dr', 'dres', 'resil', 'eres', 'rgn', 'ahl', 'thorns']], ['Hero', ['opening', 'lastStand', 'swChance', 'skdmg', 'smdmg', 'jgdmg', 'smvamp']]];
 // The stat rows of a hero build, in groups: [[group name, [{ k, s (the STATS entry), v (shown value), z (empty), t (tap text), gs (gain over the base b0, e.g. '+12' or '+4.5%'; '' when none or no b0) }]]]
 function statList(b, h, b0) {      // adv view: card-only stats (Thorns, lifesteal, spellvamp, accuracy, resilience) show only when above 0
                        // the stats EVERY hero has (even when empty) + the hero's own special stats (only the ones in his `sp` list, e.g. 2nd Wind only on the Warden)
@@ -161,7 +161,7 @@ function stats() {
     }
     p.mdef = q.def;
   }
-  p.maxhp = Math.round(p.maxhp); p.spd = Math.max(10, p.spd); p.steal = Math.min(.2, p.steal); p.vamp = Math.min(.2, p.vamp); if (run && run.comp && run.comp.hp > 0) p.hungerMul *= 1.1;      // Meadow Companion: +10% hunger while he is alive
+  p.maxhp = Math.round(p.maxhp); p.spd = Math.max(10, p.spd); p.dom = domsOf(hero()); p.dres = Math.min(DOMR.cap, p.dres); p.steal = Math.min(.2, p.steal); p.vamp = Math.min(.2, p.vamp); if (run && run.comp && run.comp.hp > 0) p.hungerMul *= 1.1;      // Meadow Companion: +10% hunger while he is alive
   p.arc = S.asks.eq && S.asks.own.includes(S.asks.eq) && ARCSK[S.asks.eq].built !== false ? { id: S.asks.eq, v: Math.min(S.asks.v[S.asks.eq] || 0, ARCSK[S.asks.eq].vars.length - 1) } : null; return p;      // dodge is capped at 55%
 }
 const heal = (amt, p = stats(), kind = 'heal') => { const was = S.hp; S.hp = amt < 0 ? Math.max(Math.min(1, S.hp), S.hp + amt) : Math.min(p.maxhp, S.hp + amt); if (amt < 0) fdAdd('self', was - S.hp); else { fdAdd(kind, S.hp - was); fdAdd('over', amt - (S.hp - was)); } };      // a negative amount (Starfall's Spellvamp) never kills; kind: 'ls' | 'sv' | 'heal' (Fight data)
@@ -468,7 +468,7 @@ async function nextStep() {
 function rest() { if (mode !== 'run' || busy) return; Scene.dismissNpc(); log('You stop to rest.', 'muted'); run.starveOk = false; { const c = stats().campfire; run.effects = run.effects.filter(x => x.tag !== 'campfire'); if (c) { run.effects.push({ stat: 'atk', mult: 1 + .15 * c, fights: 1, tag: 'campfire', src: 'Campfire Tales' }); log('Campfire Tales: +' + 15 * c + '% ATK for the next fight.', 'good'); } } setMode('rest'); save(); SFX('close_001'); }
 async function lose() {
   const d = run.day, lv = run.lv; GSFX('hurt'); Scene.heroDie(); log('You fell...', 'warn');
-  bookSync(); run = S.run = null; const gearNote = gearHome(); S.hp = stats().maxhp;                 // for now a defeat brings HP back to full (gear from the loot bag moves to the equipment bag first)
+  bookSync(); if (typeof recEnd === 'function') recEnd(false); run = S.run = null; const gearNote = gearHome(); S.hp = stats().maxhp;                 // for now a defeat brings HP back to full (gear from the loot bag moves to the equipment bag first)
   let lost = 0; S.bag.forEach(s => { for (let i = s.n; i > 0; i--) if (Math.random() < T.LOSE_FOOD) { s.n--; lost++; } }); S.bag = S.bag.filter(s => s.n > 0); renderBag();
   save(); await new Promise(r => setTimeout(r, 1000));
   await message('You fell!', `Day ${d} of ${stage(S.arc).name}, level ${lv}.<br>Your run level and skills are lost.<br>Coins and scrap you found are kept.` + (lost ? `<br>${lost} fruit fell out of your backpack.` : '') + gearNote, 'Back to Day 1');
@@ -515,7 +515,7 @@ $('arcPanel').addEventListener('change', ev => { const r = ev.target.closest('[d
 document.querySelector('.tab[data-p="skills"]').addEventListener('click', renderArcSkills); renderArcSkills();
 async function arcCleared() {
   const name = stage(S.arc).name; GSFX('magic'); log(name + ' cleared!', 'good');
-  bookSync(); run = S.run = null; S.arc++; const gearNote = gearHome(); save();
+  bookSync(); if (typeof recEnd === 'function') recEnd(true); run = S.run = null; S.arc++; const gearNote = gearHome(); save();
   await message('Arc cleared!', `You beat ${name}!<br>` + (S.arc === 1 ? 'The Boar King is gone. The farms along Meadow Road are safe at last.<br>' : '') + `Next: ${stage(S.arc).name}.` + gearNote, 'Continue');
   Scene.clearEnemy(); setMode('idle');
   if (S.arc === 1 && !S.asks.own.length) await arcPick();       // the first Arc 1 clear: choose a permanent arc skill

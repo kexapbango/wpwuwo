@@ -36,7 +36,7 @@ const CARD_POOL = [
 // Evasion and Penetration also stack diminishing (C2c): upgrades first, then every card multiplies in.
 const stackDodge = (p, x) => { p.dodge = 1 - (1 - (p.dodge || 0)) * (1 - x); }, stackPen = (p, k, x) => { p[k] = 1 - (1 - (p[k] || 0)) * (1 - x); };
 const stackDR = (p, x) => { p.dr = 1 - (1 - (p.dr || 0)) * (1 - x); }, stackRes = (p, x) => { p.resil = 1 - (1 - (p.resil || 0)) * (1 - x); };
-const HERO_BASE = { spd:100, threat:1.5, guard:0, maxhp:120, atk:15, def:5, mdef:5, atype:'phys', crit:.05, critDmg:2.0, chpen:0, combo:0, comboMax:1, ppen:0, mpen:0, acc:0, mp:0, vamp:0, rgn:0, ahl:0, skdmg:0, smdmg:0, jgdmg:0, smvamp:0, resil:0, dr:0, steal:0, killHeal:0, dodge:0, thorns:0, triple:0,
+const HERO_BASE = { spd:100, threat:1.5, guard:0, maxhp:120, atk:15, def:5, mdef:5, atype:'phys', crit:.05, critDmg:2.0, chpen:0, combo:0, comboMax:1, ppen:0, mpen:0, acc:0, mp:0, vamp:0, rgn:0, ahl:0, skdmg:0, smdmg:0, jgdmg:0, smvamp:0, resil:0, dr:0, ddmg:0, dres:0, steal:0, killHeal:0, dodge:0, thorns:0, triple:0,
   berserk:0, opening:0, block:0, lastStand:0, swChance:0, swHeal:.5, hits:1, dmgTaken:1, coinMul:1, junkMul:1, chain:0, deadEye:0, parryCtr:0, counterBoost:0, isk1:0, isk2:0, hungerMul:1, scout:false,
   fresh:0, counterStance:0, momentum:0, execute:0, parry:0, overdrive:0, drain:0,
   xpMul:1, feast:0, bounty:0, dawn:0, wayfarer:0, fruitluck:0,

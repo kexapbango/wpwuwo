@@ -13,14 +13,14 @@ function makeEnemy(key, kind) {
   const E = T.ENEMY, t = dayStep(a, day), lv = foeLv(a, day), k = (el ? E.elite : 1) * bm;
   const rid = pick(Object.keys(FOE_ROLES).filter(x => FOE_ROLES[x].on)), r = FOE_ROLES[rid];
   const hp = Math.round(E.lvHp * (E.hpDay1 + (1 - E.hpDay1) * t) * (lv + 5) / 6 * k * r.hp), atk = E.lvAtk * (E.atkDay1 + (1 - E.atkDay1) * t) * (lv + 10) / 11 * k * r.atk;
-  return { name: (el ? 'Big ' : '') + (d.name || key[0].toUpperCase() + key.slice(1)), fx: d.fx, elite: el, lv, role: rid, tag: `Lv ${lv} ${r.name}`, hp, maxhp: hp,
+  return { name: (el ? 'Big ' : '') + (d.name || key[0].toUpperCase() + key.slice(1)), dom: d.dom || [], fx: d.fx, elite: el, lv, role: rid, tag: `Lv ${lv} ${r.name}`, hp, maxhp: hp,
     atk, def: (d.def || 0) * r.def * tr * bm * kNow() / T.DEF_K, mdef: (d.mdef == null ? d.def || 0 : d.mdef) * r.def * tr * bm * kNow() / T.DEF_K, dtype: d.dtype || 'phys', spd: Math.round((d.spd || 100) * r.spd), combo: d.combo || 0, resil: d.resil || 0, eres: d.eres || 0, xp: Math.round(d.xp * (el ? 2 : 1) * tr * xpMul()), coin: d.coin * (el ? 2 : 1) * tr * (1 + T.COIN_ARC * (a % STAGES.length)),
     intro: (el ? 'A big one! ' : '') + pick(d.intro), boss: false };
 }
 function makeBoss() {
   const a = arcNow(), b = stage(a).boss, tr = 1 + .8 * tier(a), m = chal ? chal.mul : 1, E = T.ENEMY, [bh, ba] = E.boss[a % STAGES.length];
   const hp = Math.round(E.hp * (bh + E.arcHp * a) * m), atk = E.atkRef * (ba + E.arcAtk * a) * m;       // a challenge multiplies HP, ATK, DEF and MDEF (the minions follow through e.base)
-  return { name: b.name, fx: b.fx, sc: b.sc, hp, maxhp: hp, atk, def: (b.def || 0) * tr * m * kNow() / T.DEF_K, mdef: (b.mdef == null ? b.def || 0 : b.mdef) * tr * m * kNow() / T.DEF_K, dtype: b.dtype || 'phys', spd: b.spd || 100, combo: b.combo || 0, resil: b.resil || 0, eres: b.eres || 0, abil: b.abil || null,
+  return { name: b.name, dom: b.dom || [], fx: b.fx, sc: b.sc, hp, maxhp: hp, atk, def: (b.def || 0) * tr * m * kNow() / T.DEF_K, mdef: (b.mdef == null ? b.def || 0 : b.mdef) * tr * m * kNow() / T.DEF_K, dtype: b.dtype || 'phys', spd: b.spd || 100, combo: b.combo || 0, resil: b.resil || 0, eres: b.eres || 0, abil: b.abil || null,
     xp: Math.round(b.xp * tr * xpMul()), coin: b.coin * tr, intro: b.name + ' blocks the road!', boss: true };
 }
 // Enemy Resilience (resil) resists a stun, Effect Resistance (eres) resists every other debuff: burn, poison, slow, Exposed, Paralyzed, Blinded. A chance rolled for each effect that lands (heroes' Resilience: heroCC).
@@ -31,7 +31,7 @@ const penOf = (p, type) => type === 'mag' ? p.mpen : type === 'hyb' ? (p.ppen + 
 const reduceT = (atk, pd, md, type, pen) => type === 'mag' ? reduce(atk, md, pen) : type === 'hyb' ? (reduce(atk, pd, pen) + reduce(atk, md, pen)) / 2 : reduce(atk, pd, pen);
 const DMG_COL = { phys: '#ff6b6b', mag: '#b57bff', hyb: '#e58bd8' };
 
-const dealMul = (p, t, e, skill) => (p.dealMul || 1) * (p.reaper && t === e && (e.boss || e.elite) && e.hp < e.maxhp * .25 ? 1.5 : 1) * (((t === e ? curSt : t.fs) || {}).vulnLeft > 0 && skill ? 1.2 : 1);      // Exposed (3rd Oracle): the enemy takes 20% more from you  // Bulwark: all damage dealt x0.8; Reaper's Mark: Elites and bosses under 25% HP take 50% more
+const dealMul = (p, t, e, skill) => (p.dealMul || 1) * domOut(p, t) * (p.reaper && t === e && (e.boss || e.elite) && e.hp < e.maxhp * .25 ? 1.5 : 1) * (((t === e ? curSt : t.fs) || {}).vulnLeft > 0 && skill ? 1.2 : 1);      // Exposed (3rd Oracle): the enemy takes 20% more from you  // Bulwark: all damage dealt x0.8; Reaper's Mark: Elites and bosses under 25% HP take 50% more
 async function heroAttack(e, p, st, free) {        // free = {mul}: a counter shot (Shadow Step / Parry): no shot count, no combo, no extras
   if (DBG.win) { DBG.win = false; e.hp = 0; (e.mins || []).forEach(m => { if (m.group) m.hp = 0; }); Scene.enemyHp(0, e.maxhp); Scene.float('DEBUG WIN', '#ff6bd6', 'enemy', true); return; }
   let atk = (p.atype === 'mag' ? p.mp : p.atype === 'hyb' ? p.atk + p.mp : p.atk) * (p.atkMul || 1), charged = false, pen = penOf(p, p.atype), miss = false;      // Archmage: x0.5
@@ -55,7 +55,7 @@ async function heroAttack(e, p, st, free) {        // free = {mul}: a counter sh
     await sc(Scene.attack('hero', t.off || 0));
     fdDmg(t, e, dmg, 'basic', free ? 'Counterattack' : charged ? 'Charged shot' : 'Normal attack'); t.hp -= dmg; Scene.hurt(id, crit); GSFX('bump');
     if (t.id) Scene.minionHp(t.slot, t.hp, t.maxhp); else Scene.enemyHp(t.hp, t.maxhp);
-    Scene.float(dmg + (crit ? '!' : ''), crit ? '#ffd23f' : '#ffffff', id, crit);
+    Scene.float(dmg + (crit ? '!' : '') + domTag(), crit ? '#ffd23f' : '#ffffff', id, crit);
     if (t.id && t.hp <= 0) { await wait(150); Scene.killMinion(t.slot); log(`You take down the ${t.name}!`, 'good'); }
     await reap(e);
     if (p.steal) { heal(dmg * p.steal, p, 'ls'); showStats(); }
@@ -202,7 +202,7 @@ function makePack() {                   // 2 or 3 units, with or without a leade
   const e = unit(share[0]);
   e.pack = true; e.intro = lead ? `${e.name} leads ${size - 1} more onto the road!` : `${e.name} and ${size - 1} more block the road!`;
   e.packUnits = share.slice(1).map((k, slot) => { const u = unit(k);
-    return { id: 'min' + slot, slot, tag: u.tag, name: u.name, fx: u.fx, sc: 1, off: Scene.laneOff(slot), dy: Scene.laneDy(slot), hp: u.hp, maxhp: u.maxhp, atk: u.atk, def: u.def, mdef: u.mdef, dtype: u.dtype, spd: u.spd, mul: 1, combo: u.combo, resil: u.resil, eres: u.eres, xp: u.xp, coin: u.coin, threat: 1, group: true, fs: { dots: [], stun: 0, slowK: 0, slowLeft: 0 } }; });
+    return { id: 'min' + slot, slot, tag: u.tag, name: u.name, dom: u.dom || [], fx: u.fx, sc: 1, off: Scene.laneOff(slot), dy: Scene.laneDy(slot), hp: u.hp, maxhp: u.maxhp, atk: u.atk, def: u.def, mdef: u.mdef, dtype: u.dtype, spd: u.spd, mul: 1, combo: u.combo, resil: u.resil, eres: u.eres, xp: u.xp, coin: u.coin, threat: 1, group: true, fs: { dots: [], stun: 0, slowK: 0, slowLeft: 0 } }; });
   return e;
 }
 // Crowd control on YOU: every type = lose your next turn(s). Stun: Resilience can resist it. Frozen and Suppress: Resilience cannot (same rule, different look).
@@ -223,7 +223,7 @@ async function enemyAttack(e, p, st, src, who) {       // src = who hits (the bo
     if (p.parryCtr && alive(e)) { await wait(250); Scene.float('Parry!', '#ffd23f', 'hero'); await heroAttack(e, p, st, { mul: p.parryCtr, counter: true }); st.counter = true; }      // Parry: a dodge counterattacks for 50% of the attack
     await avoidTrig(e, p, st);
     return; }
-  const raw = src.atk * (src.mul || 1) * ((src.fs || st).slowLeft > 0 ? 1 - (src.fs || st).slowK : 1) * ((src === e ? st : src.fs || {}).paraLeft > 0 ? .8 : 1) * rnd(.9, 1.1); const et = src.dtype || 'phys'; let dmg = reduceT(raw, p.def, p.mdef, et, 0) * p.dmgTaken * (1 - p.dr);      // p.def / p.mdef already include every DEF buff (js/statmods.js); p.dr = Damage Reduction
+  const raw = src.atk * (src.mul || 1) * ((src.fs || st).slowLeft > 0 ? 1 - (src.fs || st).slowK : 1) * ((src === e ? st : src.fs || {}).paraLeft > 0 ? .8 : 1) * rnd(.9, 1.1); const et = src.dtype || 'phys'; let dmg = reduceT(raw, p.def, p.mdef, et, 0) * p.dmgTaken * (1 - p.dr) * domIn(src, p);      // p.def / p.mdef already include every DEF buff (js/statmods.js); p.dr = Damage Reduction
   dmg *= 1 - (st.rnd === 1 ? p.isk1 : p.isk2);      // Iron Skin: Damage Reduction, stronger in the first round
   const blocked = Math.random() < p.block; if (blocked) dmg *= .5;                         // Block (Blade Warden special)
   if (p.lastStand && S.hp < p.maxhp * .5) dmg *= 1 - p.lastStand;                          // Last Stand
@@ -233,7 +233,7 @@ async function enemyAttack(e, p, st, src, who) {       // src = who hits (the bo
   fdAdd('taken', Math.min(dmg, Math.max(0, S.hp))); S.hp -= dmg; st.taken += dmg; consTick('hit');
   if (src.steal && src.hp > 0) { src.hp = Math.min(src.maxhp, src.hp + dmg * src.steal); if (src === e) Scene.enemyHp(e.hp, e.maxhp); }      // enemy lifesteal (the enraged Boar King): a share of the damage it deals
   abil('onHit', { p, st, e });                                                                               // hero ability hooks: Iron Resolve stack
-  Scene.hurt('hero', dmg > p.maxhp * .15); Scene.float((dmg > 0 ? '-' + dmg : 'Shield') + (blocked ? ' Block' : ''), blocked ? '#9fd0ff' : DMG_COL[et], 'hero'); GSFX('hurt');
+  Scene.hurt('hero', dmg > p.maxhp * .15); Scene.float((dmg > 0 ? '-' + dmg : 'Shield') + (blocked ? ' Block' : '') + domTag(), blocked ? '#9fd0ff' : DMG_COL[et], 'hero'); GSFX('hurt');
   if (S.hp > 0 && p.swChance && Math.random() < p.swChance) {                            // Second Wind: heal 40% of the raw hit (before DEF/block)
     const h = Math.round(raw * p.swHeal); heal(h, p); await wait(150); Scene.float('+' + h, '#7be07b', 'hero');
   }
@@ -348,7 +348,7 @@ async function fightCore(e, planted, team) {        // planted = the creature is
     const mn = e.abil && e.abil.minions, mu = mn ? mn.units.filter(u => !u.ally || team.length) : [];       // units flagged `ally` only come when you fight with an ally
     if (mn && e.minUsed < mu.length && e.hp < e.maxhp * mn.at[e.minUsed]) {
       const un = mu[e.minUsed], slot = e.minUsed++ % 2, mhp = Math.max(1, Math.round(e.base.maxhp * un.hp)), nm = (ENEMIES[un.key] || {}).name || 'minion';
-      const m = { id: 'min' + slot, slot, name: nm, off: Scene.laneOff(slot), dy: Scene.laneDy(slot), hp: mhp, maxhp: mhp, atk: e.base.atk * mn.atk, def: 0, mdef: 0, dtype: 'phys', mul: 1 }; mins.push(m);       // minions: no DEF, no combo, ATK = share of the boss's BASE ATK
+      const m = { id: 'min' + slot, slot, name: nm, off: Scene.laneOff(slot), dy: Scene.laneDy(slot), hp: mhp, maxhp: mhp, dom: (ENEMIES[un.key] || {}).dom || [], atk: e.base.atk * mn.atk, def: 0, mdef: 0, dtype: 'phys', mul: 1 }; mins.push(m);       // minions: no DEF, no combo, ATK = share of the boss's BASE ATK
       if (un.shout) Scene.say(un.shout, 'enemy', 2);
       Scene.addMinion(slot, { fx: un.fx, sc: un.sc, off: m.off, dy: m.dy, hp: mhp, max: mhp }); Scene.float('Backup!', '#ffb27f', 'enemy', true); log(`${e.name} calls a ${nm}!`, 'warn'); GSFX('magic'); await wait(650);
     }

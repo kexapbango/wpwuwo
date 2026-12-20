@@ -21,7 +21,7 @@
   };
   const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw Costume', coll: 'Collection', mission: 'Mission', event: 'Event', mail: 'Mailbox', notif: 'Notifications' };
   const home = document.createElement('div'); home.id = 'home';
-  home.innerHTML = `<img id="hHall" alt="" src="assets/ui/lobby_hall.svg?v=7i"><img id="hArt" alt=""><button id="hProfile"><i></i><span><b></b></span></button>
+  home.innerHTML = `<img id="hHall" alt="" src="assets/ui/lobby_hall.svg?v=7i"><img id="hArt" alt=""><button id="hProfile"><i></i><span><b></b><small></small></span></button>
     <div id="hRound">${ROUND.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>
     <div id="hQuick">${QUICK.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>
     <div id="hMoney"></div><div id="hIcons">${ICONS.map(r => `<button data-go="${r[0]}" aria-label="${r[1]}">${ic(r[2])}</button>`).join('')}</div><div id="hArc"></div>`;
@@ -68,6 +68,7 @@
     const av = typeof profileAvatar === 'function' ? profileAvatar() : lob.src;
     if ($('hProfile').dataset.av !== av) { $('hProfile').dataset.av = av; $('hProfile').querySelector('i').style.backgroundImage = `url(${av})`; }
     set($('hProfile').querySelector('b'), typeof profileName === 'function' ? profileName() : 'Wanderer');
+    set($('hProfile').querySelector('small'), typeof profilePower === 'function' ? `ID ${profileId()} · Power ${profilePower().toLocaleString('en-US')}` : '');
     const pill = (n, v) => `<span aria-label="${n}"><svg viewBox="0 0 24 24">${PILL[n]}</svg>${v}</span>`;
     set($('hMoney'), pill('Coins', S.coins) + pill('Scrap', S.junk) + pill('Hunger', Math.round(S.hunger)));
     set($('hArc'), `<small>Arc ${a + 1}</small><b>${stage(a).name}</b><div>Day ${run ? run.day : 1}</div>`);

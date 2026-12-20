@@ -13,30 +13,30 @@ const FOE_ROLES = {
 };
 // HP and ATK of enemies and bosses come from the day curve (T.ENEMY in js/adventure.js), not from these entries
 const ENEMIES = {
-  goblin:  { spd:120, fx:'goblin', name:'Goblin Thief',   def:2,  combo:.25, xp:8,  coin:3, intro:['A goblin darts out of the bushes.','A sneaky goblin eyes your coin purse.'] },
-  satyr:   { fx:'satyr1', name:'Satyr Scout',    def:3,  combo:.15, eres:.1, xp:10, coin:4, intro:['A satyr scout steps out of the bushes.','A horned satyr grins and raises his club.'] },
-  satyr2:  { fx:'satyr2', name:'Satyr Raider',   def:4,  combo:.2, resil:.1, eres:.1,  xp:12, coin:5, intro:['A satyr raider charges down the road.','A satyr raider blocks your way.'] },
-  satyr3:  { fx:'satyr3', name:'Satyr Brute',   def:5,  combo:.15, resil:.2, eres:.2, xp:13, coin:5, intro:['A hulking satyr stomps onto the road.'] },
-  orc:     { spd:90, fx:'orc',    name:'Orc Warrior',   def:6,  combo:.1, resil:.2, eres:.1,  xp:14, coin:6, intro:['An orc roars and swings his blade.','An orc warrior bars the road.'] },
-  golem:   { spd:70, fx:'golem1', name:'Stone Golem',   def:12, combo:0, resil:.5, eres:.4,   xp:15, coin:7, intro:['The ground shakes. A stone golem!','A mossy golem lumbers into the road.'] },
-  golem2:  { spd:70, fx:'golem2', name:'Rock Golem',    def:13, combo:0, resil:.5, eres:.4,   xp:16, coin:7, intro:['A rock golem rumbles out of the hills.'] },
-  golem3:  { spd:70, fx:'golem3', name:'Ancient Golem', def:14, combo:0, resil:.6, eres:.5,   xp:17, coin:8, intro:['An ancient golem wakes up and glares at you.'] },
-  ogre:    { spd:80, fx:'ogre',   name:'Ogre',          def:8,  combo:.1, resil:.3, eres:.3,  xp:18, coin:8, intro:['An ogre looms over the road.','The ogre sniffs the air and grunts.'] },
+  goblin:  { dom:[], spd:120, fx:'goblin', name:'Goblin Thief',   def:2,  combo:.25, xp:8,  coin:3, intro:['A goblin darts out of the bushes.','A sneaky goblin eyes your coin purse.'] },
+  satyr:   { dom:['bio'], fx:'satyr1', name:'Satyr Scout',    def:3,  combo:.15, eres:.1, xp:10, coin:4, intro:['A satyr scout steps out of the bushes.','A horned satyr grins and raises his club.'] },
+  satyr2:  { dom:[], fx:'satyr2', name:'Satyr Raider',   def:4,  combo:.2, resil:.1, eres:.1,  xp:12, coin:5, intro:['A satyr raider charges down the road.','A satyr raider blocks your way.'] },
+  satyr3:  { dom:['mech'], fx:'satyr3', name:'Satyr Brute',   def:5,  combo:.15, resil:.2, eres:.2, xp:13, coin:5, intro:['A hulking satyr stomps onto the road.'] },
+  orc:     { dom:['thermal'], spd:90, fx:'orc',    name:'Orc Warrior',   def:6,  combo:.1, resil:.2, eres:.1,  xp:14, coin:6, intro:['An orc roars and swings his blade.','An orc warrior bars the road.'] },
+  golem:   { dom:['matter'], spd:70, fx:'golem1', name:'Stone Golem',   def:12, combo:0, resil:.5, eres:.4,   xp:15, coin:7, intro:['The ground shakes. A stone golem!','A mossy golem lumbers into the road.'] },
+  golem2:  { dom:['matter'], spd:70, fx:'golem2', name:'Rock Golem',    def:13, combo:0, resil:.5, eres:.4,   xp:16, coin:7, intro:['A rock golem rumbles out of the hills.'] },
+  golem3:  { dom:['matter'], spd:70, fx:'golem3', name:'Ancient Golem', def:14, combo:0, resil:.6, eres:.5,   xp:17, coin:8, intro:['An ancient golem wakes up and glares at you.'] },
+  ogre:    { dom:['mech'], spd:80, fx:'ogre',   name:'Ogre',          def:8,  combo:.1, resil:.3, eres:.3,  xp:18, coin:8, intro:['An ogre looms over the road.','The ogre sniffs the air and grunts.'] },
 };
 // scenes = number of encounters in the stage (the last one is always the boss)
 // theme = placeholder colours until the arc has its own art in assets/scene/arcN/ (tint recolours arc 1's art)
 const STAGES = [
   { name:'Meadow Road', scenes:7, sky:['#8fd3ff','#e4f7ff'], theme:{}, pool:['goblin','satyr','satyr2','satyr3','orc','golem'],
     story:'The Boar King and his raiders are burning the farms along Meadow Road. Someone has to stop them.',     // Day 1 line (Step 3.10d-3)
-    boss:{ name:'Boar King', fx:'boar', def:40, mdef:40, combo:.1, resil:.5, eres:.5, xp:120, coin:60,
+    boss:{ name:'Boar King', dom:['mech'], fx:'boar', def:40, mdef:40, combo:.1, resil:.5, eres:.5, xp:120, coin:60,
       abil:{ heavy:{ every:4, mul:2 }, enrage:{ at:.5, atk:.2, spd:20, steal:.05 },
         minions:{ at:[.66,.33], atk:.5, units:[{ key:'goblin', fx:'goblin', sc:.9, hp:.2 }, { key:'ogre', fx:'ogre', sc:1, hp:.3, ally:true, shout:'Bring out the big one!' }] } } } },     // abil (Step 3.10b/c): heavy = every Nth round a warning, then a first hit x mul; enrage = +atk share under a HP share; minions = one is called at each HP share in `at` (hp/atk = share of the boss's max HP / ATK at that moment, def = share of its DEF; your ally hits them first). Arcs 2/3 get theirs later (data only)
   { name:'Bug Trail',   scenes:8, sky:['#ffc98f','#fff1dd'],
     theme:{ sky:['#ff9f6b','#ffd9a6'], cloud:'#ffe6cc', hills:['#f0bf96','#d9967a'], backTrees:'rgba(150,70,40,.55)', tint:'#ffb47a' }, pool:['goblin','orc','ogre','satyr3'],   // placeholder creatures until arc 2 gets its own
-    boss:{ name:'Ogre Chief',      fx:'ogre', sc:1.35, def:15, combo:.1, resil:.5, eres:.5, xp:200, coin:100 } },
+    boss:{ name:'Ogre Chief',      dom:['bio'], fx:'ogre', sc:1.35, def:15, combo:.1, resil:.5, eres:.5, xp:200, coin:100 } },
   { name:'Ember Path',  scenes:9, sky:['#c9a0ff','#f1e6ff'],
     theme:{ sky:['#3b1735','#b0405a'], cloud:'#c76078', hills:['#7a2f4c','#55203a'], backTrees:'rgba(80,10,40,.65)', tint:'#d9737f' }, pool:['golem2','golem3','orc','ogre'],   // placeholder creatures until arc 3 gets its own
-    boss:{ name:'Stone Colossus',  fx:'golem3', sc:1.45, def:20, combo:.15, resil:.5, eres:.5, xp:300, coin:150 } },
+    boss:{ name:'Stone Colossus',  dom:['matter'], fx:'golem3', sc:1.45, def:20, combo:.15, resil:.5, eres:.5, xp:300, coin:150 } },
 ]; // after the last stage the list loops with tougher enemies (endless)
 
 // Non-fight encounters: text shown when you reach them
@@ -159,6 +159,20 @@ const portrait = n => `assets/portraits/${typeof S !== 'undefined' && S && S.alt
 const artSync = () => ['bKeep', 'sKeep'].forEach(id => { const el = document.getElementById(id); if (el) el.src = portrait('shopkeeper'); });      // the two shopkeeper images are in the markup
 
 const CHANGELOG = [
+  { v: '7o', lines: [
+    'The Profile window is rebuilt with three tabs: ID Card, Info and Avatar.',
+    'ID Card: a card with your name, title, ID and showcase heroes; Flip shows your records, Save makes a picture, ID Card Settings picks one of four card looks.',
+    'Info: change your name and a one-line message with the pencils, your ID (with Copy), Power, five records, and two Showcase hero slots.',
+    'Avatar: the picker moved here.',
+    'Main menu, top left: your ID and Power under your name. Power is a rough score of your heroes and has no effect in fights.',
+  ] },
+  { v: '7n', lines: [
+    'Domains now matter in fights. The domain a hit comes from against the domain it hits: the domain that beats the target does 50% more damage, and the target\'s domain that beats the attacker cuts it by half. A ▲ or ▼ next to a damage number shows it.',
+    'Enemies have domains: Satyr Scout Biology, Satyr Brute and Ogre Mechanics, Orc Energy & Thermodynamics, Golems Matter, the Boar King Mechanics. Goblins and Satyr Raiders have none. Burn, poison and Thorns ignore domains.',
+    'New stats Domain DMG and Domain Res. They show on the stat sheet once above 0 (no item gives them yet).',
+    'The Stats window shows each fighter\'s domain.',
+    'The Glossary explains domains, the matchups and the two new stats.',
+  ] },
   { v: '7m', lines: [
     'New domain icons: small emblems with a gradient and a glow (a crystal cluster, helix and leaf, bolt in field lines, arrow and shock rings, fire and ice, hourglass in an orbit). Still placeholder art.',
     'Character menu: a hero with two domains has a card that blends both colours; a hero with none is grey.',
@@ -635,6 +649,9 @@ const CHANGELOG = [
 ];
 // Glossary (Step 4d-4b): longer explanations of game terms. [term, colour category, text]
 const GLOSSARY = [
+  ['Domain', 'm', 'What a hero\'s or enemy\'s power acts on. Matter: shaping substances (earth, water, air, metal, acid). Biology: living things and what happens to them (bodies, healing, disease, decay, death, undead, mind). Electromagnetism: charge, magnetism and light. Mechanics: motion and impact (projectiles, shockwaves, sound). Energy & Thermodynamics: heat and cold. Spacetime: space, time, gravity, the void and portals. A hero can have two domains; some have none. Magic is not a domain, it is a damage type.'],
+  ['Domain matchup', 'm', 'Each domain beats one other: Energy & Thermodynamics beats Biology, Biology beats Matter, Matter beats Mechanics, Mechanics beats Electromagnetism, Electromagnetism beats Spacetime, Spacetime beats Energy & Thermodynamics. A hit on the domain it beats does 50% more damage; a hit from the domain that beats you does 50% less. Two domains multiply, so a weakness and a resist cancel. Nothing is immune. A ▲ next to a damage number means more than a neutral hit, a ▼ less. A fighter with no domain takes and deals normal damage.'],
+  ['Domain DMG and Domain Resist', 'm', 'Domain DMG adds damage dealt while the attacker has a domain; Domain Resist cuts damage taken from an attacker that has one (up to 90%). Both work on top of the domain matchup, so a weakness is just a multiplier, never a negative stat. Burn, poison and Thorns ignore domains.'],
   ['Hybrid', 'r', 'Uses both Physical and Magical at once: both attacks, both defenses or both penetrations.'],
   ['Physical and Magical', 'r', 'The two damage types. Physical damage is cut by Physical DEF, magical damage by Magical DEF.'],
   ['DEF', 'b', 'Cuts the damage you take by DEF / (DEF + K). K grows every arc, so the same DEF blocks less later; your core upgrades keep you up with it.'],
@@ -695,6 +712,8 @@ const STATS = [
   { k: 'spd',      n: 'Speed',       f: 'n', basic: true, d: 'Faster than the enemy: you act more often. Slower: it does.' },
   { k: 'dodge',    n: 'Evasion',     f: 'p', basic: true, d: 'Chance to avoid a hit.' },
   { k: 'acc',      n: 'Accuracy',    f: 'p', basic: true, cardOnly: true, d: 'Cuts the enemy evasion against your attacks.' },
+  { k: 'ddmg',     n: 'Domain DMG',  f: 'p', cardOnly: true, d: 'More damage dealt while your hero has a domain, on top of the domain matchup.' },
+  { k: 'dres',     n: 'Domain Res.', f: 'p', cardOnly: true, d: 'Less damage taken from enemies that have a domain, on top of the domain matchup. Capped at 90%.' },
   { k: 'dr',       n: 'Dmg Red.',    f: 'p', basic: true, d: 'Less damage taken from every hit.' },
   { k: 'block',    n: 'Block',       f: 'p', basic: true, d: 'Chance to halve a hit.' },
   { k: 'combo',    n: 'Combo',       f: 'p', basic: true, d: 'Chance to attack again.' },

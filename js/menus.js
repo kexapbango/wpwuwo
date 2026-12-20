@@ -19,7 +19,7 @@ function abilLines(e) {
 }
 function statViews() {       // [{tab, title, sub(), html(), extra}] for you, each ally and the enemy
   const v = [], p = stats(), h = hero(), r = run;
-  v.push({ tab: 'You', title: h.name, sub: () => `HP ${Math.max(0, Math.ceil(S.hp == null ? p.maxhp : S.hp))}/${p.maxhp}${r ? ' · Level ' + r.lv : ''} · Threat ${r1(p.threat)}`, html: () => statSheet(fightStatsNow(), h, true), extra: [] });
+  v.push({ tab: 'You', title: h.name, sub: () => `HP ${Math.max(0, Math.ceil(S.hp == null ? p.maxhp : S.hp))}/${p.maxhp}${r ? ' · Level ' + r.lv : ''} · Threat ${r1(p.threat)}${domsOf(h).length ? ' · ' + domNames(h) : ''}`, html: () => statSheet(fightStatsNow(), h, true), extra: [] });
   const al = curFoe ? curTeam : (r && r.comp && r.comp.hp > 0 ? [{ comp: true, def: ALLIES.meadow, hp: r.comp.hp, max: r.comp.max, atk: 0, df: viewStats(p).def, mdf: viewStats(p).mdef, v: r.comp.v }] : []);
   for (const a of al) {
     const vr = a.comp && ARCSK.meadow.vars[a.v || 0], vn = vr ? (typeof vr === 'string' ? vr : vr.n || vr.name || '') : '';
@@ -27,7 +27,7 @@ function statViews() {       // [{tab, title, sub(), html(), extra}] for you, ea
       html: () => statSheet({ maxhp: a.max, atk: a.atk, mp: 0, def: a.df, mdef: a.mdf, spd: a.spd || 100 }, null, true), extra: a.comp ? ['<b>Companion</b>: no attack of his own; he takes hits for you.'] : [] });
   }
   if (curFoe) { const e = curFoe;
-    v.push({ tab: e.name, title: e.name, sub: () => `HP ${Math.max(0, Math.ceil(e.hp))}/${e.maxhp} · ${DT_NAME[e.dtype] || 'Physical'} damage`,
+    v.push({ tab: e.name, title: e.name, sub: () => `HP ${Math.max(0, Math.ceil(e.hp))}/${e.maxhp} · ${DT_NAME[e.dtype] || 'Physical'} damage${domsOf(e).length ? ' · ' + domNames(e) : ''}`,
       html: () => statSheet({ maxhp: e.maxhp, atk: e.dtype === 'mag' ? 0 : e.atk, mp: e.dtype === 'phys' || !e.dtype ? 0 : e.atk, def: e.def, mdef: e.mdef == null ? e.def : e.mdef, combo: e.combo || 0, resil: e.resil || 0, eres: e.eres || 0, steal: e.steal || 0, spd: e.spd || 100 }, null, true), extra: abilLines(e) }); }
   return v;
 }

@@ -2,7 +2,7 @@
 // HEROES[].dom is an array of up to two domain keys: the first is the primary (card colour, main icon), the second shows as a small icon and as the lower colour of the card. An empty or missing array = no domain.
 // `domIcon(k, sm)` is one icon, `domIcons(h)` a hero's icons, `domName(k)` / `domShort(k)` the full / short name, `domNames(h)` the short names joined, `domColor(h)` / `domColor2(h)` the primary / secondary colour, `heroHasDom(h, k)` for filters.
 // Icons are placeholder emblems drawn in a 32x32 box (`ART[key]` returns the SVG markup): gradient fills, a dark outline, one highlight. Gradients and clips live in one hidden <svg> that this file adds to the page (`domDefs`): ids g-<key> (light top to deep base), g-<key>2 (lighter accent), cl-thL / cl-thR (left / right half).
-// Classic script, loaded after js/mainmenu.js and before js/charmenu.js.
+// Classic script, loaded after js/statmods.js (before combat.js and adventure.js, which read it at load).
 const DOMAINS = {
   matter:  { n: 'Matter',                  s: 'Matter',    c: '#b98548', hi: '#ecc98d', lo: '#8a5a28', a: '#f6e2b8' },
   bio:     { n: 'Biology',                 s: 'Bio',       c: '#3fbf6a', hi: '#8ff09a', lo: '#1b8248', a: '#c9ffcf' },
