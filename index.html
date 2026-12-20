@@ -195,15 +195,15 @@ body.frozen #next { opacity:.4; filter:grayscale(1); pointer-events:none; } body
 .etip { pointer-events:none; position:absolute; z-index:7; top:2.4em; width:15em; max-width:90vw; padding:.45em .6em; background:#2b1d14; color:#fff1d6; border-radius:.6em; font-size:1em; line-height:1.3; white-space:normal; box-shadow:0 .2em .6em #0006; } .etip b { font-weight:bold; } .etip em { opacity:.8; font-style:normal; }
 #foeEff .etip { right:0; left:auto !important; }
 </style>
-<link rel="stylesheet" href="css/landscape.css?v=7r">
+<link rel="stylesheet" href="css/landscape.css?v=7s">
 </head>
 <body>
 <div id="wrap">
   <div id="top"><button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4.5" height="14" rx="1"/><rect x="11.5" y="3" width="4.5" height="14" rx="1"/></svg></button><div id="track"><span class="dl">Day <b id="tDay">1</b></span><div class="nodes" id="nodes"></div></div><button id="speedBtn" aria-label="Fight speed">1x</button><div class="pill hung">Hunger <div class="bar"><i id="hunger"></i><span id="hungerT">100/100</span></div></div><div class="pill cn"><img src="assets/items/genericItem_color_159.png?v=39"><b id="coins">0</b></div><div class="pill"><img src="assets/items/scrap.png?v=39"><b id="junk">0</b></div></div>
   <div id="effBar"><div id="effRow"></div><div id="foeEff"></div></div>
 
-  <div class="page" id="p-bag"><div id="bRail"><button data-s="items" aria-label="Goods"></button><button data-s="gear" aria-label="Gear"></button><button data-s="cos" aria-label="Costume"></button><button data-s="col" aria-label="Collection"></button></div><img id="bKeep" src="assets/portraits/shopkeeper.webp?v=7r" alt=""><div id="bSide"><div id="bTop"><label id="bDet" class="dsw"><span>See Details</span><input type="checkbox" id="bDetC"><i></i></label><button id="bBuy" aria-label="More bag slots">+</button><button id="bSortB"></button></div><div id="bFilt"></div><div id="bGrid"></div></div></div>
-  <div class="page" id="p-shop"><div id="sRail"><button class="on" data-s="goods" aria-label="Goods"><img src="assets/items/mush_y.webp?v=7r" alt=""></button></div><img id="sKeep" src="assets/portraits/shopkeeper.webp?v=7r" alt=""><div id="sSpeech">Nothing for sale yet.<br>Come back after your next trip.</div><div id="sGrid"><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div></div></div>
+  <div class="page" id="p-bag"><div id="bRail"><button data-s="items" aria-label="Goods"></button><button data-s="gear" aria-label="Gear"></button><button data-s="cos" aria-label="Costume"></button><button data-s="col" aria-label="Collection"></button></div><img id="bKeep" src="assets/portraits/shopkeeper.webp?v=7s" alt=""><div id="bSide"><div id="bTop"><label id="bDet" class="dsw"><span>See Details</span><input type="checkbox" id="bDetC"><i></i></label><button id="bBuy" aria-label="More bag slots">+</button><button id="bSortB"></button></div><div id="bFilt"></div><div id="bGrid"></div></div></div>
+  <div class="page" id="p-shop"><div id="sRail"><button class="on" data-s="goods" aria-label="Goods"><img src="assets/items/mush_y.webp?v=7s" alt=""></button></div><img id="sKeep" src="assets/portraits/shopkeeper.webp?v=7s" alt=""><div id="sSpeech">Nothing for sale yet.<br>Come back after your next trip.</div><div id="sGrid"><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div></div></div>
 
   <div class="page on" id="p-adv">
     <canvas id="cv"></canvas>
@@ -285,52 +285,54 @@ body.frozen #next { opacity:.4; filter:grayscale(1); pointer-events:none; } body
     <button class="tab" data-p="upgrade"><svg viewBox="0 0 32 32"><path d="M16 2l12 7v14l-12 7-12-7V9z"/><path d="M16 8l7 8h-4v7h-6v-7H9z" fill="#3a2718"/></svg>Upgrade</button>
   </div>
 </div>
-<script>const VER = '7r';  /* bump on every release: cache-busts scripts and assets */</script>
-<script src="js/data.js?v=7r"></script>
-<script src="js/cards.js?v=7r"></script>
-<script src="js/rig.js?v=7r"></script>
-<script src="js/rigs_heroes.js?v=7r"></script>
-<script src="js/rigs_creatures.js?v=7r"></script>
-<script src="js/xanims.js?v=7r"></script>
-<script src="js/retarget.js?v=7r"></script>
-<script src="js/scene.js?v=7r"></script>
-<script src="js/app.js?v=7r"></script>
-<script src="js/abilities.js?v=7r"></script>
-<script src="js/statmods.js?v=7r"></script>
-<script src="js/domains.js?v=7r"></script>
-<script src="js/domainrules.js?v=7r"></script>
-<script src="js/gear.js?v=7r"></script>
-<script src="js/wlen.js?v=7r"></script>
-<script src="js/weapons.js?v=7r"></script>
-<script src="js/combat.js?v=7r"></script>
-<script src="js/levelup.js?v=7r"></script>
-<script src="js/fightdata.js?v=7r"></script>
-<script src="js/adventure.js?v=7r"></script>
-<script src="js/encounters.js?v=7r"></script>
-<script src="js/bags.js?v=7r"></script>
-<script src="js/expedition.js?v=7r"></script>
-<script src="js/effects.js?v=7r"></script>
-<script src="js/menus.js?v=7r"></script>
-<script src="js/debug.js?v=7r"></script>
-<script src="js/fit.js?v=7r"></script>
-<script src="js/mainmenu.js?v=7r"></script>
-<script src="js/stubs.js?v=7r"></script>
-<script src="js/inbox.js?v=7r"></script>
-<script src="js/etc.js?v=7r"></script>
-<script src="js/roster.js?v=7r"></script>
-<script src="js/lobby.js?v=7r"></script>
-<script src="js/cardedit.js?v=7r"></script>
-<script src="js/profile.js?v=7r"></script>
-<script src="js/homeart.js?v=7r"></script>
-<script src="js/draw.js?v=7r"></script>
-<script src="js/charmenu.js?v=7r"></script>
-<script src="js/mushroom.js?v=7r"></script>
-<script src="js/growth.js?v=7r"></script>
-<script src="js/statpage.js?v=7r"></script>
-<script src="js/herosel.js?v=7r"></script>
-<script src="js/gpreview.js?v=7r"></script>
-<script src="js/gearpage.js?v=7r"></script>
-<script src="js/bagpage.js?v=7r"></script>
-<script src="js/shop.js?v=7r"></script>
+<script>const VER = '7s';  /* bump on every release: cache-busts scripts and assets */</script>
+<script src="js/data.js?v=7s"></script>
+<script src="js/cards.js?v=7s"></script>
+<script src="js/rig.js?v=7s"></script>
+<script src="js/rigs_heroes.js?v=7s"></script>
+<script src="js/rigs_creatures.js?v=7s"></script>
+<script src="js/xanims.js?v=7s"></script>
+<script src="js/retarget.js?v=7s"></script>
+<script src="js/scene.js?v=7s"></script>
+<script src="js/app.js?v=7s"></script>
+<script src="js/abilities.js?v=7s"></script>
+<script src="js/statmods.js?v=7s"></script>
+<script src="js/domains.js?v=7s"></script>
+<script src="js/domainrules.js?v=7s"></script>
+<script src="js/gear.js?v=7s"></script>
+<script src="js/wlen.js?v=7s"></script>
+<script src="js/weapons.js?v=7s"></script>
+<script src="js/combat.js?v=7s"></script>
+<script src="js/levelup.js?v=7s"></script>
+<script src="js/fightdata.js?v=7s"></script>
+<script src="js/adventure.js?v=7s"></script>
+<script src="js/encounters.js?v=7s"></script>
+<script src="js/bags.js?v=7s"></script>
+<script src="js/expedition.js?v=7s"></script>
+<script src="js/effects.js?v=7s"></script>
+<script src="js/menus.js?v=7s"></script>
+<script src="js/debug.js?v=7s"></script>
+<script src="js/fit.js?v=7s"></script>
+<script src="js/mainmenu.js?v=7s"></script>
+<script src="js/stubs.js?v=7s"></script>
+<script src="js/inbox.js?v=7s"></script>
+<script src="js/etc.js?v=7s"></script>
+<script src="js/reward.js?v=7s"></script>
+<script src="js/event.js?v=7s"></script>
+<script src="js/roster.js?v=7s"></script>
+<script src="js/lobby.js?v=7s"></script>
+<script src="js/cardedit.js?v=7s"></script>
+<script src="js/profile.js?v=7s"></script>
+<script src="js/homeart.js?v=7s"></script>
+<script src="js/draw.js?v=7s"></script>
+<script src="js/charmenu.js?v=7s"></script>
+<script src="js/mushroom.js?v=7s"></script>
+<script src="js/growth.js?v=7s"></script>
+<script src="js/statpage.js?v=7s"></script>
+<script src="js/herosel.js?v=7s"></script>
+<script src="js/gpreview.js?v=7s"></script>
+<script src="js/gearpage.js?v=7s"></script>
+<script src="js/bagpage.js?v=7s"></script>
+<script src="js/shop.js?v=7s"></script>
 </body>
 </html>

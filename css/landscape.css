@@ -719,3 +719,36 @@ body:has(#p-hero.on[data-tab="gear"]) :is(#title #hGP, #hStars), body:has(#p-her
 .eRow i { flex:none; width:.08em; height:1.5em; margin:0 1em; background:#fff3; }
 .eRow:focus-visible { outline:.15em solid var(--paper); outline-offset:.1em; }
 .cin { width:100%; box-sizing:border-box; margin-top:.2em; padding:.6em .8em; border:.1em solid #fff3; border-radius:.5em; background:#1f2430; color:var(--text); font:inherit; letter-spacing:.08em; text-transform:uppercase; } .cin:focus { outline:.12em solid var(--gold); outline-offset:0; }
+
+/* Event page (js/event.js) and the reward pop-up (js/reward.js) */
+#p-event { overflow:hidden; color:var(--text); background:radial-gradient(ellipse at 50% 60%, #3b404d 0%, var(--ch) 72%); }
+#p-event .empty { display:none; position:absolute; inset:0; align-items:center; justify-content:center; margin:0; opacity:.7; } #p-event.none .empty { display:flex; } #p-event.none .evList, #p-event.none .evPanel { display:none; }
+.evList { position:absolute; left:5%; top:.6em; bottom:.8em; width:15%; display:flex; flex-direction:column; gap:.5em; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#fff4 transparent; }
+.evBan { position:relative; flex:none; height:4.6em; padding:0; border:.12em solid transparent; border-radius:.4em; overflow:hidden; text-align:left; color:#fff; font:inherit; cursor:pointer; background:linear-gradient(135deg, #8a2f5c, #3a2347); }
+.evBan b { position:absolute; left:.5em; right:.4em; top:1.4em; font-size:1em; line-height:1.1; text-shadow:0 .1em .2em #000a; } .evBan small { position:absolute; left:.5em; right:.4em; bottom:.35em; font-size:.8em; font-weight:700; text-shadow:0 .1em .2em #000; }
+.evBan .evD { position:absolute; left:0; top:0; padding:.1em .5em; font-size:.8em; font-weight:700; background:#0008; border-radius:0 0 .5em 0; }
+.evBan.on { border-color:var(--gold); } .evBan:not(.on) { opacity:.85; }
+.evDot { position:absolute; right:.3em; top:.3em; width:1.15em; height:1.15em; background:#e8483c; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); } .evDot::after { content:"!"; position:absolute; inset:0; display:grid; place-items:center; color:#fff; font:700 .62em/1 inherit; }
+.evPanel { position:absolute; left:23%; right:5%; top:.6em; bottom:.8em; border-radius:.8em; overflow:hidden; box-shadow:0 .4em 1.6em #0009; }
+.evPanel.login { background:radial-gradient(ellipse at 20% 30%, #7d2d58, transparent 60%), linear-gradient(135deg, #5a2342, #2e1a33 65%, #1d1a2b); }
+.evInfo { position:absolute; left:2em; top:1.6em; width:30%; } .evInfo small { display:block; font-size:1.3em; letter-spacing:.06em; color:#ffd7e8; } .evInfo h2 { margin:.05em 0 .3em; font-size:3.4em; line-height:1; font-weight:300; color:#ffe2a8; text-shadow:0 .05em .4em #ff9ac855; }
+.evKind { display:flex; align-items:center; gap:.5em; } .evKind span { padding:.3em 1.6em; background:#fbe9f0; color:#5a2342; font-weight:700; border-radius:.2em; box-shadow:0 .1em 0 #0004; }
+.evQ { flex:none; width:2.3em; height:2.3em; padding:.15em; border:0; border-radius:50%; background:#c94b8e; cursor:pointer; } .evQ svg { width:100%; height:100%; fill:none; stroke:#fff; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+.evInfo p { margin:.7em 0 0; font-size:.95em; line-height:1.4; opacity:.9; } .evInfo .evNote { font-size:.85em; opacity:.7; }
+.evGrid { position:absolute; left:36%; right:1.4em; top:1em; bottom:3em; display:grid; grid-template-columns:repeat(6, 1fr); gap:.35em .45em; align-content:start; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#fff4 transparent; }
+.evDay > span { display:block; margin-bottom:.15em; padding:.1em 0; text-align:center; font-size:.75em; font-weight:700; color:#fff; background:#c93a74; border-radius:.2em; }
+.evTile { position:relative; aspect-ratio:1; border-radius:.35em; background:#ece7e1; display:grid; place-items:center; cursor:pointer; }
+.evTile img { width:62%; height:62%; object-fit:contain; } .evTile em { position:absolute; right:.35em; bottom:.15em; font-style:normal; font-weight:800; font-size:.9em; color:#2d2a30; text-shadow:0 0 .2em #fff; }
+.evTile i, .rwTile i { position:absolute; right:.3em; top:.25em; display:flex; gap:.1em; } .evTile u, .rwTile u { width:.5em; height:.5em; background:#7da8ff; transform:rotate(45deg) scale(.75); }
+.evDay.got .evTile { background:#2a3a63; } .evDay.got .evTile img { opacity:.35; } .evDay.got > span { background:#5a4a6d; }
+.evCk { position:absolute; inset:0; display:grid; place-items:center; } .evCk svg { width:55%; fill:none; stroke:#fff; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 .1em .2em #0008); }
+.evDay.next > span { background:var(--gold); color:#3a2a10; } .evDay.next .evTile { outline:.18em solid var(--gold); animation:evPulse 1.2s ease-in-out infinite alternate; }
+@keyframes evPulse { from { box-shadow:0 0 0 0 #f2bd4a00; } to { box-shadow:0 0 .9em .1em #f2bd4aaa; } }
+.evLeft { position:absolute; right:1.4em; bottom:.8em; display:flex; align-items:center; gap:.4em; font-size:.95em; text-shadow:0 .1em .2em #000; } .evLeft svg { width:1.3em; height:1.3em; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; }
+.evToast { position:absolute; left:50%; bottom:2.4em; transform:translateX(-50%); padding:.5em 1.2em; background:#000c; border-radius:2em; font-size:.9em; opacity:0; pointer-events:none; transition:opacity .2s; } .evToast.on { opacity:1; }
+body.home .tab[data-p="event"] { position:relative; } body.home .tab[data-p="event"].dot::after { content:"!"; position:absolute; top:.1em; right:1.1em; display:grid; place-items:center; width:1.3em; height:1.3em; background:#e8483c; color:#fff; font:700 .62em/1 inherit; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+#rwdOv { z-index:30; background:radial-gradient(ellipse at 50% 35%, #123a63cc, #040813f2 70%); cursor:pointer; }
+.rwBox { width:100%; display:flex; flex-direction:column; align-items:center; gap:.3em; color:#fff; } .rwT { font-size:3em; font-style:italic; letter-spacing:.04em; text-shadow:0 0 .5em #7fc4ff; } .rwN { font-size:1em; opacity:.85; }
+.rwBand { width:100%; margin:1.2em 0; padding:1.6em 0; display:flex; justify-content:center; background:repeating-linear-gradient(115deg, #1d5a93 0 2.2em, #23679f 2.2em 4.4em); box-shadow:0 0 2em #4aa8ff66; } .rwRow { display:flex; gap:.9em; }
+.rwTile { position:relative; width:5.6em; height:5.6em; background:#1b2230; border-radius:.3em; display:grid; place-items:center; } .rwTile img { width:70%; height:70%; object-fit:contain; } .rwTile em { position:absolute; right:.4em; bottom:.2em; font-style:normal; font-weight:800; font-size:.9em; }
+.rwBox small { opacity:.8; font-size:.95em; }

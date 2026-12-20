@@ -159,6 +159,11 @@ const portrait = n => `assets/portraits/${typeof S !== 'undefined' && S && S.alt
 const artSync = () => ['bKeep', 'sKeep'].forEach(id => { const el = document.getElementById(id); if (el) el.src = portrait('shopkeeper'); });      // the two shopkeeper images are in the markup
 
 const CHANGELOG = [
+  { v: '7s', lines: [
+    'The Event page is open: a list of events on the left and the picked event on the right.',
+    'Login Event "Growth Support 30-Day": claim one gift a day for 30 days. A day you miss is not lost, the next gift waits. The event lasts 40 days. The Event tab shows a red "!" when a gift is ready.',
+    'A new Reward screen shows what you just received.',
+  ] },
   { v: '7r', lines: [
     'The Glossary has Crowd control, Damage over time and Debuffs as entries of their own, each listing its effects one by one with what they do. Slowed is new in it.',
   ] },
