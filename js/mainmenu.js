@@ -10,16 +10,16 @@
   const ICONS = [      // top right, after the currency pills: [button to click, label, icon]
     ['tNotif', 'Notifications', 'M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4'],
     ['tMail', 'Mail', 'M3 6h18v12H3zM3 7l9 7 9-7'],
-    ['lobby', 'Lobby art', 'M3 11l9-8 9 8M5 10v10h14V10M12 13.2a2.2 2.2 0 100 4.4 2.2 2.2 0 000-4.4z'],
+    ['lobby', 'Wallpaper', 'M3 11l9-8 9 8M5 10v10h14V10M12 13.2a2.2 2.2 0 100 4.4 2.2 2.2 0 000-4.4z'],
     ['mSet', 'Settings', 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2l2 3 3.5-.5.5 3.5 3 2-2 3 .5 3.5-3.5.5-2 3-3-2-3 2-2-3-3.5-.5.5-3.5-2-3 3-2 .5-3.5L10 5z'],
-    ['menuBtn', 'Menu', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+    ['tEtc', 'ETC', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
   ];
   const PILL = {      // icons of the currency pills
     Coins: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
     Scrap: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/>',
     Hunger: '<path d="M12 8c-3-3-8-1-7 5s5 8 7 6c2 2 6 0 7-6s-4-8-7-5zm0 0c0-3 1-5 4-5"/>',
   };
-  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw Costume', coll: 'Collection', mission: 'Mission', event: 'Event', mail: 'Mailbox', notif: 'Notifications' };
+  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw Costume', coll: 'Collection', mission: 'Mission', event: 'Event', mail: 'Mailbox', notif: 'Notifications', etc: 'ETC' };
   const home = document.createElement('div'); home.id = 'home';
   home.innerHTML = `<img id="hHall" alt="" src="assets/ui/lobby_hall.svg?v=7i"><img id="hArt" alt=""><button id="hProfile"><i></i><span><b></b><small></small></span></button>
     <div id="hRound">${ROUND.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>

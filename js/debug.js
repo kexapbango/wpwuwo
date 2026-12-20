@@ -44,7 +44,7 @@ const DEBUG = [
   ['Draw: +2000 scrap', false, () => { S.junk += 2000; }],
   ['Draw: +10 Fortune Cookies', false, () => { S.cookie = (S.cookie || 0) + 10; }],
   ['Draw: pity to 49 (next draw is a 5-star)', false, () => { S.pity = 49; }],
-  ['Remove all heroes (back to the starter four)', false, () => { S.own = []; S.lobby = null; S.pav = null; window.COS = {}; }],
+  ['Remove all heroes (back to the starter four)', false, () => { S.own = []; S.lobby = null; S.hs = null; window.COS = {}; }],
   ['Add all heroes (every costume)', false, () => { S.own = PLACEHOLDERS.flatMap(h => h.costumes.map(c => h.id + ':' + c.id)); }],
   ['Reveal all cards', false, () => { CARDS_ALL.forEach(c => { S.book[c.id] = 1; }); }],
   ['Clear card book', false, () => { S.book = {}; }],

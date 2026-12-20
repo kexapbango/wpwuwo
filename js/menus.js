@@ -2,7 +2,10 @@
 // Classic script, loaded after js/adventure.js: shares its globals (S, T, run, $, Scene, ...). Everything here runs after the core file has loaded.
 // Glossary (Step 4d-4b)
 let gloSel = 0;
-function gloShow(k) { const [t, c, d] = GLOSSARY[gloSel = k]; $('gloList').querySelectorAll('.gt').forEach((b, i) => b.classList.toggle('on', i === k)); $('gloText').className = 'c-' + c; $('gloText').innerHTML = `<b>${t}</b><p>${d}</p>`; $('gloText').scrollTop = 0; }
+function gloShow(k) {
+  const [t, c, secs] = GLOSSARY[gloSel = k]; $('gloList').querySelectorAll('.gt').forEach((b, i) => b.classList.toggle('on', i === k));
+  $('gloText').className = 'c-' + c; $('gloText').innerHTML = `<b>${t}</b>` + secs.map(([n, d, sc]) => `<h4 class="c-${sc}"><i></i>${n}</h4><p>${d}</p>`).join(''); $('gloText').scrollTop = 0;
+}
 function openGlossary() { $('gloList').innerHTML = GLOSSARY.map(([t, c], i) => `<button class="gt c-${c}" data-k="${i}"><i></i>${t}</button>`).join(''); gloShow(gloSel); $('gloOv').classList.add('on'); SFX('open_001'); }
 $('gloList').onclick = e => { const b = e.target.closest('.gt'); if (b) { gloShow(+b.dataset.k); SFX('click_001'); } };
 document.querySelectorAll('.gloBtn').forEach(b => b.onclick = openGlossary); $('gloClose').onclick = () => { $('gloOv').classList.remove('on'); SFX('close_001'); };

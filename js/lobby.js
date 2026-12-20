@@ -1,6 +1,6 @@
-// Player name and avatar helpers and the lobby art (main menu, top left and the home-gear icon). Loaded after roster.js; mainmenu.js calls these only when they exist. The Profile window itself is js/profile.js.
-// Each hero has a region (REGION): the main menu shows its backdrop behind the hero.
-// S.pname = the player's name, S.pav = {h, c} avatar (null = the lobby art), S.lobby = {h, c} lobby art (null = the active hero). h = hero id, c = costume index.
+// Player name, avatar and the lobby art (main menu wallpaper). Loaded after roster.js; mainmenu.js calls these only when they exist. The Profile window is js/profile.js, the ID card is js/cardedit.js, the home-icon screen (Standing Illustration / Background slots) is js/homeart.js.
+// Each hero has a region (REGION): the main menu shows its backdrop behind the hero unless a slot names another backdrop.
+// S.pname = the player's name. S.hs = { cos: [{h, c, bg}], iv, rnd } the wallpaper slots (h = hero id, c = costume index, bg = a region name or 'hall', none = the hero's region), iv = seconds per slot, rnd = random order. No slots = the active hero. S.lobby = the pre-7p single pick (read as one slot until the screen saves).
 (function () {
   const NAME = 'Wanderer';
   const FULL = ['ph_marug'];      // art that is not a standing figure: shown whole instead of cropped hips-up
@@ -9,12 +9,29 @@
   const artAt = (h, c) => portrait(h.ph ? 'ph_' + costumesOf(h)[Math.min(c || 0, costumesOf(h).length - 1)].id : h.spr);
   const spec = v => { const h = v && find(v.h); return h && owns(h, v.c || 0) ? { h, c: v.c || 0 } : null; };
   const same = (a, b) => a && b && a.h.id === b.h.id && a.c === b.c;
-  const lobbyNow = () => spec(S.lobby) || { h: hero(), c: 0 };
-  window.lobbyArt = () => { const l = lobbyNow(); return { src: artAt(l.h, l.c), full: FULL.includes(artAt(l.h, l.c).split('/').pop().split('.')[0]) }; };
   const WEBP = [];      // regions with the user's own region_<name>.webp in assets/ui: it is used instead of the drawn .svg
-  window.lobbyRegion = () => { const r = REGION[lobbyNow().h.id]; return r ? `assets/ui/region_${r}.${WEBP.includes(r) ? 'webp' : 'svg'}` : null; };
+  const REGIONS = { village: 'Meadow Road', academy: 'Glass Spire', desert: 'Sun Road', highcliff: 'Highcliff', grove: 'Overgrown Grove', thunder: 'Thunder Country', shrine: 'Foxnip Shrine', castle: 'Dark Castle', cave: "Predator's Cave" };
+  const HALLSRC = 'assets/ui/lobby_hall.svg';
+  const regionSrc = r => `assets/ui/region_${r}.${WEBP.includes(r) ? 'webp' : 'svg'}`;
+  const regionsOwned = () => Object.keys(REGIONS).filter(r => allHeroes().some(h => REGION[h.id] === r && heroOwned(h)));
+  const bgKeys = () => ['hall', ...regionsOwned()];      // the backdrops you can pick: the hall and the regions of owned heroes
+  const bgName = k => k === 'hall' ? 'Hall' : REGIONS[k] || k;
+  const bgSrc = k => k === 'hall' ? HALLSRC : regionSrc(k);
+  const bgOk = k => k === 'hall' || regionsOwned().includes(k) ? k : null;
+  const slots = () => (S.hs ? S.hs.cos || [] : S.lobby ? [S.lobby] : []).map(v => { const s = spec(v); return s ? { h: s.h, c: s.c, bg: bgOk(v.bg) } : null; }).filter(Boolean);
+  let ti = 0, tt = Date.now();      // the slot on show: it moves on every `iv` seconds (in order or at random)
+  const now = () => {
+    const l = slots(); if (!l.length) return { h: hero(), c: 0, bg: null };
+    const iv = Math.max(3, (S.hs && S.hs.iv) || 8) * 1000;
+    if (Date.now() - tt >= iv) { tt = Date.now(); ti = S.hs && S.hs.rnd && l.length > 1 ? (ti + 1 + Math.floor(Math.random() * (l.length - 1))) % l.length : ti + 1; }
+    return l[ti % l.length];
+  };
+  const regionOf = h => REGION[h.id] || null;
+  window.lobbyArt = () => { const l = now(), src = artAt(l.h, l.c); return { src, full: FULL.includes(src.split('/').pop().split('.')[0]) }; };
+  window.lobbyRegion = () => { const l = now(), k = l.bg || regionOf(l.h); return k && k !== 'hall' ? regionSrc(k) : null; };
   window.profileName = () => (S.pname || NAME);
-  window.profileAvatar = () => { const a = spec(S.pav) || lobbyNow(); return artAt(a.h, a.c); };
+  const firstArt = () => artAt(hero(), 0);
+  window.profileAvatar = firstArt;      // the avatar is the selected hero
 
   const ov = id => { let o = document.getElementById(id); if (o) return o; o = document.createElement('div'); o.className = 'ov'; o.id = id; $('setOv').parentNode.appendChild(o); return o; };
   const grid = cur => `<div class="lgrid">${allHeroes().map(h => costumesOf(h).map((c, i) => !owns(h, i) ? '' : `<button class="lt${same(cur, { h, c: i }) ? ' on' : ''}" data-h="${h.id}" data-c="${i}"><i style="background-image:url(${artAt(h, i)})"></i><small>${c.n}</small><b>${heroNm(h)}</b></button>`).join('')).join('')}</div>`;
@@ -22,14 +39,5 @@
   const close = o => { o.classList.remove('on'); SFX('close_001'); };
   const open = o => { o.classList.add('on'); SFX('open_001'); };
 
-  window.openLobby = () => {      // the home-gear icon: which hero and costume the main menu shows
-    const o = ov('lobbyOv');
-    o.innerHTML = `<div class="box win wide"><div class="wh"><h3>Lobby art</h3><button class="wx" aria-label="Close">&#10005;</button></div><div class="wb">${grid(S.lobby ? lobbyNow() : null)}</div><div class="wf"><button class="cbtn grey" id="lobAct"${S.lobby ? '' : ' disabled'}>Use active hero</button></div></div>`;
-    o.querySelector('.wx').onclick = () => close(o);
-    o.querySelector('#lobAct').onclick = () => { S.lobby = null; save(); close(o); };
-    wire(o, v => { S.lobby = v; save(); close(o); });
-    open(o);
-  };
-
-  window.lobbyKit = { ov, close, open, grid, wire, spec, all: allHeroes, costumes: costumesOf, owns, art: artAt, artOfAvatar: () => { const a = spec(S.pav) || lobbyNow(); return artAt(a.h, a.c); } };      // for js/profile.js (the Profile window)
+  window.lobbyKit = { ov, close, open, grid, wire, spec, all: allHeroes, costumes: costumesOf, owns, art: artAt, artOfAvatar: firstArt, slots, now, regionOf, regionSrc, bgKeys, bgName, bgSrc, bgOk, REGIONS, HALLSRC, isFull: src => FULL.includes(src.split('/').pop().split('.')[0]) };      // for js/cardedit.js, js/profile.js and js/homeart.js
 })();
