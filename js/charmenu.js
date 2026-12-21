@@ -38,7 +38,7 @@
     pageBg(pg, null, .45);
     const cur = hero(), role = ROLES[cur.role] || {};
     if ($('cArt').getAttribute('src') !== art(cur)) $('cArt').src = art(cur);
-    $('cInfo').innerHTML = `<small>${costumeOf(cur).n}</small><b>${domIcons(cur)} ${heroNm(cur)}</b><span>${role.n || ''} · Lv. ${lvOf(cur)} · ${cur.info}</span><em>Active hero. Double tap a card to change.</em>`;
+    $('cInfo').innerHTML = `<small>${costumeOf(cur).n}</small><b>${domIcons(cur)} ${heroNm(cur)}</b><span>${role.n || ''} · Lv. ${lvOf(cur)} · ${cur.info}</span><em>Active hero. Open another card to change.</em>`;
     const list = heroes().filter(h => (!fil.size || domsOf(h).some(d => fil.has(d))) && (!att.size || [...att].some(a => atypeOf(h) === a || atypeOf(h) === 'hyb')) && looks(h));
     if (sortK !== 'def') { const key = { lv: lvOf, stars: heroStars, name: heroNm }[sortK], ix = new Map(heroes().map((h, i) => [h.id, i]));
       list.sort((a, b) => (sortK === 'name' ? key(a).localeCompare(key(b)) * sortD : (key(b) - key(a)) * sortD) || ix.get(a.id) - ix.get(b.id)); }
@@ -52,18 +52,7 @@
       const t = tagOf(h), a = atypeOf(h), n = heroStars(h), sk = h.ph || !h.ab ? 0 : upOf(h.id, 'ab').u;      // the +N is the hero's skill upgrade (his ability rank) for now
       return `<button class="hc${h.id === cur.id ? ' on' : ''}${h.ph ? ' ph' : ''}${heroOwned(h) ? '' : ' no'}${domsOf(h).length > 1 ? ' d2' : ''}${domsOf(h).length ? '' : ' nd'}" data-id="${h.id}" style="--ec:${domColor(h)};--ec2:${domColor2(h)}"><img src="${art(h)}" alt="">${sk ? `<ins class="sk">+${sk}</ins>` : ''}${domIcons(h)}<s class="at" title="${a === 'hyb' ? 'Hybrid' : ATK_N[a]}">${a === 'hyb' ? atkIcon('phys') + atkIcon('mag') : atkIcon(a)}</s><span><small>${costumeOf(h).n}</small><b>${heroNm(h)}</b><em><q>${'★'.repeat(n)}</q> Lv. ${lvOf(h)}</em></span>${t ? `<u>${t}</u>` : ''}</button>`;
     }).join('');
-    $('cGrid').querySelectorAll('.hc').forEach(b => b.onclick = () => tap(b.dataset.id));
-  }
-  let lastId = null, timer = null;
-  function tap(id) {                                       // one tap opens the hero screen after a short wait; a second tap on the same card inside it makes the hero active instead
-    if (timer && lastId === id) { clearTimeout(timer); timer = null; return activate(id); }
-    clearTimeout(timer); lastId = id; timer = setTimeout(() => { timer = null; openHero(id); }, 280);
-  }
-  function activate(id) {
-    if (heroes().find(h => h.id === id).ph) { SFX('back_001'); return message('Heroes', 'This hero is unavailable.'); }
-    if (id === hero().id) return SFX('click_001');
-    if (run) { SFX('back_001'); return message('Heroes', 'Heroes can only be swapped between runs.'); }
-    S.hero = id; save(); applyHero(); SFX('click_001'); render();
+    $('cGrid').querySelectorAll('.hc').forEach(b => b.onclick = () => openHero(b.dataset.id));      // one tap opens the hero screen; Set Active is there
   }
   // app.js has already shown the Equip page when this runs: show the cards instead
   tab.addEventListener('click', () => { show('chars'); $('cSort').classList.remove('on'); render(); });

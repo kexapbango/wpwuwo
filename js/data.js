@@ -160,6 +160,16 @@ const portrait = n => `assets/portraits/${typeof S !== 'undefined' && S && S.alt
 const artSync = () => ['bKeep', 'sKeep'].forEach(id => { const el = document.getElementById(id); if (el) el.src = portrait('shopkeeper'); });      // the two shopkeeper images are in the markup
 
 const CHANGELOG = [
+  { v: '8m', lines: ['World Map hero popup redrawn: no box, the hero\u2019s own region as the background, the portrait standing on it, our dark palette.'] },
+  { v: '8l', lines: [
+    'World Map: tap a hero to open a popup with their line, story and who they know. Tap a portrait to jump to that hero.',
+    'Fixed: Card Book, Settings, Fruit bag, Loot bag and similar popups now open on top of any page, not hidden under it.',
+  ] },
+  { v: '8k', lines: ['New World Map in Collection: tap a region to zoom in, with its Information and Heroes.'] },
+  { v: '8j', lines: [
+    'Character menu: one tap opens the hero screen at once. Use Set Active there to change your hero (double tap is gone).',
+    'Wallpaper: the Costume tab lists every costume you own, not only your active hero’s.',
+  ] },
   { v: '8i', lines: [
     'A loading screen at start; the other pictures load quietly afterwards.',
     'Less lag: the Adventure scene is no longer drawn behind the main menu.',

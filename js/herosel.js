@@ -14,6 +14,13 @@
   { const t = document.getElementById('title'), gp = document.createElement('button'), st = document.createElement('div'); gp.id = 'hGP'; gp.innerHTML = '<b>+</b>Growth Preview'; st.id = 'hStars'; t.append(gp, st); }      // the pill sits after the name and the stars under it, inside the shared title row
   const show = id => document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + id));
 
+  pg.insertAdjacentHTML('beforeend', '<button id="hsSet" class="btn"></button>');
+  $('hsSet').onclick = () => {
+    const h = viewed();
+    if (h.ph || h.id === hero().id) return;
+    if (run) { SFX('back_001'); return message('Heroes', 'Heroes can only be swapped between runs.'); }
+    S.hero = h.id; save(); applyHero(); SFX('click_001'); render();
+  };
   window.viewedHero = viewed;
   window.heroTitle = () => { const h = viewed(); return tab === 'gear' ? 'Gear' : heroNm(h) + '  Lv. ' + lv(h); };
   function render() {
@@ -29,6 +36,7 @@
     pg.dataset.tab = tab; pg.dataset.ph = h.ph ? '1' : ''; pageBg(pg, h, tab === 'gear' ? null : .35);
     $('hTabs').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     $('hsGrow').textContent = tab === 'costume' ? 'Upgrade' : 'Growth'; $('hsGrow').style.display = h.ph ? 'none' : '';
+    { const b = $('hsSet'), on = h.id === cur.id; b.hidden = !!h.ph; b.disabled = on; b.textContent = on ? 'Active' : 'Set Active'; }
     if (tab === 'costume') costume(h);
     if (tab === 'gear') gearDraw(h);
   }

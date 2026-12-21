@@ -26,11 +26,10 @@
   function leave() { const o = K.ov('homeOv'); if (dirty()) C.ask('Leave', 'The changes to your wallpaper are not saved.', 'Leave', () => K.close(o)); else K.close(o); }
 
   function right() {
-    const cur = hero();
     if (ha.tab === 'costume') {
-      return `<p class="hhint">You can arrange the standing illustrations of your costumes.</p><div class="hgr">${K.costumes(cur).map((c, i) => {
-        const own = K.owns(cur, i); return `<button class="ht${own ? '' : ' lk'}" data-c="${i}" title="${esc(c.n)}"><i style="background-image:url(${K.art(cur, i)})"></i>${own ? `<u>${ic('plus')}</u>` : `<u class="l">${ic('lock')}</u>`}<small>${esc(c.n)}</small></button>`;
-      }).join('')}</div>`;
+      const mine = [hero(), ...K.all().filter(x => x.id !== hero().id)];      // the active hero first
+      return `<p class="hhint">You can arrange the standing illustrations of your costumes.</p><div class="hgr">${mine.map(h => K.costumes(h).map((c, i) => !K.owns(h, i) ? '' :
+        `<button class="ht" data-h="${h.id}" data-c="${i}" title="${esc(c.n)}"><i style="background-image:url(${K.art(h, i)})"></i><u>${ic('plus')}</u><small>${esc(c.n)}</small></button>`).join('')).join('')}</div>`;
     }
     const s = ha.cos[ha.sel], keys = ['auto'].concat(K.bgKeys());
     return `<p class="hhint">${s ? 'You can set the backdrop of the selected slot.' : 'Add a costume to a slot first.'}</p><div class="hgr">${keys.map(k => {
@@ -53,9 +52,9 @@
     qa('.hm').forEach(b => b.onclick = ev => { ev.stopPropagation(); const i = +b.dataset.x; ha.cos.splice(i, 1); if (i < ha.sel) ha.sel--; ha.sel = Math.min(ha.sel, ha.cos.length - 1); render(); });
     qa('.htabs button').forEach(b => b.onclick = () => { ha.tab = b.dataset.t; SFX('click_001'); render(); });
     qa('.ht[data-c]').forEach(b => b.onclick = () => {
-      const i = +b.dataset.c; if (b.classList.contains('lk')) { toast('You do not own this costume yet.'); return; }
+      const i = +b.dataset.c;
       if (ha.cos.length >= MAXS) { toast(`The slots are full (${MAXS}).`); return; }
-      ha.cos.push({ h: hero().id, c: i, bg: null }); ha.sel = ha.cos.length - 1; render();
+      ha.cos.push({ h: b.dataset.h, c: i, bg: null }); ha.sel = ha.cos.length - 1; render();
     });
     qa('.ht[data-b]').forEach(b => b.onclick = () => { const s = ha.cos[ha.sel]; if (!s) { toast('Add a costume to a slot first.'); return; } s.bg = b.dataset.b === 'auto' ? null : b.dataset.b; render(); });
     q('#hoClr').onclick = () => C.ask('Clear All Slots', 'Remove every costume from the slots? The main menu shows your active hero until you add one.', 'Clear', () => { ha.cos = []; ha.sel = -1; render(); });
