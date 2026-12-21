@@ -160,6 +160,11 @@ const portrait = n => `assets/portraits/${typeof S !== 'undefined' && S && S.alt
 const artSync = () => ['bKeep', 'sKeep'].forEach(id => { const el = document.getElementById(id); if (el) el.src = portrait('shopkeeper'); });      // the two shopkeeper images are in the markup
 
 const CHANGELOG = [
+  { v: '8h', lines: ['Every alternate costume has its own profile, rumors and eight lines.', 'Grimm remembers who put the mask on him.', 'The ? beside World describes that universe.'] },
+  { v: '8g', lines: ['Original costumes have their own profiles, rumors and eight lines each.', 'Corvin has a new title.'] },
+  { v: '8f', lines: ['New look for the Profile and Line tabs.', 'Each costume has its own profile, with its World and two rumors.', 'Profile text no longer covers the tabs.'] },
+  { v: '8e', lines: ['The Character menu shows the Hall; each hero\'s screen shows their region.'] },
+  { v: '8d', lines: ['Sleepy Sleepy fills the whole screen and no longer hides behind the text.', 'Corvin keeps his size when tapped and in the Night Auditor suit.'] },
   { v: '8c', lines: ['Two new heroes: Odile and Nima.', 'New costumes for Nima, Corvin and Grimm.', 'Tap art now fades between pictures.'] },
   { v: '8b', lines: ['Tap art: tap Corvin or Grimm to switch their picture (Settings > Tap art).', 'New art for Zahira, Ruby, Carni, Marug and the shopkeeper.', 'Marug has a new cave backdrop.', 'Shopkeeper stickers for the ID card; she now greets you in the ETC menu.'] },
   { v: '8a', lines: [

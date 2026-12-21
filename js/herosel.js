@@ -26,7 +26,7 @@
     const an = h.ph ? 'ph_' + costumeOf(h).id : h.spr; tapShow($('hsArt'), an); $('hsArt').classList.toggle('cg', CG_ART.includes(an));
     brief(h); head(h); $('hCP').textContent = (h.ph ? h.cp : combatPower(h)).toLocaleString('en-US'); $('hQ').style.visibility = h.ph ? 'hidden' : '';
     document.querySelector('#title span').textContent = heroTitle();
-    pg.dataset.tab = tab; pg.dataset.ph = h.ph ? '1' : '';
+    pg.dataset.tab = tab; pg.dataset.ph = h.ph ? '1' : ''; pageBg(pg, h, tab === 'gear' ? null : .35);
     $('hTabs').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     $('hsGrow').textContent = tab === 'costume' ? 'Upgrade' : 'Growth'; $('hsGrow').style.display = h.ph ? 'none' : '';
     if (tab === 'costume') costume(h);
@@ -52,8 +52,9 @@
       + row('HP', Math.round(b.maxhp)) + row(mag ? 'Magic Power' : 'ATK', Math.round(mag ? b.mp : b.atk)) + row('DEF', Math.round(100 * b.def / (b.def + kNow())) + '%') + `<small>${h.info}</small>`;
   }
   $('hQ').onclick = $('hBar').onclick = () => { if (!viewed().ph) openHeroStats(); };
-  // Costume tab: costume name and hero name on top, then the tabs Skill, Special, Profile (an ID card) and Line; the costume picker sits under the hero's art
-  const ROWS = [['Age', 'age'], ['Height', 'ht'], ['Birthday', 'bd'], ['Home', 'home'], ['Hobby', 'hob'], ['Likes', 'like'], ['Dislikes', 'dis']];
+  // Costume tab: costume name and hero name on top, then the tabs Skill, Special, Profile and Line; the costume picker sits under the hero's art
+  const ROWS = [['World', 'world'], ['Height', 'ht'], ['Birthday', 'bd'], ['Affiliation / Position', 'aff'], ['Hobby', 'hob'], ['What I like', 'like'], ['What I dislike', 'dis'], ['What I cherish', 'cher']];
+  const NONE = 'Not written yet.';
   function skillBody(h, c) {                              // only skills: a placeholder hero's four, or the hero's ability (his specials are on the Special tab)
     if (h.ph) return `<section class="cbody">${c.sk.map((s, k) => `<div class="sk"><header><i>${k + 1}</i><span><b>${s.n}</b><em>SP ${s.sp} · Cooldown ${s.cd} turn${s.cd > 1 ? 's' : ''}</em></span></header><p>${kw(s.d)}</p></div>`).join('')}</section>`;
     if (!h.ab) return '<section class="cbody"><p>This hero has no skills.</p></section>';
@@ -67,15 +68,14 @@
       return `<div class="sk"><header><i>${o.u}</i><span><b>${def.name}</b><em>Level ${o.u} / ${def.max}${o.u ? '' : ' \u00b7 not learned'}</em></span></header><p>${kw(def.d(at))}</p>${o.u ? '' : '<p class="dim">Shown at level 1.</p>'}</div>`;
     }).join('')}</section>`;
   }
-  function profileBody(h, c) {                            // the ID card: portrait, name, title, labelled fields, then a short story
-    const p = PROFILE[h.id];
-    return `<section class="cbody idc"><div class="idh"><i class="pt" style="background-image:url(${art(h)})"></i><span><b>${p.hn}</b><em>${p.ttl}</em></span>${domIcons(h)}</div>`
-      + `<p><span>Costume</span><b>${c.n}</b></p><p><span>Role</span><b>${(ROLES[h.role] || {}).n || ''}</b></p>`
-      + ROWS.map(([n, k]) => `<p><span>${n}</span><b>${p[k]}</b></p>`).join('') + `<p class="story">${p.story}</p></section>`;
+  function profileBody(c) {                               // the costume's profile: a quote, labelled rows, two rumors
+    const p = CPROF[c.id], row = (n, v) => `<p><span>${n}</span><b>${v || NONE}</b></p>`;
+    return `<section class="cbody hpf"><p class="intro">${p.intro || NONE}</p>`
+      + ROWS.map(([n, k]) => row(k === 'world' ? n + '<button id="hWq" aria-label="What is World?">?</button>' : n, p[k])).join('')
+      + p.rum.map((r, i) => row('Rumor ' + (i + 1), r)).join('') + '</section>';
   }
-  function lineBody(h) {
-    const p = PROFILE[h.id];
-    return `<section class="cbody">${['Greeting', 'In battle', 'Idle'].map((n, i) => `<div class="lq"><small>${n}</small><p>\u201c${p.lines[i]}\u201d</p></div>`).join('')}</section>`;
+  function lineBody(c) {                                  // no voice audio yet: a tap only marks the line
+    return `<section class="cbody hln">${CPROF[c.id].lines.map(l => `<button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.500A8.300 8.300 0 0 1 19.500 9M19 16.500A8.300 8.300 0 0 1 4.500 15M19.500 4.500V9H15M4.500 19.500V15H9"/><path class="tri" d="M10 8.500L16 12L10 15.500Z"/></svg><span>${l}</span></button>`).join('')}</section>`;
   }
   function costume(h) {
     const cos = costumesOf(h), ci = costumeIx(h), c = cos[ci], tabs = [['skill', 'Skill'], ...(h.sp && h.sp.length ? [['special', 'Special']] : []), ['profile', 'Profile'], ['line', 'Line']];
@@ -84,7 +84,9 @@
     $('hPick').innerHTML = '<small>Select Costume</small><div>' + cos.map((x, i) => `<button class="cp${i === ci ? ' on' : ''}${owns(h, i) ? '' : ' lock'}" data-co="${i}" title="${x.n}"><img src="${portrait(h.ph ? 'ph_' + x.id : h.spr)}" alt=""></button>`).join('') + '</div>';
     $('hCos').innerHTML = `<div class="chd"><b>${c.n}</b><em>${heroNm(h)} · ${(ROLES[h.role] || {}).n || ''}</em></div>`
       + `<nav class="cst">${tabs.map(([k, n]) => `<button data-ct="${k}" class="${ct === k ? 'on' : ''}">${n}</button>`).join('')}</nav>`
-      + (ct === 'profile' ? profileBody(h, c) : ct === 'line' ? lineBody(h) : ct === 'special' ? specialBody(h) : skillBody(h, c));
+      + (ct === 'profile' ? profileBody(c) : ct === 'line' ? lineBody(c) : ct === 'special' ? specialBody(h) : skillBody(h, c));
+    { const wq = $('hWq'); if (wq) wq.onclick = () => message(CPROF[c.id].world + ' world', WORLDS[CPROF[c.id].world]); }
+    $('hCos').querySelectorAll('.hln button').forEach(b => b.onclick = () => { $('hCos').querySelectorAll('.hln button').forEach(x => x.classList.toggle('on', x === b)); SFX('click_001'); });
     $('hPick').querySelectorAll('[data-co]').forEach(b => b.onclick = () => { if (!owns(h, +b.dataset.co)) return SFX('back_001'); COS[h.id] = +b.dataset.co; SFX('click_001'); render(); });
     $('hCos').querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { ct = b.dataset.ct; SFX('click_001'); render(); });
   }

@@ -347,15 +347,17 @@ body:not(.home) #tabs { display:none; }
 .hc span small { font-size:.6em; opacity:.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hc b { font-size:.8em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hc em { font-size:.7em; }
 .hc .el { right:.25em; top:.25em; font-size:.7em; } .hc u { top:1.9em; right:.25em; font-size:.6em; }
 .hc.ph img, .hl.ph i { filter:grayscale(1) brightness(.55); } .hc img[src*="ph_marug"] { object-position:center; } .hl i[style*="ph_marug"] { background-position:center; background-size:cover; }
-/* Costume tab: costume and hero name, costume picker, tabs Skill / Profile / Line */
+/* Costume tab: costume and hero name, tabs Skill / Special / Profile / Line */
 .chd b { display:block; font-size:1.3em; } .chd em { font-style:normal; font-size:.85em; opacity:.65; }
-.cst { display:flex; border-bottom:.1em solid #fff3; } .cst button { flex:1; padding:.5em 0; border:0; border-bottom:.15em solid transparent; background:none; color:var(--text); font:inherit; opacity:.55; cursor:pointer; } .cst button.on { opacity:1; font-weight:700; border-bottom-color:var(--gold); }
+.cst { display:flex; border-bottom:.1em solid #fff3; } .cst button + button::before { content:""; position:absolute; left:0; top:30%; height:40%; width:.08em; background:#fff4; } .cst button { position:relative; flex:1; padding:.5em 0; border:0; border-bottom:.15em solid transparent; background:none; color:var(--text); font:inherit; opacity:.55; cursor:pointer; } .cst button.on { opacity:1; font-weight:700; border-bottom-color:var(--gold); }
 #hCos section.cbody { background:none; color:var(--text); padding:.2em 0; } #hCos .sk + .sk { margin-top:1em; padding-top:.8em; border-top:.08em solid #fff2; }
 #hCos header em { color:inherit; opacity:.65; }
-.idh { display:flex; align-items:center; gap:.7em; margin-bottom:.4em; } .idh .pt { width:3.4em; height:3.4em; border-radius:50%; background:#cfd6da no-repeat top center / 230%; flex:none; } .idh span { flex:1; } .idh b { display:block; font-size:1.2em; } .idh em { font-style:normal; opacity:.65; } .idh .el { width:2.2em; height:2.2em; }
-.idc p:not(.story) { display:flex; justify-content:space-between; gap:1em; margin:0; padding:.3em 0; border-bottom:.08em solid #fff2; } .idc p span { opacity:.65; } .idc p b { text-align:right; font-weight:600; }
-.idc .story { margin:.6em 0 0; opacity:.85; line-height:1.5; }
-.lq { padding:.5em 0; border-bottom:.08em solid #fff2; } .lq:last-child { border-bottom:0; } .lq small { opacity:.6; } .lq p { margin:.15em 0 0; }
+.hpf .intro { margin:.3em 0 .8em; line-height:1.45; }
+.hpf p:not(.intro) { display:grid; grid-template-columns:8.6em 1fr; gap:.7em; margin:0 0 .2em; line-height:1.35; }
+.hpf p span { display:flex; align-items:flex-start; gap:.3em; padding:.3em .5em; border-radius:.2em; background:#fff3; font-weight:600; font-size:.92em; } .hpf p b { align-self:center; padding:.2em 0; font-weight:600; }
+.hpf #hWq { flex:none; width:1.35em; height:1.35em; padding:0; border:0; border-radius:50%; background:#d9d7d2; color:#23252c; font:inherit; font-size:.85em; font-weight:700; line-height:1; cursor:pointer; }
+.hln button { display:flex; align-items:center; gap:.7em; width:100%; padding:.65em 0; border:0; border-bottom:.08em solid #fff2; background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+.hln svg { flex:none; width:2em; height:2em; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.6; } .hln .tri { fill:currentColor; stroke:none; } .hln button.on svg { opacity:1; }
 #hCos > * { flex:none; } #p-hero[data-ph="1"] #hCos { bottom:.8em; }
 /* Costume tab: the skill icons are one row of round chips (the card names the skill); the card scrolls on its own and stops above the Upgrade button */
 #hCos { overflow:hidden; bottom:5em; } #p-hero[data-ph="1"] #hCos { bottom:.8em; }
@@ -922,4 +924,10 @@ img.tappable { pointer-events:auto !important; cursor:pointer; }
 #hArt.cg { left:0; top:0; bottom:auto; width:100%; height:100%; transform:none; object-fit:cover; filter:none; }
 #p-hero { isolation:isolate; }
 #hsArt.cg { left:0; width:100%; object-fit:cover; object-position:center; z-index:-1; filter:brightness(.75); }
+#hArt.zoom { transform:translateX(-50%) scale(var(--k)); transform-origin:50% 100%; }
+#hsArt.zoom { transform:scale(var(--k)); transform-origin:50% 100%; z-index:-1; }
+/* a full scene reaches up behind a see-through top bar, enlarged and moved left so it clears the text */
+#p-hero:has(#hsArt.cg, #hsArt.zoom):not([data-tab="gear"]) { overflow:visible; }
+#hsArt.cg { left:-18%; width:118%; top:calc(-1 * var(--hbar)); height:calc(100% + var(--hbar)); }
+body:has(#p-hero.on:not([data-tab="gear"]) :is(#hsArt.cg, #hsArt.zoom)) #top { z-index:5; }
 #tapMode { font:inherit; padding:.3em .6em; border-radius:.5em; }

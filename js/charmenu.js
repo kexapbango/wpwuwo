@@ -35,6 +35,7 @@
     render();
   });
   function render() {
+    pageBg(pg, null, .45);
     const cur = hero(), role = ROLES[cur.role] || {};
     if ($('cArt').getAttribute('src') !== art(cur)) $('cArt').src = art(cur);
     $('cInfo').innerHTML = `<small>${costumeOf(cur).n}</small><b>${domIcons(cur)} ${heroNm(cur)}</b><span>${role.n || ''} · Lv. ${lvOf(cur)} · ${cur.info}</span><em>Active hero. Double tap a card to change.</em>`;

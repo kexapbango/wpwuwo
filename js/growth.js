@@ -101,6 +101,6 @@
   window.openGrowth = (page, key) => {
     pg = page || 'lv'; if (key && key !== 'ab') sel = key;
     document.querySelector('.tab[data-p="upgrade"]').click();      // shows the page (app.js) and draws it for the active hero
-    upHero = viewedHero(); renderUp();
+    upHero = viewedHero(); pageBg($('p-upgrade'), viewedHero(), .55); renderUp();
   };
 })();

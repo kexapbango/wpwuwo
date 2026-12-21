@@ -39,5 +39,9 @@
   const close = o => { o.classList.remove('on'); SFX('close_001'); };
   const open = o => { o.classList.add('on'); SFX('open_001'); };
 
+  window.pageBg = (el, h, dim) => {      // a page's backdrop: the hero's region, the hall without one; dim 0-1. No dim = the page's own background
+    const hero_ = typeof h === 'string' ? find(h) : h, r = hero_ && regionOf(hero_);
+    Object.assign(el.style, dim == null ? { backgroundImage: '' } : { backgroundImage: `linear-gradient(rgba(16,18,24,${dim}), rgba(16,18,24,${dim})), url("${r ? regionSrc(r) : HALLSRC}?v=${VER}")`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundOrigin: 'border-box', backgroundClip: 'border-box' });
+  };
   window.lobbyKit = { ov, close, open, grid, wire, spec, all: allHeroes, costumes: costumesOf, owns, art: artAt, artOfAvatar: firstArt, slots, now, regionOf, regionSrc, bgKeys, bgName, bgSrc, bgOk, REGIONS, HALLSRC, isFull: src => FULL.includes(src.split('/').pop().split('.')[0]) };      // for js/cardedit.js, js/profile.js and js/homeart.js
 })();
