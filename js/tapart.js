@@ -1,6 +1,6 @@
 // Tap art: a second picture for some costumes, toggled by tapping the art on the hero screen and the main menu.
 // S.tapOn = { <art name>: true }; S.tapMode = 'orig' | 'tap' | unset (as tapped). Files: assets/portraits/tap/<name>.webp
-const TAP_ART = ['ph_raven', 'ph_hollow'];
+const TAP_ART = ['ph_raven', 'ph_hollow', 'ph_sister'];
 const TAP_K = { ph_raven: 1.317 };      // tap pictures on a taller canvas: drawn this much bigger, feet in place, so the person keeps his size
 const tapArt = n => TAP_ART.includes(n) && (S.tapMode === 'tap' || (S.tapMode !== 'orig' && !!(S.tapOn || {})[n])) ? `assets/portraits/tap/${n}.webp?v=${VER}` : portrait(n);
 const tapCan = n => TAP_ART.includes(n) && !S.tapMode;

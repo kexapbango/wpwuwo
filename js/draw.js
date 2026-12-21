@@ -4,7 +4,7 @@
 // A draw: pick the cost (cookies first, then Scrap), the wish window (skippable), the pull, then the result screen.
 (function () {
   const RATE = { 5: .05, 4: .25, 3: .70 }, PITY = 50, COST = 200, LOG = 200;      // [DRAFT] placeholders
-  const STAR = { gmd: 5, ronin: 5, fox3: 5, gmd2: 4, blood2: 4, ronin2: 4, fox2: 4 };      // costume id -> stars, the rest are 3 [DRAFT]
+  const STAR = { gmd: 5, ronin: 5, fox3: 5, gmd2: 4, blood2: 4, ronin2: 4, fox2: 4, robot2: 5, alch2: 4 };      // costume id -> stars, the rest are 3 [DRAFT]
   const FORTUNA = [      // [DRAFT] what Fortuna says before a 5-star
     'Ah, there you are. I have been waiting for this one.', 'The cookie cracked, and the fortune was kind. Take it.', 'Some wishes are answered late. This one was worth the wait.',
     'My, my... even I did not see this coming.', 'Keep it close. A fortune like this does not come twice.', 'The stars did say you would be lucky today.'];

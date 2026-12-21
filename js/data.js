@@ -160,6 +160,8 @@ const portrait = n => `assets/portraits/${typeof S !== 'undefined' && S && S.alt
 const artSync = () => ['bKeep', 'sKeep'].forEach(id => { const el = document.getElementById(id); if (el) el.src = portrait('shopkeeper'); });      // the two shopkeeper images are in the markup
 
 const CHANGELOG = [
+  { v: '8o', lines: ['Hero screen: every hero now stands at their own height. Weapons and beasts no longer shrink them.'] },
+  { v: '8n', lines: ['Five new heroes: Juniper, Maren, Elsie, Cassian and Clover.', 'New costumes: Starbloom and Android King.', 'Elsie has tap art.'] },
   { v: '8m', lines: ['World Map hero popup redrawn: no box, the hero\u2019s own region as the background, the portrait standing on it, our dark palette.'] },
   { v: '8l', lines: [
     'World Map: tap a hero to open a popup with their line, story and who they know. Tap a portrait to jump to that hero.',

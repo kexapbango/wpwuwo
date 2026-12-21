@@ -968,3 +968,8 @@ body .page.wmap#p-wmap { border-top-width:0 !important; }      /* the map reache
 @keyframes wmofade { from { opacity:0 } to { opacity:1 } } @media (prefers-reduced-motion:reduce) { .wmo.on { animation:none } }
 body .page.wmap#p-wmap { overflow:clip !important; }      /* the zoomed map must never scroll the page (it carried the popup off-centre) */
 .wmo { background-color:#101218; }
+
+/* Height chart (js/stature.js): the hero can run past the page, behind the panels and the title. */
+#hsArt.stature { z-index:-1; }
+#p-hero:has(#hsArt.stature):not([data-tab="gear"]) { overflow:visible; }
+body:has(#p-hero.on:not([data-tab="gear"]) #hsArt.stature) #top { z-index:5; }

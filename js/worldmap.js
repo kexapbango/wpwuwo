@@ -5,7 +5,7 @@
 // Classic script, loaded after js/stubs.js.
 (function () {
   const WREGIONS = [      // id, name, rid (the region key of js/lobby.js, '' = no hero), x, y (% of the map), information text [DRAFT]
-    { id: 'high', n: 'Highcliff', rid: 'highcliff', x: 12.8, y: 32.4, t: 'Cliff towers in the north-west where winged watchers see most of the continent. They carry messages and keep count of who comes and goes. They rarely step in.' },
+    { id: 'high', n: 'Highcliff', rid: 'highcliff', x: 12.8, y: 32.4, t: 'Cliff towers in the north-west where winged watchers see most of the continent. They carry messages and keep count of who comes and goes. They rarely step in. On the cold side, one made man lives alone and wants it that way.' },
     { id: 'spire', n: 'Glass Spire Academy', rid: 'academy', x: 27.2, y: 44.9, t: 'The scholars\' heirs on the west coast. It teaches, heals and shields Meadow Road with a barrier. Mostly human; some are not, and some were changed. Its comforts are real, and so is its price.' },
     { id: 'meadow', n: 'Meadow Road', rid: 'village', x: 50.5, y: 52.4, t: 'Farmland that feeds nearly everyone, with few defenders and many raids. Buried stones along the road are kept in repair for a small fee. A lake at the centre of the continent shares its water with the marsh. The village was taken by the Boar King\'s horde.' },
     { id: 'grove', n: 'Ruined Grove', rid: 'grove', x: 54.3, y: 79.4, t: 'The first academy city, taken by an endless forest and a rain that never stops. Survey teams say nobody lives there. The poor of Meadow leave their unnamed dead at the edge.' },
@@ -24,7 +24,7 @@
     ranger3: { line: 'Not one step further.', story: 'Spear of the village. He keeps the gate for strangers, and was not there the night it mattered.', rel: [['ranger1', 'Comrade'], ['ranger2', 'Comrade'], ['ph_gmd', 'Hears why help was late']] },
     dark_oracle3: { line: 'Some questions are safer unasked.', story: 'Teacher and high official of the Spire, rarely seen. Rumor says he can wield divine light; nobody has seen it.', rel: [['ph_raven', 'Old acquaintance'], ['ph_blood', 'Former student'], ['ph_astro', 'Student']] },
     ph_astro: { line: 'Falling into place.', story: 'Star reader of the Spire. She keeps recounting the same patch of sky.', rel: [['dark_oracle3', 'Teacher'], ['ph_fox', 'Counts the same dead'], ['ph_scholar', 'Fellow scholar']] },
-    ph_blood: { line: 'I\'m lazy. Write that down.', story: 'A former student, always tired. The Spire says she was treated, with her consent.', rel: [['ph_raven', 'Knows her seal'], ['dark_oracle3', 'Teacher'], ['ph_scholar', 'Fellow student']] },
+    ph_blood: { line: 'I\'m lazy. Write that down.', story: 'A former student, always tired. The Spire says she was treated, with her consent.', rel: [['ph_alch', 'Friend'], ['ph_raven', 'Knows her seal'], ['dark_oracle3', 'Teacher'], ['ph_scholar', 'Fellow student']] },
     ph_scholar: { line: 'He says hello. I\'m only passing it on.', story: 'A registrar of remains with a flying skull that talks back, found as a child.', rel: [['ph_carni', 'Specimen'], ['ph_rain', 'Passing visitor'], ['ph_blood', 'Fellow student'], ['ph_astro', 'Fellow scholar']] },
     ph_debala: { line: 'I saw. I see most things.', story: 'The watcher of Highcliff, older than the Spire. He does not take sides.', rel: [['ph_raven', 'Old acquaintance']] },
     ph_carni: { line: '...grow.', story: 'A great plant in the Ruined Grove, a little larger every year.', rel: [['ph_rain', 'Neighbour'], ['ph_scholar', 'Studies it']] },
@@ -35,6 +35,11 @@
     ph_hollow: { line: 'Halt. Who goes there?', story: 'Corvin\'s first servant, who keeps the castle gate and small lamps travelers leave.', rel: [['ph_raven', 'Master'], ['ph_marug', 'Fellow guard']] },
     ph_fox: { line: 'Welcome to the shrine!', story: 'A keeper of Foxnip, who reads the names of the dead every night.', rel: [['ph_astro', 'Counts the same dead'], ['ph_ronin', 'Asks the questions']] },
     ph_ronin: { line: 'So this is the mainland.', story: 'A traveler from Thunder Country, looking for experience.', rel: [['ph_fox', 'Answers them']] },
+    ph_alch: { line: 'Are you going to finish that?', story: 'A student of the Spire who is rarely where her timetable says. Ruby\'s friend.', rel: [['ph_blood', 'Friend']] },
+    ph_nun: { line: 'Breathe first.', story: 'A sister of the Meadow chapel and the most seasoned fighter in the meadow. Her sword is cursed.', rel: [['ph_sister', 'Younger sister']] },
+    ph_sister: { line: 'S-sorry!', story: 'A clumsy, easily frightened novice who carries a bell hammer bigger than she is.', rel: [['ph_nun', 'Older sister']] },
+    ph_robot: { line: 'Walk back.', story: 'He has lived alone on the cold side of the cliffs for longer than anyone can say. Nobody knows how he still works.', rel: [] },
+    ph_hare: { line: 'Watch this one.', story: 'One of a trio of archers in the meadow. She shoots fire and likes an audience.', rel: [] },
   };
   const MAP_W = 2048, MAP_H = 1152, ZOOM = 2.2;
   const pg = document.createElement('div'); pg.className = 'page wmap'; pg.id = 'p-wmap';
@@ -73,7 +78,7 @@
     pop = id; pageBg(wo, h, .2); wo.querySelector('img').src = lobbyKit.art(h, 0);
     wo.querySelector('h3').textContent = heroNm(h); wo.querySelector('.wmo-role').textContent = (ROLES[h.role] || {}).n || '';
     wo.querySelector('.wmo-line').textContent = '\u201C' + d.line + '\u201D'; wo.querySelector('.wmo-story').textContent = d.story;
-    const rel = wo.querySelector('.wmo-rel');
+    const rel = wo.querySelector('.wmo-rel'); wo.querySelector('.wmo-rt').style.display = d.rel.length ? '' : 'none';
     rel.innerHTML = d.rel.map(([o, l]) => { const oh = heroById(o); return oh ? `<button data-h="${o}"><img alt="" src="${lobbyKit.art(oh, 0)}"><b>${heroNm(oh)}</b><small>${l}</small></button>` : ''; }).join('');
     rel.querySelectorAll('button').forEach(b => b.onclick = () => { showHero(b.dataset.h); SFX('click_001'); });
     wo.querySelector('.wmo-story').scrollTop = 0; wo.classList.add('on');
