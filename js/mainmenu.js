@@ -56,7 +56,7 @@
   function backdrop(src) {      // a region's art, or the hall (no region, or its file is missing)
     const im = $('hHall'), q = '?v=' + VER;
     im.onerror = () => { im.onerror = null; im.src = HALL + q; };
-    im.src = (src || HALL) + q;
+    im.src = src || HALL + q;
   }
   const set = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
   function draw() {

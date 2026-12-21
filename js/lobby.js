@@ -9,10 +9,10 @@
   const artAt = (h, c) => portrait(h.ph ? 'ph_' + costumesOf(h)[Math.min(c || 0, costumesOf(h).length - 1)].id : h.spr);
   const spec = v => { const h = v && find(v.h); return h && owns(h, v.c || 0) ? { h, c: v.c || 0 } : null; };
   const same = (a, b) => a && b && a.h.id === b.h.id && a.c === b.c;
-  const WEBP = ['cave'];      // regions with the user's own region_<name>.webp in assets/ui: it is used instead of the drawn .svg
+  const WEBP = ['village', 'academy', 'desert', 'highcliff', 'grove', 'thunder', 'shrine', 'castle', 'cave'];      // regions with the user's own region_<name>.webp in assets/ui: it is used instead of the drawn .svg
   const REGIONS = { village: 'Meadow Road', academy: 'Glass Spire', desert: 'Sun Road', highcliff: 'Highcliff', grove: 'Overgrown Grove', thunder: 'Thunder Country', shrine: 'Foxnip Shrine', castle: 'Dark Castle', cave: "Predator's Cave" };
   const HALLSRC = 'assets/ui/lobby_hall.svg';
-  const regionSrc = r => `assets/ui/region_${r}.${WEBP.includes(r) ? 'webp' : 'svg'}`;
+  const regionSrc = r => `assets/ui/region_${r}.${WEBP.includes(r) ? 'webp' : 'svg'}?v=${VER}`;
   const regionsOwned = () => Object.keys(REGIONS).filter(r => allHeroes().some(h => REGION[h.id] === r && heroOwned(h)));
   const bgKeys = () => ['hall', ...regionsOwned()];      // the backdrops you can pick: the hall and the regions of owned heroes
   const bgName = k => k === 'hall' ? 'Hall' : REGIONS[k] || k;
@@ -41,7 +41,7 @@
 
   window.pageBg = (el, h, dim) => {      // a page's backdrop: the hero's region, the hall without one; dim 0-1. No dim = the page's own background
     const hero_ = typeof h === 'string' ? find(h) : h, r = hero_ && regionOf(hero_);
-    Object.assign(el.style, dim == null ? { backgroundImage: '' } : { backgroundImage: `linear-gradient(rgba(16,18,24,${dim}), rgba(16,18,24,${dim})), url("${r ? regionSrc(r) : HALLSRC}?v=${VER}")`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundOrigin: 'border-box', backgroundClip: 'border-box' });
+    Object.assign(el.style, dim == null ? { backgroundImage: '' } : { backgroundImage: `linear-gradient(rgba(16,18,24,${dim}), rgba(16,18,24,${dim})), url("${r ? regionSrc(r) : HALLSRC + '?v=' + VER}")`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundOrigin: 'border-box', backgroundClip: 'border-box' });
   };
   window.lobbyKit = { ov, close, open, grid, wire, spec, all: allHeroes, costumes: costumesOf, owns, art: artAt, artOfAvatar: firstArt, slots, now, regionOf, regionSrc, bgKeys, bgName, bgSrc, bgOk, REGIONS, HALLSRC, isFull: src => FULL.includes(src.split('/').pop().split('.')[0]) };      // for js/cardedit.js, js/profile.js and js/homeart.js
 })();

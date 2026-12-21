@@ -160,6 +160,12 @@ const portrait = n => `assets/portraits/${typeof S !== 'undefined' && S && S.alt
 const artSync = () => ['bKeep', 'sKeep'].forEach(id => { const el = document.getElementById(id); if (el) el.src = portrait('shopkeeper'); });      // the two shopkeeper images are in the markup
 
 const CHANGELOG = [
+  { v: '8i', lines: [
+    'A loading screen at start; the other pictures load quietly afterwards.',
+    'Less lag: the Adventure scene is no longer drawn behind the main menu.',
+    'Touch effect: tapping or dragging on the screen bursts dark fire and black feathers. Turn it off in Settings.',
+    'New painted backdrops for Meadow Road, Glass Spire, Sun Road, Highcliff, Overgrown Grove, Thunder Country, Foxnip Shrine and Dark Castle.',
+  ] },
   { v: '8h', lines: ['Every alternate costume has its own profile, rumors and eight lines.', 'Grimm remembers who put the mask on him.', 'The ? beside World describes that universe.'] },
   { v: '8g', lines: ['Original costumes have their own profiles, rumors and eight lines each.', 'Corvin has a new title.'] },
   { v: '8f', lines: ['New look for the Profile and Line tabs.', 'Each costume has its own profile, with its World and two rumors.', 'Profile text no longer covers the tabs.'] },

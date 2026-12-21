@@ -164,7 +164,7 @@ const Scene = (() => {
   }
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 3), r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), r = cv.getBoundingClientRect();
     if (!r.width) return; W = Math.round(r.width * dpr); H = Math.round(r.height * dpr);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     k = W / VIEW;
@@ -341,7 +341,7 @@ const Scene = (() => {
   let prevCv = null;
   function drawPreview() {
     const c = prevCv; if (!c || !c.offsetParent) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 3), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const g = c.getContext('2d'); g.clearRect(0, 0, w, h); const t = performance.now() / 1000;
     if (heroDef.legacy) { const s = Math.min(w, h) * .95; g.drawImage(CHAR.idle, (w - s) / 2, h - s * 1.02, s, s); return; }
@@ -352,7 +352,7 @@ const Scene = (() => {
   function tick(t) {
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
     drawPreview();
-    if (cv.offsetParent) {                      // only work while the Adventure page is visible
+    if (cv.offsetParent && !document.body.classList.contains('home')) {      // only while the scene is on screen (the main menu covers it)
       if (!W) resize();
       if (!paused) {
         const fz = freeze > 0; if (fz) freeze -= dt;
