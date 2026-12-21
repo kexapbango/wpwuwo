@@ -47,7 +47,7 @@
     const res = got.map(e => {      // an owned costume becomes 1 Golden Soul
       const nw = !S.own.includes(key(e));
       if (nw) S.own.push(key(e)); else S.soul++;
-      S.drawLog.unshift({ t: Date.now(), k: key(e), r: e.r, nw, w: wish || '' });
+      S.drawLog.unshift({ t: Date.now(), k: key(e), r: e.r, nw, w: wish || '' }); S.drawTotal = (S.drawTotal || 0) + 1; if (e.r >= 5) S.star5 = (S.star5 || 0) + 1;      // totals for Achievement (the log keeps only 200)
       return { e, nw };
     });
     S.drawLog.length = Math.min(S.drawLog.length, LOG);

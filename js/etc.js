@@ -7,6 +7,8 @@
   const ROWS = [      // [id, label, icon]
     ['guide', 'Guide', 'M6 3h12a1 1 0 011 1v16H7a2 2 0 01-2-2V4a1 1 0 011-1zM5 18a2 2 0 012-2h12M12 7.5a2 2 0 11-.1 3.5c-.5.4-.9.8-.9 1.5M12 14.2v.1'],
     ['code', 'Gift Code', 'M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6c-1-3-5-3-5-1s3 1 5 1zM12 6c1-3 5-3 5-1s-3 1-5 1z'],
+    ['achv', 'Achievement', 'M7 4h10v5a5 5 0 01-10 0zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3M12 14v4M8 20h8'],
+    ['music', 'BGM', 'M9 18V6l11-2v12M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z'],
     ['stats', 'Stats', 'M5 20V11M12 20V4M19 20v-6'],
     ['book', 'Card Book', 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14'],
     ['chal', 'Boss Challenge', 'M5 19L17 7M14 4h6v6M4 20l3-1-2-2z'],
@@ -44,6 +46,8 @@
   const GO = {
     guide: () => openGlossary(),
     code: () => { $('codeIn').value = ''; ov.classList.add('on'); SFX('open_001'); },
+    achv: () => $('tAchv').click(),
+    music: () => { window.bgmFrom = 'etc'; $('tMusic').click(); },
     stats: () => $('mStat').click(),
     book: () => $('mBook').click(),
     chal: () => $('mChal').click(),

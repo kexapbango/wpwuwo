@@ -1,9 +1,9 @@
 // ID card (GAME_DESIGN 17, Main menu, Profile): the card data, how it is drawn (on screen and as a PNG) and the card editor (BD2's Stickers and Backgrounds screens). Loaded after js/lobby.js; js/profile.js shows the card and opens the editor (`cardKit.edit`).
 // Save: S.pcard = { bg, chip, st: [{ k, h, c, x, y, s, r, p }] } (null = the default card). bg = 'auto' (the backdrop of the first wallpaper slot), 'hall', a region name or '#rrggbb'. chip = gold | silver | rose | onyx.
 // A sticker: k = 'hero' (the art with a white outline) or 'bust' (a round head badge), h = hero id, c = costume index, x and y = its centre as a share of the card (0-1), s = size (1 = 100%), r = turn in degrees, p = pinned. The array is the layer order, the last one on top.
-// `cardKit`: get() (the saved card or the default), html(card, flip, edit), paint(card, width) (a canvas), shot(card) (downloads the PNG), edit(onClose) (the editor), ask(title, text, yes, fn) (a yes / cancel window), TITLE, rows (set by profile.js: the records on the back).
+// `cardKit`: get() (the saved card or the default), html(card, flip, edit), paint(card, width) (a canvas), shot(card) (downloads the PNG), edit(onClose) (the editor), ask(title, text, yes, fn) (a yes / cancel window), rows (set by profile.js: the records on the back).
 (function () {
-  const K = window.lobbyKit, MAXST = 34, AR = 1.75, BASE = { hero: .62, bust: .3 }, TITLE = 'Newcomer';      // the title stays this until Achievements exist
+  const K = window.lobbyKit, MAXST = 34, AR = 1.75, BASE = { hero: .62, bust: .3 }, ttl = () => typeof achTitle === 'function' ? achTitle() : 'Newcomer';      // the title the player picked (js/achievement.js)
   const COLORS = ['#1c3a22', '#6b1f1f', '#1d3b6e', '#7a4747', '#8fb26f', '#3b2a5c', '#2b2f3a', '#c9a35a'];
   const CHIPS = { gold: ['#f3dc8e', '#c79b3d'], silver: ['#eef1f5', '#9aa3b0'], rose: ['#ffd6d6', '#c8798a'], onyx: ['#5a5f6b', '#1c1e24'] };
   const IC = {
@@ -37,7 +37,7 @@
   const stkStyle = (s, size) => `left:${s.x * 100}%;top:${s.y * 100}%;height:${size == null ? BASE[s.k] * s.s * 100 : size}%;transform:translate(-50%,-50%) rotate(${s.r}deg)`;
   const front = (c, edit) => {
     const b = bgOf(c);
-    return `<i class="idbg" style="${b.color ? 'background:' + b.color : 'background-image:url(' + b.src + ')'}"></i><i class="idpat"></i><div class="idst">${c.st.map((s, i) => stkHtml(s, i, edit)).join('')}</div><i class="chip c-${CHIPS[c.chip] ? c.chip : 'gold'}"></i><small class="idt">${TITLE}</small><b class="idn">${esc(profileName())}</b><span class="idi">ID ${profileId()}</span>`;
+    return `<i class="idbg" style="${b.color ? 'background:' + b.color : 'background-image:url(' + b.src + ')'}"></i><i class="idpat"></i><div class="idst">${c.st.map((s, i) => stkHtml(s, i, edit)).join('')}</div><i class="chip c-${CHIPS[c.chip] ? c.chip : 'gold'}"></i><small class="idt">${ttl()}</small><b class="idn">${esc(profileName())}</b><span class="idi">ID ${profileId()}</span>`;
   };
   const back = () => `<b class="idn">${esc(profileName())}</b><ul>${(api.rows ? api.rows() : []).map(r => `<li><span>${r[0]}</span><b>${r[1]}</b></li>`).join('')}</ul>`;
   const html = (c, flip, edit) => `<div class="idc${flip ? ' flip' : ''}"><div class="idf front">${front(c, edit)}</div><div class="idf back">${back()}</div></div>`;
@@ -71,7 +71,7 @@
     const cw = W * .11, ch = cw / 1.35, cx = W * .1, cy = H * .3, cc = CHIPS[c.chip] || CHIPS.gold, gr = g.createLinearGradient(cx, cy, cx + cw, cy + ch);
     gr.addColorStop(0, cc[0]); gr.addColorStop(1, cc[1]); g.fillStyle = gr; g.beginPath(); g.roundRect ? g.roundRect(cx, cy, cw, ch, W * .005) : g.rect(cx, cy, cw, ch); g.fill();
     g.strokeStyle = '#0004'; g.lineWidth = W * .002; g.strokeRect(cx + cw * .06, cy + ch * .06, cw * .88, ch * .88); g.beginPath(); g.moveTo(cx + cw / 2, cy); g.lineTo(cx + cw / 2, cy + ch); g.moveTo(cx, cy + ch / 2); g.lineTo(cx + cw, cy + ch / 2); g.stroke();
-    const f = W / 1010; g.shadowColor = '#0008'; g.shadowBlur = 6 * f; g.fillStyle = '#fff'; g.font = `600 ${26 * f}px sans-serif`; g.globalAlpha = .8; g.fillText(TITLE, 32 * f, H * .875); g.globalAlpha = 1;
+    const f = W / 1010; g.shadowColor = '#0008'; g.shadowBlur = 6 * f; g.fillStyle = '#fff'; g.font = `600 ${26 * f}px sans-serif`; g.globalAlpha = .8; g.fillText(ttl(), 32 * f, H * .875); g.globalAlpha = 1;
     g.font = `700 ${54 * f}px sans-serif`; g.fillText(profileName(), 32 * f, H * .955); g.font = `600 ${24 * f}px sans-serif`; g.textAlign = 'right'; g.fillText('ID ' + profileId(), W - 30 * f, H * .955);
     return cv;
   }
@@ -206,5 +206,5 @@
   }
   function up(e) { if (!drag) return; const moved = drag.moved; drag = null; if (ed && e.currentTarget.querySelector) { const g = e.currentTarget.querySelector('.cguide'); if (g) g.classList.remove('on'); } if (moved && ed) render(); }
 
-  const api = window.cardKit = { get, html, paint, shot, edit, ask, TITLE, rows: null, dirtyCheck: () => !!ed && dirty() };
+  const api = window.cardKit = { get, html, paint, shot, edit, ask, rows: null, dirtyCheck: () => !!ed && dirty() };
 })();

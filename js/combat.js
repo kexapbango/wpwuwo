@@ -280,13 +280,13 @@ async function fight(e, planted, allyIds, opts) {   // opts (Step 3.10d-3): { ke
   if (e.boss && !planted && S.arc === 0 && !chal && !window.NO_INTRO) { await bossIntro(e, team); planted = true; }       // Step 3.10d-2: the Boar King's intro cutscene (js/encounters.js); Skip is on screen
   const cm = run && run.comp; if (cm && cm.hp > 0) team.unshift({ id: 'meadow', def: ALLIES.meadow, slot: 1, hp: cm.hp, max: cm.max, atk: 0, df: vp.def, mdf: vp.mdef, down: false, comp: true, v: cm.v });
   team.forEach(a => { const lv = (p.summonLv || {})[a.id]; if (lv > 1) { const k = 1 + .2 * (lv - 1); a.hp = a.max = Math.round(a.hp * k); a.atk *= k; } });       // card allies grow with the card's level
-  if (!team.length) { try { return await fightCore(e, planted, []); } finally { fdEnd(); curFoe = null; curSt = null; curP = null; curTeam = []; hgEnd(); showAtk(); } }
+  if (!team.length) { try { const w = await fightCore(e, planted, []); if (w && window.evKill) evKill(); return w; } finally { fdEnd(); curFoe = null; curSt = null; curP = null; curTeam = []; hgEnd(); showAtk(); } }
   const vt = team.find(a => a.id === 'valkyrie');
   syncComp(); team.forEach(a => { if (a.comp) a.here = true; });       // the Companion is already standing next to you
   team.forEach(a => { if (!a.here) Scene.addAlly(a.slot, { fx: a.def.fx, sc: a.def.sc, off: a.def.off, hp: a.hp, max: a.max, arrive: true }); log(`${a.def.name} fights at your side.`, 'good'); });
   let ok = false;
   inFight = true;
-  try { ok = await fightCore(e, planted, team); return ok; }
+  try { ok = await fightCore(e, planted, team); if (ok && window.evKill) evKill(); return ok; }
   finally {
     fdEnd(); inFight = false; curFoe = null; curSt = null; curP = null; curTeam = []; Scene.heroShield(0, 1); hgEnd(); showAtk();
     { const c = team.find(a => a.comp); if (c && run && run.comp) run.comp.hp = Math.max(0, c.hp); }       // his HP carries over; he never gets back up

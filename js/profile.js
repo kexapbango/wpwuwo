@@ -2,7 +2,7 @@
 // Save: S.pname (name), S.pid (player ID, made once), S.pmsg (the one-line message), S.pshow ([{h, c}|null, {h, c}|null] showcase heroes), S.pcard (the ID card, see js/cardedit.js), S.rec ({ runs, wins, far: [arc, day] } filled by `recEnd`).
 // `profilePower()` is a rough score of the owned heroes (no effect in fights); `profileId()` the player ID; `recEnd(win)` is called when a run ends.
 (function () {
-  const K = window.lobbyKit, C = window.cardKit, MAXM = 24, TITLE = C.TITLE;
+  const K = window.lobbyKit, C = window.cardKit, MAXM = 24, ttl = () => typeof achTitle === 'function' ? achTitle() : 'Newcomer';
   const IC = { card: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18"/>', info: '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/>', avatar: '<circle cx="12" cy="9" r="4"/><path d="M4 21c1-5 5-7 8-7s7 2 8 7"/>', pen: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', flip: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', save: '<path d="M12 4v11m-4-4l4 4 4-4M5 20h14"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.6l2.100 2.1M16.300 16.3l2.100 2.1M5.600 18.4l2.100-2.1M16.300 7.7l2.100-2.1"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>' };
   const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -34,7 +34,7 @@
       return `<div class="pfinfo"><div class="pfl">
         <div class="pfname"><span id="pfNm">${esc(profileName())}</span><button class="pfpen" id="pfNmE" aria-label="Edit name">${ic('pen')}</button></div>
         <div class="pfid">ID ${ID()}<button class="pfpen" id="pfCopy" aria-label="Copy ID">${ic('copy')}</button></div>
-        <div class="pftitle"><span>${TITLE}</span></div>
+        <div class="pftitle"><button id="pfTitle" aria-label="Change title">${esc(ttl())}<svg viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg></button></div>
         <div class="pfpow">Total Power <b>${profilePower().toLocaleString('en-US')}</b><button class="pfq" id="pfQ" aria-label="What is Power?">?</button></div>
         <p class="pfhelp" id="pfHelp" hidden>A rough score of the heroes you own: each one counts for his HP, attack and DEF. It has no effect in fights.</p>
         <ul class="pfrec">${recRows().map(r => `<li><span>${r[0]}</span><b>${r[1]}</b></li>`).join('')}</ul></div>
@@ -61,6 +61,7 @@
       q('#pfSet').onclick = () => { C.edit(render); };      // the editor lies over the Profile; closing it redraws the card
     } else if (tab === 'info') {
       q('#pfNmE').onclick = () => edit('pfNm', 'pname', 14, 'Wanderer'); q('#pfMsE').onclick = () => edit('pfMs', 'pmsg', MAXM, 'Off to the road!');
+      q('#pfTitle').onclick = () => { if (typeof titlePick === 'function') titlePick(render); };
       q('#pfQ').onclick = () => { const h = q('#pfHelp'); h.hidden = !h.hidden; };
       q('#pfCopy').onclick = () => { try { navigator.clipboard.writeText(ID()); } catch (e) {} const b = q('#pfCopy'); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 900); };
       o.querySelectorAll('.pfsl').forEach(b => b.onclick = () => pick(+b.dataset.i));

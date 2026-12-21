@@ -19,6 +19,7 @@
     ...MK.map((k, i) => ({ name: MUSH[k].name, n: S.mush[k], art: pic(MUSH[k].icon), r: 1 + i, cat: 'Growth item', info: `+${MUSH[k].xp} EXP for a hero. Feed it on the Growth page.` })),
     { name: 'Scrap', n: S.junk, art: pic('assets/items/scrap.png'), r: 1, cat: 'Currency', info: 'Made from junk.' },
     { name: 'Fortune Cookie', n: S.cookie || 0, art: pic('assets/items/fortune_cookie.svg'), r: 3, cat: 'Draw ticket', info: 'A ticket for Draw. One cookie pays for one draw on any banner.' },
+    { name: 'Event Token', n: S.etok || 0, art: pic('assets/items/event_token.svg'), r: 2, cat: 'Event currency', info: 'Earned from Event Missions.' },
     { name: 'Golden Soul', n: S.soul || 0, art: pic('assets/items/golden_soul.svg'), r: 4, cat: 'Currency', info: 'Given for a costume you already own. No use yet.' },
     { name: GMAGIC.currency, n: shards(), art: dot('#c97bff'), r: 4, cat: 'Gear material', info: 'Makes a Magical item.' },
     { name: GSWAP.currency, n: reforge(), art: dot('#6fd3c7'), r: 3, cat: 'Gear material', info: 'Swaps one small stat on gear.' },

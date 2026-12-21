@@ -68,6 +68,17 @@ const DEBUG = [
   ['Previous arc', false, () => { run = S.run = null; S.arc = Math.max(0, S.arc - 1); Scene.clearEnemy(); setBusy(false); paused = false; frozen = false; syncPause(); setMode('idle'); }],
   ['Weapon fit screen', false, () => { openFit(); return 'stay'; }],
   ['Send test mail (3)', false, () => { sendMail({ t: 'Test reward', b: 'Coins and scrap sent from Debug.', r: { coins: 100, junk: 12, cookie: 2 } }); sendMail({ t: 'Test coins', b: 'A smaller test reward.', r: { coins: 50 }, days: 1 }); sendMail({ t: 'Test message', from: 'Debug', b: 'A mail without a reward.\n\nIt has a few lines, so the opened page can be checked.\n\nThird paragraph.\nFourth line.\nFifth line.\nSixth line.\nSeventh line.' }); }],
+  ['Reset Login Event', false, () => { evDebug.reset(); log('[debug] Login Event reset.', 'muted'); }],
+  ['Login Event: next day', false, () => { evDebug.nextDay(); log('[debug] Login Event: a day passed.', 'muted'); }],
+  ['Event Tokens +100', false, () => { evDebug.tokens(); log('[debug] +100 Event Tokens.', 'muted'); }],
+  ['Reset Event Missions', false, () => { evDebug.resetMissions(); log('[debug] Event Missions reset.', 'muted'); }],
+  ['Complete Event Missions', false, () => { evDebug.doneMissions(); log('[debug] Event Missions completed (claim them on the Event page).', 'muted'); }],
+  ['Reset Missions', false, () => { missionDebug.reset(); log('[debug] Daily and Weekly Missions reset.', 'muted'); }],
+  ['Complete Missions', false, () => { missionDebug.done(); log('[debug] Daily and Weekly Missions completed (claim them on the Mission page).', 'muted'); }],
+  ['Reset Exchange Event', false, () => { evDebug.resetExchange(); log('[debug] Exchange Event reset.', 'muted'); }],
+  ['Exchange: win the key items', false, () => { evDebug.exchangeKeys(); log('[debug] Key items won (Renew Now is open).', 'muted'); }],
+  ['Unlock all BGM tracks', false, () => { bgmDebug.unlockAll(); log('[debug] All BGM tracks unlocked.', 'muted'); }],
+  ['Lock BGM tracks again', false, () => { bgmDebug.lockAll(); log('[debug] BGM tracks locked again.', 'muted'); }],
   ['Reset save', false, async () => { if (await ask('Reset save?', 'Deletes all progress (coins, scrap, arcs, current run).', 'Reset')) { resetting = true; localStorage.removeItem(SAVE_KEY); location.reload(); } }, 'danger'],
 ];
 function openDebug() {

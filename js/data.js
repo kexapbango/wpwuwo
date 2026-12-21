@@ -159,6 +159,43 @@ const portrait = n => `assets/portraits/${typeof S !== 'undefined' && S && S.alt
 const artSync = () => ['bKeep', 'sKeep'].forEach(id => { const el = document.getElementById(id); if (el) el.src = portrait('shopkeeper'); });      // the two shopkeeper images are in the markup
 
 const CHANGELOG = [
+  { v: '8a', lines: [
+    'The Achievement page is built, as Brown Dust 2\'s Achv: open it from the ETC page. Three tabs on the left: the Achievement list (categories, Favorites n / 10, sort and search, a round claim button, Obtain all), the Achievement level track and Title.',
+    'Claiming an achievement gives Achievement EXP (an "Obtained N Achievement EXP." strip shows it). Each Achievement level gives a reward. Combat goals are dimmed while Adventure is off.',
+    'Title missions give titles. Tap the title on your Profile to pick which one you wear; it shows on the ID Card too. Newcomer is the first.',
+    'A pink banner tells you when an achievement is completed; the ETC row and the Menu icon show a red "!" while something can be claimed.',
+  ] },
+  { v: '7z', lines: [
+    'The Mission page is built, as Brown Dust 2\'s: Daily Mission and Weekly Mission tabs, a Section Reward bar (rewards at 1, 3 and 5 claimed missions), mission rows with a round claim button, the time left and Obtain all.',
+    'Daily: Log in, Visit the Shop, Try a Draw, Feed a Hero, Battle in Adventure (dimmed while Adventure is off) and Complete Daily Missions. Weekly (resets on Monday): Log in on 5 days, Draw 10 Times, Feed 10 Times, Claim 15 Daily Missions, Win Battles in Adventure and Complete Weekly Missions.',
+    'A pink banner at the top tells you when a mission is completed. The Mission button on the main menu shows a red "!" while something can be claimed.',
+  ] },
+  { v: '7y', lines: [
+    'New mini music player on the main menu, above the bottom-left icon: tap its handle to slide it out to the right (cover, title, previous, play / pause, next) and tap the arrow to tuck it back to the left. Tapping the cover or title opens the BGM page, and back returns to the main menu.',
+    'The music now keeps playing on the main menu and the BGM page, and pauses when you go to another page.',
+  ] },
+  { v: '7x', lines: [
+    'New BGM page, opened from ETC: categories (Favorites, All, Menu, Battle, Soundtrack), a cover carousel with shuffle, previous, play / pause, next and repeat one, a track list with favorites and locked tracks, Unlocked Only and sort. The tracks are placeholders and play silently until the music is added.',
+    'ETC has a new BGM row.',
+    'Debug: Unlock all BGM tracks, Lock BGM tracks again.',
+  ] },
+  { v: '7w', lines: [
+    'New Exchange Event on the Event page: spend Event Tokens (2 each, Exchange x 1 or x 100) on random prizes from a set. When every prize is won the next round begins; win the key items to Renew Now early. The Help button explains it.',
+    'Your Event Token count shows at the top right of the Exchange Event.',
+    'Debug: Reset Exchange Event, Exchange: win the key items.',
+  ] },
+  { v: '7v', lines: [
+    'The Event Mission is built on a shared template, so later mission events can reuse its look and claim rules. Nothing changes on screen.',
+  ] },
+  { v: '7u', lines: [
+    'New Event Mission on the Event page: four daily missions (Daily Log in, Visit the Shop, Try a Draw, Defeat Enemies) pay 30 Event Tokens each. Claim one by one or with Receive all. They reset every day.',
+    'Event Tokens show in the Bag under Goods.',
+    'Debug: Event Tokens +100, Reset Event Missions, Complete Event Missions.',
+  ] },
+  { v: '7t', lines: [
+    'The Reward screen is alive now: chevrons slide in from both edges of the screen and meet in the centre in a burst of light, then it calms down and repeats.',
+    'Debug: "Reset Login Event" and "Login Event: next day" to test the event.',
+  ] },
   { v: '7s', lines: [
     'The Event page is open: a list of events on the left and the picked event on the right.',
     'Login Event "Growth Support 30-Day": claim one gift a day for 30 days. A day you miss is not lost, the next gift waits. The event lasts 40 days. The Event tab shows a red "!" when a gift is ready.',
