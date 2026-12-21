@@ -47,7 +47,7 @@
   // 5 quick taps on an empty part of the main menu open Debug (the other pages use the top bar, which the main menu hides)
   let taps = [];
   home.addEventListener('click', e => {
-    if (e.target.closest('button')) return;
+    if (e.target.closest('button, img.tappable')) return;
     const now = Date.now(); taps = taps.filter(t => now - t < 2000); taps.push(now);
     if (taps.length >= 5) { taps = []; openDebug(); }
   });
@@ -63,7 +63,7 @@
     const h = hero(), a = arcNow(), lob = typeof lobbyArt === 'function' ? lobbyArt() : { src: portrait(h.spr) };      // lobby.js loads later: the first draw at page load uses the active hero
     const rg = typeof lobbyRegion === 'function' ? lobbyRegion() || '' : '';
     if ($('hHall').dataset.rg !== rg) { $('hHall').dataset.rg = rg; backdrop(rg); }
-    if ($('hArt').getAttribute('src') !== lob.src) $('hArt').src = lob.src;
+    tapShow($('hArt'), lob.n || h.spr); $('hArt').classList.toggle('cg', !!lob.cg);
     $('hArt').classList.toggle('full', !!lob.full);
     const av = typeof profileAvatar === 'function' ? profileAvatar() : lob.src;
     if ($('hProfile').dataset.av !== av) { $('hProfile').dataset.av = av; $('hProfile').querySelector('i').style.backgroundImage = `url(${av})`; }

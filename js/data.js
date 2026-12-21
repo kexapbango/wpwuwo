@@ -154,11 +154,14 @@ const ARCSK = {
 };
 // In-game changelog (newest first): { v: version label, lines: short plain player words }
 // Portrait art. A name in ALT_ART has an alternate at assets/portraits/alt/<name>.webp, shown when Settings > Alternate art (18+) is on; every other name shows its original.
+const CG_ART = ['ph_blood2'];      // full scenes with their own background: fill the screen
 const ALT_ART = ['ph_fox', 'ph_ronin2'];
 const portrait = n => `assets/portraits/${typeof S !== 'undefined' && S && S.altArt && ALT_ART.includes(n) ? 'alt/' : ''}${n}.webp?v=${VER}`;
 const artSync = () => ['bKeep', 'sKeep'].forEach(id => { const el = document.getElementById(id); if (el) el.src = portrait('shopkeeper'); });      // the two shopkeeper images are in the markup
 
 const CHANGELOG = [
+  { v: '8c', lines: ['Two new heroes: Odile and Nima.', 'New costumes for Nima, Corvin and Grimm.', 'Tap art now fades between pictures.'] },
+  { v: '8b', lines: ['Tap art: tap Corvin or Grimm to switch their picture (Settings > Tap art).', 'New art for Zahira, Ruby, Carni, Marug and the shopkeeper.', 'Marug has a new cave backdrop.', 'Shopkeeper stickers for the ID card; she now greets you in the ETC menu.'] },
   { v: '8a', lines: [
     'The Achievement page is built, as Brown Dust 2\'s Achv: open it from the ETC page. Three tabs on the left: the Achievement list (categories, Favorites n / 10, sort and search, a round claim button, Obtain all), the Achievement level track and Title.',
     'Claiming an achievement gives Achievement EXP (an "Obtained N Achievement EXP." strip shows it). Each Achievement level gives a reward. Combat goals are dimmed while Adventure is off.',

@@ -3,13 +3,13 @@
 // S.pname = the player's name. S.hs = { cos: [{h, c, bg}], iv, rnd } the wallpaper slots (h = hero id, c = costume index, bg = a region name or 'hall', none = the hero's region), iv = seconds per slot, rnd = random order. No slots = the active hero. S.lobby = the pre-7p single pick (read as one slot until the screen saves).
 (function () {
   const NAME = 'Wanderer';
-  const FULL = ['ph_marug'];      // art that is not a standing figure: shown whole instead of cropped hips-up
-  const REGION = { ranger1: 'village', ranger2: 'village', ranger3: 'village', dark_oracle3: 'academy', ph_astro: 'academy', ph_blood: 'academy', ph_gmd: 'desert', ph_debala: 'highcliff', ph_carni: 'grove', ph_ronin: 'thunder', ph_fox: 'shrine', ph_raven: 'castle', ph_hollow: 'castle', ph_marug: 'cave' };      // hero id -> region backdrop name (assets/ui/region_<name>); a hero not listed keeps the hall
+  const FULL = ['ph_marug', 'ph_gmd2', 'ph_rain2'];      // art that is not a standing figure: shown whole instead of cropped hips-up
+  const REGION = { ranger1: 'village', ranger2: 'village', ranger3: 'village', dark_oracle3: 'academy', ph_astro: 'academy', ph_blood: 'academy', ph_gmd: 'desert', ph_debala: 'highcliff', ph_carni: 'grove', ph_ronin: 'thunder', ph_fox: 'shrine', ph_raven: 'castle', ph_hollow: 'castle', ph_marug: 'cave', ph_scholar: 'academy', ph_rain: 'grove' };      // hero id -> region backdrop name (assets/ui/region_<name>); a hero not listed keeps the hall
   const find = id => allHeroes().find(h => h.id === id);
   const artAt = (h, c) => portrait(h.ph ? 'ph_' + costumesOf(h)[Math.min(c || 0, costumesOf(h).length - 1)].id : h.spr);
   const spec = v => { const h = v && find(v.h); return h && owns(h, v.c || 0) ? { h, c: v.c || 0 } : null; };
   const same = (a, b) => a && b && a.h.id === b.h.id && a.c === b.c;
-  const WEBP = [];      // regions with the user's own region_<name>.webp in assets/ui: it is used instead of the drawn .svg
+  const WEBP = ['cave'];      // regions with the user's own region_<name>.webp in assets/ui: it is used instead of the drawn .svg
   const REGIONS = { village: 'Meadow Road', academy: 'Glass Spire', desert: 'Sun Road', highcliff: 'Highcliff', grove: 'Overgrown Grove', thunder: 'Thunder Country', shrine: 'Foxnip Shrine', castle: 'Dark Castle', cave: "Predator's Cave" };
   const HALLSRC = 'assets/ui/lobby_hall.svg';
   const regionSrc = r => `assets/ui/region_${r}.${WEBP.includes(r) ? 'webp' : 'svg'}`;
@@ -27,7 +27,7 @@
     return l[ti % l.length];
   };
   const regionOf = h => REGION[h.id] || null;
-  window.lobbyArt = () => { const l = now(), src = artAt(l.h, l.c); return { src, full: FULL.includes(src.split('/').pop().split('.')[0]) }; };
+  window.lobbyArt = () => { const l = now(), src = artAt(l.h, l.c); const n = src.split('/').pop().split('.')[0]; return { src, n, full: FULL.includes(n), cg: CG_ART.includes(n) }; };
   window.lobbyRegion = () => { const l = now(), k = l.bg || regionOf(l.h); return k && k !== 'hall' ? regionSrc(k) : null; };
   window.profileName = () => (S.pname || NAME);
   const firstArt = () => artAt(hero(), 0);

@@ -21,7 +21,7 @@
   const pg = document.createElement('div'); pg.className = 'page'; pg.id = 'p-etc';
   pg.innerHTML = `<img class="eArt" alt=""><div class="eList">${ROWS.map(r => `<button class="eRow" data-r="${r[0]}">${ic(r[2])}<i></i><span>${r[1]}</span></button>`).join('')}</div>`;
   $('p-shop').before(pg);
-  const art = () => { const a = typeof lobbyArt === 'function' ? lobbyArt() : { src: portrait(hero().spr) }, im = pg.querySelector('.eArt'); if (im.getAttribute('src') !== a.src) im.src = a.src; im.classList.toggle('full', !!a.full); };
+  const art = () => { const im = pg.querySelector('.eArt'), src = portrait('shopkeeper_sundress'); if (im.getAttribute('src') !== src) im.src = src; };
   const sync = () => { if (pg.classList.contains('on')) art(); pg.querySelector('[data-r="chal"]').classList.toggle('off', !advOn()); };
   $('tEtc').addEventListener('click', sync); setInterval(sync, 500);
 

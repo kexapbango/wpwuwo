@@ -640,7 +640,8 @@ $('altArt').onchange = async e => {
   if (on && !(await ask('Alternate art (18+)', 'This shows more revealing art. Turn it on only if you are 18 or older.', 'I am 18 or older'))) { e.target.checked = false; return; }
   S.altArt = on; save(); artSync();
 };
-artSync();      // Screen shake (3rd Oracle pack): on by default
+artSync();
+$('tapMode').value = S.tapMode || ''; $('tapMode').onchange = e => { S.tapMode = e.target.value; save(); };      // Screen shake (3rd Oracle pack): on by default
 function syncPause() { Scene.setPaused(paused || frozen); $('freezeBtn').classList.toggle('on', frozen); document.body.classList.toggle('frozen', frozen); }
 function setFreeze(on) { if (mode !== 'run' || paused) return; frozen = on; syncPause(); SFX(on ? 'open_001' : 'close_001'); }      // Freeze: the road and the fight stop, nothing else does
 $('freezeBtn').onclick = () => setFreeze(!frozen);

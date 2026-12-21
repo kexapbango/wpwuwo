@@ -23,7 +23,7 @@
     $('hList').innerHTML = heroes().map(x => `<button class="hl${x.id === h.id ? ' on' : ''}${x.id === cur.id ? ' act' : ''}${x.ph ? ' ph' : ''}" data-id="${x.id}"><i style="background-image:url(${art(x)})"></i><span>${heroNm(x)}</span></button>`).join('');
     { const on = $('hList').querySelector('.hl.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
     $('hList').querySelectorAll('.hl').forEach(b => b.onclick = () => { vid = b.dataset.id; SFX('click_001'); render(); });
-    if ($('hsArt').getAttribute('src') !== art(h)) $('hsArt').src = art(h);
+    const an = h.ph ? 'ph_' + costumeOf(h).id : h.spr; tapShow($('hsArt'), an); $('hsArt').classList.toggle('cg', CG_ART.includes(an));
     brief(h); head(h); $('hCP').textContent = (h.ph ? h.cp : combatPower(h)).toLocaleString('en-US'); $('hQ').style.visibility = h.ph ? 'hidden' : '';
     document.querySelector('#title span').textContent = heroTitle();
     pg.dataset.tab = tab; pg.dataset.ph = h.ph ? '1' : '';

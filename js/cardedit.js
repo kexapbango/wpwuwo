@@ -3,7 +3,11 @@
 // A sticker: k = 'hero' (the art with a white outline) or 'bust' (a round head badge), h = hero id, c = costume index, x and y = its centre as a share of the card (0-1), s = size (1 = 100%), r = turn in degrees, p = pinned. The array is the layer order, the last one on top.
 // `cardKit`: get() (the saved card or the default), html(card, flip, edit), paint(card, width) (a canvas), shot(card) (downloads the PNG), edit(onClose) (the editor), ask(title, text, yes, fn) (a yes / cancel window), rows (set by profile.js: the records on the back).
 (function () {
-  const K = window.lobbyKit, MAXST = 34, AR = 1.75, BASE = { hero: .62, bust: .3 }, ttl = () => typeof achTitle === 'function' ? achTitle() : 'Newcomer';      // the title the player picked (js/achievement.js)
+  const K0 = window.lobbyKit, SHOP = { id: 'shop', name: 'Shopkeeper' }, SK = [['shopkeeper', 'Shopkeeper'], ['shopkeeper_sundress', 'Sundress'], ['shopkeeper_summer', 'Summer']];
+  const K = Object.assign({}, K0, {      // the shopkeeper's outfits are stickers too
+    all: () => K0.all().concat(SHOP), costumes: h => h === SHOP ? SK.map(x => ({ id: x[0], n: x[1] })) : K0.costumes(h), owns: (h, i) => h === SHOP || K0.owns(h, i),
+    spec: v => v && v.h === 'shop' ? (SK[v.c || 0] ? { h: SHOP, c: v.c || 0 } : null) : K0.spec(v), art: (h, c) => h === SHOP ? portrait(SK[c || 0][0]) : K0.art(h, c) });
+  const MAXST = 34, AR = 1.75, BASE = { hero: .62, bust: .3 }, ttl = () => typeof achTitle === 'function' ? achTitle() : 'Newcomer';      // the title the player picked (js/achievement.js)
   const COLORS = ['#1c3a22', '#6b1f1f', '#1d3b6e', '#7a4747', '#8fb26f', '#3b2a5c', '#2b2f3a', '#c9a35a'];
   const CHIPS = { gold: ['#f3dc8e', '#c79b3d'], silver: ['#eef1f5', '#9aa3b0'], rose: ['#ffd6d6', '#c8798a'], onyx: ['#5a5f6b', '#1c1e24'] };
   const IC = {
@@ -96,7 +100,7 @@
     ['Busts', (l) => [l.a, l.b, l.c].filter(Boolean).map((v, i) => Object.assign({ k: 'bust', x: .6 + i * .15, y: .3, s: 1, r: 0 }, v))],
     ['Blank', () => []],
   ];
-  const presetArts = () => { const a = lead(), o = K.all().filter(heroOwned).map(firstOwned).filter(x => x && x.h !== a.h); return { a, b: o[0], c: o[1] }; };
+  const presetArts = () => { const a = lead(), o = K0.all().filter(heroOwned).map(firstOwned).filter(x => x && x.h !== a.h); return { a, b: o[0], c: o[1] }; };
 
   function edit(onClose) {
     const o = K.ov('cardEdOv'); o.classList.add('ced');
