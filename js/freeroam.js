@@ -249,9 +249,10 @@
       if (Math.abs(dx) > 0.1) p.facing = dx > 0 ? 1 : -1;
       const def = getHeroDef();
       const hasRig = typeof Rig !== 'undefined' && !def.legacy;
-      const an = hasRig && Rig.has(def.spr, 'jump') ? 'jump' : 'run';
-      p.act = { kind, anim: an, t: 0, dur: DASH_DUR, dx: dx * DASH_SPEED, dy: dy * DASH_SPEED * 0.52 };
-      p.anim = an; p.animT = 0; p.loop = an === 'run';
+      const hasSlide = hasRig && Rig.has(def.spr, 'slide');
+      const an = hasSlide ? 'slide' : (hasRig && Rig.has(def.spr, 'jump') ? 'jump' : 'run');
+      p.act = { kind, anim: an, grounded: hasSlide, t: 0, dur: DASH_DUR, dx: dx * DASH_SPEED, dy: dy * DASH_SPEED * 0.52 };
+      p.anim = an; p.animT = 0; p.loop = !hasSlide && an === 'run';
       p.bufAtk = false;
       p.dashCd = DASH_CD;
       p.afterT = 0;
@@ -265,7 +266,7 @@
       const def = getHeroDef();
       const spr = def.spr;
       const hasRig = typeof Rig !== 'undefined' && !def.legacy;
-      const an = hasRig && Rig.has(spr, 'taunt') ? 'taunt' : hasRig && Rig.has(spr, 'throw') ? 'throw' : (typeof attackAnim === 'function' ? attackAnim(def) : 'attack');
+      const an = hasRig && Rig.has(spr, 'run_throw') ? 'run_throw' : hasRig && Rig.has(spr, 'throw') ? 'throw' : hasRig && Rig.has(spr, 'taunt') ? 'taunt' : (typeof attackAnim === 'function' ? attackAnim(def) : 'attack');
       const dur = hasRig ? Math.max(0.35, Rig.dur(spr, an)) : 0.45;
       p.act = { kind, anim: an, t: 0, dur, dx: p.facing * 170, dy: 0 };
       p.anim = an; p.animT = 0; p.loop = false;
@@ -284,11 +285,14 @@
     const def = getHeroDef();
     const spr = def.spr;
     const hasRig = typeof Rig !== 'undefined' && !def.legacy;
-    const an = typeof attackAnim === 'function' ? attackAnim(def) : 'attack';
-    const dur = hasRig ? Math.max(0.24, Rig.dur(spr, an)) : 0.3;
     const inp = readInput();
+    const moving = Math.hypot(inp.x, inp.y) > 0.15;
+    const baseAn = typeof attackAnim === 'function' ? attackAnim(def) : 'attack';
+    const useRunShoot = moving && hasRig && Rig.has(spr, 'run_shoot');
+    const an = useRunShoot ? 'run_shoot' : baseAn;
+    const dur = hasRig ? Math.max(0.24, Rig.dur(spr, an)) : 0.3;
     if (Math.abs(inp.x) > 0.1) p.facing = inp.x > 0 ? 1 : -1;
-    p.act = { kind: 'attack', anim: an, t: 0, dur, dx: p.facing * 95, dy: 0 };
+    p.act = { kind: 'attack', anim: an, freeMove: useRunShoot, t: 0, dur, dx: useRunShoot ? 0 : p.facing * 95, dy: 0 };
     p.anim = an; p.animT = 0; p.loop = false;
     spawnDust(p.x + p.facing * 18, p.y, 4, 'rgba(255,220,165,0.75)');
   }
@@ -339,7 +343,8 @@
         p.vy = p.act.dy;
         p.x += p.vx * dt;
         p.y += (p.vy / Math.max(1, H)) * dt;
-        p.z = Math.sin(Math.min(1, p.act.t / p.act.dur) * Math.PI) * 28;
+        p.z = p.act.grounded ? 0 : Math.sin(Math.min(1, p.act.t / p.act.dur) * Math.PI) * 28;
+        if (p.act.grounded && Math.random() < dt * 28) spawnDust(p.x - p.facing * 16, p.y, 1, 'rgba(245,217,142,0.75)');
         p.afterT -= dt;
         if (p.afterT <= 0) {
           p.afterT = 0.045;
@@ -349,6 +354,15 @@
             t: 0, dur: 0.2,
           });
         }
+      } else if (p.act.freeMove) {
+        const tvx = inp.x * MOVE_SPEED_X * 0.92;
+        const tvy = inp.y * MOVE_SPEED_Y * 0.92;
+        p.vx = approach(p.vx, tvx, (Math.abs(tvx) > Math.abs(p.vx) ? ACCEL : FRICTION) * dt);
+        p.vy = approach(p.vy, tvy, (Math.abs(tvy) > Math.abs(p.vy) ? ACCEL : FRICTION) * dt);
+        p.x += p.vx * dt;
+        p.y += (p.vy / Math.max(1, H)) * dt;
+        if (Math.abs(inp.x) > 0.08) p.facing = inp.x > 0 ? 1 : -1;
+        p.z = 0;
       } else {
         const k = Math.max(0, 1 - p.act.t / p.act.dur);
         p.vx = p.act.dx * k * 0.65;
