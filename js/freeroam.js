@@ -1,9 +1,9 @@
-// Free Roam prototype (Step 2: feel, camera look-ahead, village props, y-sorting, dash trail & buffering).
+// Free Roam prototype (Step 3: projectiles/slash arcs, respawning creature targets, hit-stop, knockback & combo).
 // Isolated from adventure.js / scene.js. Entry button is placed beside Expedition (#hQuick).
 (function () {
   const WORLD_LEN = 3800;
   const MOVE_SPEED_X = 415;   // design units / sec
-  const MOVE_SPEED_Y = 245;   // depth axis speed (in px-equivalent scaled by viewport)
+  const MOVE_SPEED_Y = 245;   // depth axis speed (scaled by viewport)
   const ACCEL = 2200;
   const FRICTION = 1900;
   const DASH_SPEED = 1040;
@@ -35,6 +35,14 @@
       background: rgba(18, 13, 9, 0.72); border: 1px solid rgba(212, 168, 79, 0.45);
       color: #f6e7c1; font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
     }
+    #frRightHud { display: flex; align-items: center; gap: 8px; }
+    #frCombo {
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(158, 49, 29, 0.82); border: 1px solid #ffd28a;
+      color: #fff4d6; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
+      opacity: 0; transform: scale(0.9); transition: opacity 0.12s ease, transform 0.08s ease;
+    }
+    #frCombo.on { opacity: 1; transform: scale(1); }
     #frExit {
       pointer-events: auto; padding: 7px 14px; border-radius: 999px;
       background: rgba(18, 13, 9, 0.84); border: 1px solid #d4a84f;
@@ -51,7 +59,6 @@
       border: 2px solid rgba(245, 217, 142, 0.45);
       pointer-events: none; display: flex; align-items: center; justify-content: center;
       box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.4);
-      transition: opacity 0.12s ease;
     }
     #frKnob {
       width: 54px; height: 54px; border-radius: 50%;
@@ -123,7 +130,10 @@
     <canvas id="frCv"></canvas>
     <div id="frHud">
       <div id="frInfo">Free Roam Prototype</div>
-      <button id="frExit" type="button">Exit</button>
+      <div id="frRightHud">
+        <div id="frCombo">0 HIT</div>
+        <button id="frExit" type="button">Exit</button>
+      </div>
     </div>
     <div id="frJoyZone" aria-label="Move area"></div>
     <div id="frJoy"><div id="frKnob"></div></div>
@@ -139,6 +149,7 @@
   const cv = document.getElementById('frCv');
   const ctx = cv.getContext('2d');
   const infoEl = document.getElementById('frInfo');
+  const comboEl = document.getElementById('frCombo');
   const joyZone = document.getElementById('frJoyZone');
   const joyEl = document.getElementById('frJoy');
   const knobEl = document.getElementById('frKnob');
@@ -182,7 +193,7 @@
   }
   const imgOk = im => im && im.complete && im.naturalWidth > 0;
 
-  // Fixed scenery layout so the world feels handcrafted as you run through it
+  // Scenery layout
   const HOUSES = [
     { key: 'houseA', x: 260, s: 0.72 },
     { key: 'houseB', x: 960, s: 0.76 },
@@ -190,7 +201,6 @@
     { key: 'houseB', x: 2480, s: 0.78 },
     { key: 'houseA', x: 3260, s: 0.73 },
   ];
-  // Y-sorted roadside props (back edge & front edge of the lane)
   const PROPS = [
     { key: 'sign', x: 520, y: LANE_TOP - 0.015, s: 0.42 },
     { key: 'barrels', x: 740, y: LANE_TOP - 0.005, s: 0.36 },
@@ -203,22 +213,41 @@
     { key: 'crates', x: 3420, y: LANE_BOT + 0.035, s: 0.40 },
   ];
 
+  // Respawning practice targets using real creature rigs from js/rigs_creatures.js
+  const TARGET_DEFS = [
+    { id: 'goblin', name: 'Goblin', x: 820, y: 0.72, hp: 100, sc: 0.85 },
+    { id: 'satyr1', name: 'Satyr', x: 1140, y: 0.65, hp: 140, sc: 0.92 },
+    { id: 'orc', name: 'Orc', x: 1500, y: 0.79, hp: 180, sc: 0.98 },
+    { id: 'golem1', name: 'Golem', x: 1940, y: 0.72, hp: 280, sc: 1.08 },
+  ];
+  const targets = TARGET_DEFS.map((d, i) => ({
+    ...d, homeX: d.x, homeY: d.y, curHp: d.hp,
+    facing: -1, flash: 0, hurtT: 0, kb: 0,
+    dead: false, deadT: 0, respawnT: 0,
+    animT: i * 0.45,
+  }));
+
   // State
   let running = false, raf = 0, lastTs = 0, W = 0, H = 0, dpr = 1;
   let camX = 0, lookAhead = 0;
+  let hitStop = 0, shakeT = 0, shakeAmp = 0;
+  let combo = 0, comboT = 0;
   const p = {
     x: 420, y: 0.72, z: 0,
     vx: 0, vy: 0,
-    facing: 1, // 1 = right, -1 = left
+    facing: 1,
     anim: 'idle', animT: 0, loop: true,
-    act: null,       // { kind, anim, t, dur, dx, dy }
-    bufAtk: false,   // buffered follow-up attack tap
+    act: null,
+    bufAtk: false,
     dashCd: 0, skillCd: 0,
     skillRing: 0,
     afterT: 0,
   };
   const dust = [];
-  const ghosts = []; // dash afterimages
+  const ghosts = [];
+  const projs = [];   // { x, y, vx, vy, dmg, skill, dir, color, t, dur }
+  const slashes = []; // { x, y, dir, radius, skill, t, dur }
+  const floats = [];  // { x, y, text, color, big, t, dur }
   const keys = new Set();
   const joy = { id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
 
@@ -236,7 +265,96 @@
       const h = hero();
       if (h && h.spr) return h;
     }
-    return { spr: 'ranger1', name: 'Hero', atkAnim: 'attack' };
+    return { spr: 'ranger1', name: 'Hero', atkAnim: 'attack', ranged: true };
+  }
+
+  function isRanged(def) {
+    if (typeof def.ranged === 'boolean') return def.ranged;
+    return def.spr === 'ranger1' || def.spr === 'ranger2';
+  }
+
+  function doShake(sec, amp) {
+    if (amp >= shakeAmp || shakeT <= 0) { shakeT = sec; shakeAmp = amp; }
+  }
+
+  function spawnDust(x, yNorm, count, color) {
+    for (let i = 0; i < count; i++) {
+      dust.push({
+        x: x + (Math.random() - 0.5) * 34,
+        yNorm: yNorm + (Math.random() - 0.5) * 0.025,
+        vx: (Math.random() - 0.5) * 140,
+        vy: -20 - Math.random() * 55,
+        r: 3 + Math.random() * 5,
+        t: 0, dur: 0.25 + Math.random() * 0.22,
+        color: color || '#e9dcc0',
+      });
+    }
+  }
+
+  function addFloat(x, yNorm, text, color, big) {
+    floats.push({
+      x: x + (Math.random() - 0.5) * 26,
+      yNorm,
+      text, color, big: !!big,
+      t: 0, dur: big ? 0.78 : 0.62,
+    });
+  }
+
+  function hitTarget(tg, dmg, dir, isSkill) {
+    if (tg.dead) return;
+    tg.curHp = Math.max(0, tg.curHp - dmg);
+    tg.flash = 0.9;
+    tg.hurtT = 0.28;
+    tg.kb = dir * (isSkill ? 340 : 185);
+    tg.facing = -dir;
+    hitStop = Math.max(hitStop, isSkill ? 0.042 : 0.024);
+    doShake(isSkill ? 0.16 : 0.09, isSkill ? 7 : 3.5);
+    spawnDust(tg.x, tg.y, isSkill ? 8 : 4, isSkill ? '#7cc4ff' : '#ffd28a');
+    addFloat(tg.x, tg.y - 0.09, String(dmg), isSkill ? '#9be0ff' : '#ffe39a', isSkill);
+    combo += 1;
+    comboT = 2.6;
+    if (tg.curHp <= 0) {
+      tg.dead = true;
+      tg.deadT = 0;
+      tg.respawnT = 2.2;
+      spawnDust(tg.x, tg.y, 14, '#f5d98e');
+    }
+  }
+
+  function fireAttack(def, isSkill) {
+    const ranged = isRanged(def);
+    if (ranged) {
+      const dmg = isSkill ? 42 : 24;
+      const spreads = isSkill ? [-0.06, 0, 0.06] : [0];
+      for (const sy of spreads) {
+        projs.push({
+          x: p.x + p.facing * 42,
+          y: p.y + sy * 0.35,
+          vx: p.facing * (isSkill ? 960 : 880),
+          vy: sy * 1.4,
+          dmg,
+          skill: isSkill,
+          dir: p.facing,
+          color: isSkill ? '#7cc4ff' : '#ffe08a',
+          t: 0,
+          dur: 0.72,
+        });
+      }
+      return;
+    }
+
+    // Melee crescent slash arc
+    const reach = isSkill ? 220 : 145;
+    slashes.push({ x: p.x + p.facing * 32, y: p.y, dir: p.facing, radius: reach, skill: isSkill, t: 0, dur: isSkill ? 0.28 : 0.18 });
+    const dmg = isSkill ? 58 : 30;
+    for (const tg of targets) {
+      if (tg.dead) continue;
+      const dx = (tg.x - p.x) * p.facing;
+      const dy = Math.abs(tg.y - p.y);
+      if (dx > -36 && dx < reach && dy < (isSkill ? 0.14 : 0.095)) {
+        hitTarget(tg, dmg, p.facing, isSkill);
+      }
+    }
   }
 
   function startAct(kind) {
@@ -267,17 +385,17 @@
       const spr = def.spr;
       const hasRig = typeof Rig !== 'undefined' && !def.legacy;
       const an = hasRig && Rig.has(spr, 'run_throw') ? 'run_throw' : hasRig && Rig.has(spr, 'throw') ? 'throw' : hasRig && Rig.has(spr, 'taunt') ? 'taunt' : (typeof attackAnim === 'function' ? attackAnim(def) : 'attack');
-      const dur = hasRig ? Math.max(0.35, Rig.dur(spr, an)) : 0.45;
-      p.act = { kind, anim: an, t: 0, dur, dx: p.facing * 170, dy: 0 };
+      const dur = hasRig ? Math.max(0.32, Rig.dur(spr, an)) : 0.42;
+      p.act = { kind, anim: an, t: 0, dur, dx: p.facing * 150, dy: 0 };
       p.anim = an; p.animT = 0; p.loop = false;
       p.bufAtk = false;
       p.skillCd = SKILL_CD;
       p.skillRing = 0.5;
       spawnDust(p.x, p.y, 12, '#7cc4ff');
+      fireAttack(def, true);
       return;
     }
 
-    // Attack supports input buffering if tapped near the end of an attack
     if (p.act) {
       if (p.act.kind === 'attack' && p.act.t > p.act.dur * 0.45) p.bufAtk = true;
       return;
@@ -292,23 +410,9 @@
     const an = useRunShoot ? 'run_shoot' : baseAn;
     const dur = hasRig ? Math.max(0.24, Rig.dur(spr, an)) : 0.3;
     if (Math.abs(inp.x) > 0.1) p.facing = inp.x > 0 ? 1 : -1;
-    p.act = { kind: 'attack', anim: an, freeMove: useRunShoot, t: 0, dur, dx: useRunShoot ? 0 : p.facing * 95, dy: 0 };
+    p.act = { kind: 'attack', anim: an, freeMove: useRunShoot, t: 0, dur, dx: useRunShoot ? 0 : p.facing * 90, dy: 0 };
     p.anim = an; p.animT = 0; p.loop = false;
-    spawnDust(p.x + p.facing * 18, p.y, 4, 'rgba(255,220,165,0.75)');
-  }
-
-  function spawnDust(x, yNorm, count, color) {
-    for (let i = 0; i < count; i++) {
-      dust.push({
-        x: x + (Math.random() - 0.5) * 34,
-        yNorm: yNorm + (Math.random() - 0.5) * 0.025,
-        vx: (Math.random() - 0.5) * 140,
-        vy: -20 - Math.random() * 55,
-        r: 3 + Math.random() * 5,
-        t: 0, dur: 0.25 + Math.random() * 0.22,
-        color: color || '#e9dcc0',
-      });
-    }
+    fireAttack(def, false);
   }
 
   function readInput() {
@@ -329,9 +433,13 @@
   }
 
   function step(dt) {
+    if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
+    if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt); return; }
+
     if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
     if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
     if (p.skillRing > 0) p.skillRing = Math.max(0, p.skillRing - dt);
+    if (comboT > 0) { comboT = Math.max(0, comboT - dt); if (comboT === 0) combo = 0; }
 
     const inp = readInput();
     const moving = Math.hypot(inp.x, inp.y) > 0.1;
@@ -348,11 +456,7 @@
         p.afterT -= dt;
         if (p.afterT <= 0) {
           p.afterT = 0.045;
-          ghosts.push({
-            x: p.x, y: p.y, z: p.z,
-            facing: p.facing, anim: p.anim, animT: p.animT, loop: p.loop,
-            t: 0, dur: 0.2,
-          });
+          ghosts.push({ x: p.x, y: p.y, z: p.z, facing: p.facing, anim: p.anim, animT: p.animT, loop: p.loop, t: 0, dur: 0.2 });
         }
       } else if (p.act.freeMove) {
         const tvx = inp.x * MOVE_SPEED_X * 0.92;
@@ -377,13 +481,8 @@
         p.bufAtk = false;
         p.act = null;
         p.z = 0;
-        if (chainAtk) {
-          startAct('attack');
-        } else {
-          p.anim = moving ? 'run' : 'idle';
-          p.animT = 0;
-          p.loop = true;
-        }
+        if (chainAtk) startAct('attack');
+        else { p.anim = moving ? 'run' : 'idle'; p.animT = 0; p.loop = true; }
       }
     } else {
       p.z = 0;
@@ -393,7 +492,6 @@
       p.vy = approach(p.vy, tvy, (Math.abs(tvy) > Math.abs(p.vy) ? ACCEL : FRICTION) * dt);
       p.x += p.vx * dt;
       p.y += (p.vy / Math.max(1, H)) * dt;
-
       if (Math.hypot(p.vx, p.vy) > 22) {
         if (Math.abs(inp.x) > 0.08) p.facing = inp.x > 0 ? 1 : -1;
         if (p.anim !== 'run') { p.anim = 'run'; p.animT = 0; p.loop = true; }
@@ -408,7 +506,58 @@
     p.x = Math.max(60, Math.min(WORLD_LEN - 60, p.x));
     p.y = Math.max(LANE_TOP, Math.min(LANE_BOT, p.y));
 
-    // Smooth camera follow with gentle look-ahead in facing direction
+    // Update projectiles
+    for (let i = projs.length - 1; i >= 0; i--) {
+      const pr = projs[i];
+      pr.t += dt;
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      let hit = false;
+      for (const tg of targets) {
+        if (tg.dead) continue;
+        if (Math.abs(pr.x - tg.x) < 42 && Math.abs(pr.y - tg.y) < 0.085) {
+          hitTarget(tg, pr.dmg, pr.dir, pr.skill);
+          hit = true;
+          break;
+        }
+      }
+      if (hit || pr.t >= pr.dur) projs.splice(i, 1);
+    }
+
+    // Update slash arcs
+    for (let i = slashes.length - 1; i >= 0; i--) {
+      slashes[i].t += dt;
+      if (slashes[i].t >= slashes[i].dur) slashes.splice(i, 1);
+    }
+
+    // Update practice targets
+    for (const tg of targets) {
+      tg.animT += dt;
+      if (tg.flash > 0) tg.flash = Math.max(0, tg.flash - dt * 5.2);
+      if (tg.hurtT > 0) tg.hurtT = Math.max(0, tg.hurtT - dt);
+      if (Math.abs(tg.kb) > 1) {
+        tg.x += tg.kb * dt;
+        tg.kb *= Math.exp(-dt * 11);
+      } else {
+        tg.kb = 0;
+      }
+      tg.x = Math.max(120, Math.min(WORLD_LEN - 120, tg.x));
+      if (tg.dead) {
+        tg.deadT += dt;
+        tg.respawnT -= dt;
+        if (tg.respawnT <= 0) {
+          tg.dead = false;
+          tg.curHp = tg.hp;
+          tg.x = tg.homeX;
+          tg.y = tg.homeY;
+          tg.kb = 0;
+          tg.flash = 0.5;
+          spawnDust(tg.x, tg.y, 10, '#fff2c2');
+        }
+      }
+    }
+
+    // Camera look-ahead
     const targetLook = p.facing * Math.min(110, W * 0.12);
     lookAhead += (targetLook - lookAhead) * Math.min(1, dt * 3.5);
     const maxCam = Math.max(0, WORLD_LEN - W);
@@ -425,12 +574,18 @@
       ghosts[i].t += dt;
       if (ghosts[i].t >= ghosts[i].dur) ghosts.splice(i, 1);
     }
+    for (let i = floats.length - 1; i >= 0; i--) {
+      floats[i].t += dt;
+      if (floats[i].t >= floats[i].dur) floats.splice(i, 1);
+    }
 
-    // Update cooldown overlays
+    // Update HUD overlays
     btnDash.classList.toggle('cd', p.dashCd > 0);
     cdDashEl.textContent = p.dashCd > 0 ? p.dashCd.toFixed(1) : '';
     btnSkill.classList.toggle('cd', p.skillCd > 0);
     cdSkillEl.textContent = p.skillCd > 0 ? p.skillCd.toFixed(1) : '';
+    comboEl.classList.toggle('on', combo > 0);
+    if (combo > 0) comboEl.textContent = `${combo} HIT`;
   }
 
   function tileLayer(im, y, h, parallax) {
@@ -442,9 +597,9 @@
     return true;
   }
 
-  function heroScaleAt(yNorm) {
+  function scaleAt(yNorm, mult) {
     const depth = (yNorm - LANE_TOP) / Math.max(0.01, LANE_BOT - LANE_TOP);
-    return (H / 520) * HERO_SCALE * (0.86 + depth * 0.24);
+    return (H / 520) * (mult || HERO_SCALE) * (0.86 + depth * 0.24);
   }
 
   function drawProp(pr) {
@@ -465,27 +620,65 @@
     ctx.drawImage(im, sx, sy - ph, pw, ph);
   }
 
+  function drawTarget(tg) {
+    const sx = tg.x - camX;
+    if (sx < -140 || sx > W + 140) return;
+    const sy = tg.y * H;
+    const sc = scaleAt(tg.y, HERO_SCALE * tg.sc);
+    const alpha = tg.dead ? Math.max(0, 1 - tg.deadT / 0.9) : 1;
+    if (alpha <= 0.02) return;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 32 * sc, 10 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const canRig = typeof Rig !== 'undefined' && typeof RIGS !== 'undefined' && RIGS[tg.id];
+    if (canRig) {
+      const an = tg.dead && Rig.has(tg.id, 'die') ? 'die' : tg.hurtT > 0 && Rig.has(tg.id, 'hurt') ? 'hurt' : 'idle';
+      const t = an === 'die' ? tg.deadT : tg.hurtT > 0 ? (0.28 - tg.hurtT) : tg.animT;
+      Rig.draw(ctx, tg.id, an, t, an === 'idle', sx, sy, tg.facing < 0, sc, tg.flash, null, null);
+    } else {
+      ctx.fillStyle = tg.flash > 0 ? '#fff' : '#8a5248';
+      ctx.fillRect(sx - 20, sy - 68, 40, 68);
+    }
+
+    // HP bar (shows whenever damaged and alive)
+    if (!tg.dead && tg.curHp < tg.hp) {
+      const bw = 64;
+      const bh = 6;
+      const bx = sx - bw / 2;
+      const by = sy - 118 * sc;
+      ctx.fillStyle = 'rgba(18,13,9,0.78)';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = '#e05344';
+      ctx.fillRect(bx, by, bw * (tg.curHp / tg.hp), bh);
+    }
+    ctx.restore();
+  }
+
   function drawHeroAndGhosts() {
     const def = getHeroDef();
     const canRig = typeof Rig !== 'undefined' && !def.legacy && typeof RIGS !== 'undefined' && RIGS[def.spr];
     const wp = canRig && typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null;
 
-    // Dash afterimages
     if (canRig) {
       for (const g of ghosts) {
         const a = Math.max(0, 1 - g.t / g.dur) * 0.4;
         ctx.save();
         ctx.globalAlpha = a;
-        Rig.draw(ctx, def.spr, g.anim, g.animT, g.loop, g.x - camX, g.y * H - g.z, g.facing < 0, heroScaleAt(g.y), 0.35, null, wp);
+        Rig.draw(ctx, def.spr, g.anim, g.animT, g.loop, g.x - camX, g.y * H - g.z, g.facing < 0, scaleAt(g.y), 0.35, null, wp);
         ctx.restore();
       }
     }
 
     const hx = p.x - camX;
     const hy = p.y * H;
-    const scale = heroScaleAt(p.y);
+    const sc = scaleAt(p.y);
 
-    // Skill ring VFX
     if (p.skillRing > 0) {
       const u = 1 - p.skillRing / 0.5;
       ctx.save();
@@ -497,29 +690,16 @@
       ctx.restore();
     }
 
-    // Ground shadow
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
     const shScale = Math.max(0.62, 1 - p.z / 95);
     ctx.beginPath();
-    ctx.ellipse(hx, hy, 34 * scale * shScale, 11 * scale * shScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(hx, hy, 34 * sc * shScale, 11 * sc * shScale, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Dust puffs
-    for (const d of dust) {
-      const u = d.t / d.dur;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - u);
-      ctx.fillStyle = d.color;
-      ctx.beginPath();
-      ctx.arc(d.x - camX, d.yNorm * H + d.vy * u * 0.35, d.r * (1 + u * 0.6), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
     if (canRig) {
-      Rig.draw(ctx, def.spr, p.anim, p.animT, p.loop, hx, hy - p.z, p.facing < 0, scale, 0, null, wp);
+      Rig.draw(ctx, def.spr, p.anim, p.animT, p.loop, hx, hy - p.z, p.facing < 0, sc, 0, null, wp);
     } else {
       ctx.fillStyle = '#f5d98e';
       ctx.fillRect(hx - 18, hy - 72 - p.z, 36, 72);
@@ -527,6 +707,11 @@
   }
 
   function draw() {
+    ctx.save();
+    if (shakeT > 0) {
+      ctx.translate((Math.random() - 0.5) * shakeAmp * 2, (Math.random() - 0.5) * shakeAmp * 2);
+    }
+
     // Sky backdrop
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#3a4f66');
@@ -534,15 +719,13 @@
     sky.addColorStop(0.55, '#a8b099');
     sky.addColorStop(1, '#3a2d21');
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-12, -12, W + 24, H + 24);
 
     const laneTopY = H * LANE_TOP;
     const laneBotY = H * LANE_BOT;
 
-    // Far parallax scenery
     tileLayer(BG.trees, laneTopY - H * 0.38, H * 0.42, 0.32);
 
-    // Midground houses (scroll slightly slower than road)
     for (const h of HOUSES) {
       const im = BG[h.key];
       if (!imgOk(im)) continue;
@@ -565,7 +748,6 @@
     }
     tileLayer(BG.strip, laneTopY - H * 0.03, H * 0.055, 1);
 
-    // Subtle lane guide ticks
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 244, 214, 0.13)';
     ctx.lineWidth = 2;
@@ -576,29 +758,86 @@
     ctx.stroke();
     ctx.restore();
 
-    // World distance markers every 400m
-    ctx.save();
-    ctx.fillStyle = 'rgba(255, 240, 200, 0.35)';
-    ctx.font = '600 11px system-ui, sans-serif';
-    for (let mx = 0; mx <= WORLD_LEN; mx += 400) {
-      const sx = mx - camX;
-      if (sx < -60 || sx > W + 60) continue;
-      ctx.fillRect(sx - 1, laneTopY - 12, 2, 12);
-      ctx.fillText(mx + 'm', sx + 4, laneTopY - 4);
-    }
-    ctx.restore();
-
-    // Y-sorted roadside props + hero
+    // Y-sorted draw list: props, targets, hero
     const drawList = PROPS.map(pr => ({ y: pr.y, fn: () => drawProp(pr) }));
+    for (const tg of targets) drawList.push({ y: tg.y, fn: () => drawTarget(tg) });
     drawList.push({ y: p.y, fn: drawHeroAndGhosts });
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.fn();
 
-    // Bottom foreground earth strip
+    // Dust puffs
+    for (const d of dust) {
+      const u = d.t / d.dur;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - u);
+      ctx.fillStyle = d.color;
+      ctx.beginPath();
+      ctx.arc(d.x - camX, d.yNorm * H + d.vy * u * 0.35, d.r * (1 + u * 0.6), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Slash arcs
+    for (const sl of slashes) {
+      const u = sl.t / sl.dur;
+      const sx = sl.x - camX;
+      const sy = sl.y * H - 48;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - u);
+      ctx.strokeStyle = sl.skill ? '#8ad4ff' : '#fff0bd';
+      ctx.lineWidth = (sl.skill ? 16 : 10) * (1 - u * 0.6);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      const r = sl.radius * (0.65 + u * 0.35);
+      if (sl.dir > 0) ctx.arc(sx, sy, r * 0.55, -0.95, 0.75);
+      else ctx.arc(sx, sy, r * 0.55, Math.PI - 0.75, Math.PI + 0.95);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Projectiles (arrows / bolts)
+    for (const pr of projs) {
+      const sx = pr.x - camX;
+      const sy = pr.y * H - 56;
+      ctx.save();
+      ctx.strokeStyle = pr.color;
+      ctx.lineWidth = pr.skill ? 5 : 3.5;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = pr.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(sx - pr.dir * (pr.skill ? 34 : 24), sy);
+      ctx.lineTo(sx + pr.dir * 10, sy);
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(sx + pr.dir * 10, sy, pr.skill ? 4.5 : 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating damage numbers
+    for (const f of floats) {
+      const u = f.t / f.dur;
+      const sx = f.x - camX;
+      const sy = f.yNorm * H - u * 54;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - u * u);
+      ctx.font = `${f.big ? '900 22px' : '800 17px'} system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(18,13,9,0.85)';
+      ctx.strokeText(f.text, sx, sy);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, sx, sy);
+      ctx.restore();
+    }
+
     tileLayer(BG.bottom, H * 0.92, H * 0.09, 1.08);
+    ctx.restore();
 
     const def = getHeroDef();
-    infoEl.textContent = `${def.name || def.spr} · x ${Math.round(p.x)} · y ${Math.round((p.y - LANE_TOP) * 100)} · ${p.anim}`;
+    infoEl.textContent = `${def.name || def.spr} · x ${Math.round(p.x)} · ${p.anim}`;
   }
 
   function loop(ts) {
@@ -629,7 +868,7 @@
     keys.clear();
   }
 
-  // Responsive left-side virtual thumbstick (grabs anywhere in bottom-left zone)
+  // Responsive left-side virtual thumbstick
   function updateJoy(clientX, clientY) {
     let dx = clientX - joy.ox, dy = clientY - joy.oy;
     const dist = Math.hypot(dx, dy);
@@ -645,7 +884,6 @@
     const r = joyEl.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    // If finger lands close to the default stick, keep its center; otherwise follow thumb slightly
     if (Math.hypot(e.clientX - cx, e.clientY - cy) < 88) {
       joy.ox = cx; joy.oy = cy;
     } else {
