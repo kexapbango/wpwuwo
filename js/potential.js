@@ -1,4 +1,4 @@
-// Potential Liberation and Costume Bonding (GAME_DESIGN 16, Costume Upgrade). Loaded after js/gear.js and BEFORE js/adventure.js: heroBase() calls potStats while the page loads.
+// Potential Liberation and Costume Attunement (GAME_DESIGN 16, Costume Upgrade). Loaded after js/gear.js and BEFORE js/adventure.js: heroBase() calls potStats while the page loads.
 // S.pot = { v: 2, h: { heroId: { p0: 1 } } (permanent nodes), c: { costumeId: { s0: 1 } } (bonding nodes) }, S.bond = { heroId: costumeId }. Only the data runs at load.
 // Nodes: p0-p3 permanent (white), s0-s9 bonding (diamond), g0-g2 locked (gold). The same links in every domain; only the drawing differs (POTLAY).
 const POTV = { atk: .125, maxhp: .15, def: .045, crit: .125 / 3, critDmg: .25, ddmg: .15 };      // one unit of each stat = equal worth
@@ -124,10 +124,10 @@ function potPath(a, b, k, line) {
     });
     let pick = 'Tap a node to see it.';
     const got = sel && potHas(h, cid, sel);
-    if (sel) { const [k, v] = potNode(h, cid, sel); pick = `${sel[0] === 's' ? 'Bonding' : 'Permanent'}: ${name(h, k)} +${pct(v)}${got ? '' : ` · <b>${POT_COST[sel].toLocaleString('en-US')} coins</b>`}`; }
+    if (sel) { const [k, v] = potNode(h, cid, sel); pick = `${sel[0] === 's' ? 'Attunement' : 'Permanent'}: ${name(h, k)} +${pct(v)}${got ? '' : ` · <b>${POT_COST[sel].toLocaleString('en-US')} coins</b>`}`; }
     el.innerHTML = `<div class="pott"><div class="potbox"><svg class="potl" viewBox="0 0 470 320">${lines}</svg><img src="${artOf(h)}" alt="" ${at(pts[0])}>${btns}</div></div>
       <div class="pots"><div class="potsc"><header><b>${costumeOf(h).n}</b><small>${S.coins.toLocaleString('en-US')} coins</small></header>${prev ? `<button id="potPv">Preview: ${prev.map(domShort).join(' + ')} ›</button>` : ''}<h4>Permanent Stats</h4>${rows(h, potSum(h, cid, true), potSum(h, cid, true, true))}
-      <h4>Bonding Stat${bondOf(h) === cid ? ' <em>Activated</em>' : ''}</h4>${rows(h, potSum(h, cid, false), potSum(h, cid, false, true))}</div>
+      <h4>Attuned Stat${bondOf(h) === cid ? ' <em>Activated</em>' : ''}</h4>${rows(h, potSum(h, cid, false), potSum(h, cid, false, true))}</div>
       <p class="potp">${note ? `<span class="potw">${note}</span>` : pick}</p><footer><button class="cbtn" id="potGo"${!sel || got ? ' disabled' : ''}>${got ? 'Liberated' : 'Liberate'}</button><button class="cbtn" id="potAll">Bulk Liberate</button></footer></div>`;
     el.querySelectorAll('button.potn').forEach(b => b.onclick = () => { sel = b.dataset.n; note = ''; SFX('click_001'); potDraw(h); });
     $('potGo').onclick = () => { note = potBuy(h, cid, sel); GSFX(note ? 'bump' : 'coin'); renderUp(); };
@@ -138,23 +138,24 @@ function potPath(a, b, k, line) {
     if ($('potPv')) $('potPv').onclick = () => { potPreview = potPreview < PREV.length - 1 ? potPreview + 1 : -1; SFX('click_001'); potDraw(h); };
   };
 
-  // the Info tab's Bonding Stat block and the Costume Bonding window
-  window.bondBlock = h => {
+  // the Info tab's Attuned Stat block and the Costume Attunement window (in code: bond)
+  window.attBlock = h => {
     const cid = bondOf(h);
     if (!POT[cid]) return '';
     const c = costumesOf(h).find(x => x.id === cid) || costumesOf(h)[0], s = potSum(h, cid, false);
-    return `<div id="bondS"><button id="bondB" aria-label="Costume Bonding"><img src="${portrait(c.id)}" alt=""></button>${Object.keys(s).map(k => `<div><span>${name(h, k)}</span><b>${pct(s[k])}</b></div>`).join('')}</div>`;
+    return `<div id="attE"><span>${domIcons(h)}</span><i></i><button id="attB" aria-label="Costume Attunement"><img src="${portrait(c.id)}" alt=""></button></div><h4>Attuned Stat</h4>`
+      + Object.keys(s).map(k => `<p>${statIcon(k)}<span>${name(h, k)}</span><b>${pct(s[k])}</b></p>`).join('');
   };
-  window.bondOpen = (h, cid = bondOf(h)) => {
+  window.attOpen = (h, cid = bondOf(h)) => {
     let ov = $('bondOv');
     if (!ov) { ov = document.createElement('div'); ov.id = 'bondOv'; document.body.append(ov); }
     const list = costumesOf(h), c = list.find(x => x.id === cid) || list[0], s = potSum(h, c.id, false), bound = bondOf(h) === c.id;
-    ov.innerHTML = `<div><button id="bondX" aria-label="Close">✕</button><section><h3>${c.n}</h3><h4>Bonding Stat</h4><p class="dim">These stats apply only while the costume is bound to the hero.</p>${rows(h, s, s)}</section>
+    ov.innerHTML = `<div><button id="bondX" aria-label="Close">✕</button><section><h3>${c.n}</h3><h4>Attuned Stat</h4><p class="dim">These stats apply only while the hero is attuned to this costume.</p>${rows(h, s, s)}</section>
       <aside><nav>${list.map(x => `<button data-c="${x.id}" class="${x.id === c.id ? 'on' : ''}" title="${x.n}"><img src="${portrait(x.id)}" alt=""></button>`).join('')}</nav>
-      <button class="cbtn" id="bondGo"${bound || run ? ' disabled' : ''}>${bound ? 'Bound' : 'Costume Bonding'}</button></aside></div>`;
+      <button class="cbtn" id="bondGo"${bound || run ? ' disabled' : ''}>${bound ? 'Attuned' : 'Attune'}</button></aside></div>`;
     ov.hidden = false;
     $('bondX').onclick = () => { ov.hidden = true; SFX('back_001'); };
-    ov.querySelectorAll('[data-c]').forEach(b => b.onclick = () => bondOpen(h, b.dataset.c));
-    $('bondGo').onclick = () => { S.bond = S.bond || {}; S.bond[h.id] = c.id; save(); showStats(); heroRender(); bondOpen(h, c.id); };
+    ov.querySelectorAll('[data-c]').forEach(b => b.onclick = () => attOpen(h, b.dataset.c));
+    $('bondGo').onclick = () => { S.bond = S.bond || {}; S.bond[h.id] = c.id; save(); showStats(); heroRender(); attOpen(h, c.id); };
   };
 })();

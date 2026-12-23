@@ -38,11 +38,14 @@
   pg.innerHTML = '<h2>Stats</h2><div id="sCP" data-k="cp"></div><div id="sStats"></div><div id="sSide"></div>';
   $('p-shop').before(pg);
   const q = () => '<button class="sq" tabindex="-1" aria-label="What this is">?</button>';
+  function baseNow(h) {          // his base at his current level: everything above it is the gold gain
+    const p = heroRaw(h), lv = lvOf(h); p.maxhp *= (lv + 5) / 6; p.atk *= (lv + 10) / 11; p.mp *= (lv + 10) / 11; return p;
+  }
   function render() {
     const h = viewedHero(), b = heroBase(h), role = (ROLES[h.role] || {}).n || '';
     const cp = combatPower(h).toLocaleString('en-US'); $('sCP').dataset.v = cp;
     $('sCP').innerHTML = `<span>Combat Power</span>${ico('cp')}<b>${cp}</b>${q()}`;
-    $('sStats').innerHTML = statList(b, h, heroRaw(h)).map(([g, l]) => `<i class="sg">${g}</i>` + l.map(r => { const pc = r.pen && penCell(r);      // Penetration: penCell (adventure.js)
+    $('sStats').innerHTML = statList(b, h, baseNow(h)).map(([g, l]) => `<i class="sg">${g}</i>` + l.map(r => { const pc = r.pen && penCell(r);      // Penetration: penCell (adventure.js)
       return `<p class="sr${r.z ? ' z' : ''}${pc && pc.ic ? ' ' + pc.ic : ''}"${pc && pc.ic === 'cy' ? ` style="${penDelay()}"` : ''} data-k="${r.k}" data-v="${r.v}"${r.t ? ` data-t="${r.t}"` : ''}>${ico(r.k)}<span>${r.s.n}</span><b${pc && pc.c ? ` class="${pc.c}"` : ''}>${pc ? pc.h : r.v}</b><em${pc && pc.c === 'cy' ? ' class="cy"' : ''}>${pc ? pc.gain : r.gs ? '(' + r.gs + ')' : ''}</em>${q()}</p>`; }).join('')).join('');
     const row = (k, i, n, v, cls) => `<p class="sr" data-k="${k}" data-v="${v.replace(/<[^>]*>/g, '')}">${i}<span>${n}</span><b${cls ? ` class="${cls}"` : ''}>${v}</b>${q()}</p>`;
     const at = b.atype === 'mag' ? 'Magical' : b.atype === 'hyb' ? 'Hybrid' : 'Physical';

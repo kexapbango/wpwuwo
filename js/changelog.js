@@ -1,6 +1,12 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '9c', lines: [
+    'Info tab: your gear in an arc beside the hero, a skill button, and the domain icon next to the name.',
+    'Costume Bonding is now Attunement.',
+    'Stats: the gold bonus no longer counts hero levels.',
+    '3rd Oracle: less Magic Power, more HP.',
+  ] },
   { v: '9b', lines: [
     'Mastery: each hero\'s specials are now three arms of 5 nodes. Levels you bought became free nodes, and an odd level was refunded.',
     'Menu screens use the whole height: the empty band at the top is gone.',

@@ -87,6 +87,10 @@
     $('itemOv').classList.add('on');
   };
   const close = () => $('itemOv').classList.remove('on');
+  window.openCostumeItem = h => {          // the Info tab's skill icon: the same window as Bag > Costume, for the worn costume
+    const x = costumes().find(x => x.h.id === h.id && x.c.id === costumeOf(h).id); if (!x) return;
+    const was = sec; sec = 'cos'; list = [x]; sel = 0; item(); sec = was; SFX('open_001');
+  };
   pg.addEventListener('click', e => {
     const r = e.target.closest('#bRail button'), f = e.target.closest('#bFilt button'), t = e.target.closest('.gi'), s = e.target.closest('#bSortB');
     if (r) { sec = r.dataset.s; SFX('click_001'); bagDraw(); bagTitleSync(); }

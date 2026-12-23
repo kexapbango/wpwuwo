@@ -1080,3 +1080,29 @@ body:has(:is(#p-hero,#p-bag).on):not(.run) #title button:not(#hGP) { width:calc(
 #bondOv aside { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:.4em; width:11em; } #bondOv aside nav { flex-wrap:wrap; justify-content:center; } #bondOv aside .cbtn { margin:0; font-size:.85em; padding:.45em 1.2em; white-space:nowrap; }
 #bondX { position:absolute; right:.6em; top:.6em; border:0; background:none; color:inherit; font-size:1.3em; }
 #bondOv nav { display:flex; gap:.5em; margin:.8em 0; } #bondOv nav button { padding:0; border:.16em solid transparent; border-radius:50%; background:none; } #bondOv nav .on { border-color:var(--gold); }
+
+/* Info tab: domain beside the name, gear arc, skill icon, Attuned Stat */
+#hDom { display:none; } body:has(#p-hero.on:not([data-tab="gear"])) #hDom { display:inline-flex; gap:.15em; margin-right:.35em; align-items:center; vertical-align:middle; font-style:normal; }
+#hDom .el { width:1.3em; height:1.3em; } #hDom .el.sm { width:.9em; height:.9em; }
+#hGArc, #hSkill { display:none; position:absolute; }
+#p-hero[data-tab="info"] #hGArc { display:block; left:calc(27% + var(--sg)); top:17%; bottom:18%; width:6em; }
+#hGArc button, #hSkill img { width:2.8em; height:2.8em; border-radius:50%; border:.14em solid #fff5; background:#0009; padding:0; }
+#hGArc button { position:absolute; display:flex; align-items:center; justify-content:center; }
+#hGArc button img { width:80%; height:80%; object-fit:contain; } #hGArc button img.gh { width:55%; height:55%; opacity:.45; }
+#hGArc button s, #hSkill s { position:absolute; bottom:-.35em; right:-.1em; text-decoration:none; font-size:.75em; font-weight:700; color:var(--gold); text-shadow:0 0 .2em #000, 0 0 .2em #000; }
+#hGArc button:nth-child(1) { top:0; left:3em; } #hGArc button:nth-child(2) { top:17%; left:1.1em; } #hGArc button:nth-child(3) { top:34%; left:0; }
+#hGArc button:nth-child(4) { top:51%; left:0; } #hGArc button:nth-child(5) { top:68%; left:1.1em; } #hGArc button:nth-child(6) { top:85%; left:3em; }
+#p-hero[data-tab="info"] #hSkill:not([hidden]) { display:flex; align-items:center; gap:.35em; left:66%; top:44%; border:0; background:none; padding:0; color:inherit; font:inherit; }
+#hSkill b { width:1.6em; height:1.6em; border-radius:50%; background:#0009; display:flex; align-items:center; justify-content:center; } #hSkill img { border-color:var(--gold); }
+#p-hero:not([data-tab="gear"]) #hsArt:not(.cg) { transition:margin-left .3s; }
+#p-hero[data-tab="info"] #hsArt:not(.cg) { margin-left:15%; }
+#p-hero[data-tab="costume"] #hsArt:not(.cg) { margin-left:3%; }
+#p-hero[data-tab="costume"] #hPick { left:calc(19% + var(--sg)); }
+#p-hero[data-tab="info"] #hBar { left:53%; }
+#p-hero[data-tab="info"] #hBrief.att { width:19%; background:none; text-shadow:0 .1em .35em #000; }
+#attE { display:flex; align-items:center; justify-content:flex-end; margin-bottom:.5em; }
+#attE > span { display:flex; align-items:center; justify-content:center; width:3em; height:3em; border-radius:50%; background:radial-gradient(#ffd24a40, transparent 70%); border:.08em solid #ffd24a80; }
+#attE > span .el { width:1.8em; height:1.8em; } #attE > span .el.sm { width:1em; height:1em; }
+#attE > i { flex:1; height:1.4em; background:radial-gradient(circle at 25% 50%, #fff 0 .12em, transparent .2em), radial-gradient(circle at 55% 30%, #fff 0 .16em, transparent .26em), radial-gradient(circle at 80% 65%, #fff 0 .1em, transparent .18em), linear-gradient(#ffd24a80, #ffd24a80) center / 100% .08em no-repeat; }
+#attB { flex:none; padding:0; border:.14em solid var(--gold); border-radius:50%; background:none; line-height:0; } #attB img { width:3.4em; height:3.4em; border-radius:50%; object-fit:cover; object-position:top; }
+#hBrief h4 { margin:0; } #hBrief.att > p { justify-content:flex-start; gap:.4em; border:0; } #hBrief.att p span { flex:1; opacity:1; } #hBrief.att .si { width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:2; }

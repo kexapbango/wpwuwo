@@ -27,7 +27,7 @@ const DEBUG = [
   ['Meet / place…', true, () => { showDebugRoles(); return 'stay'; }],
   ['Max all heroes', false, () => { S.up = {}; for (const h of HEROES) { const c = LV_MAX - 1, u = S.up[h.id] = { lv: { b: c, u: c } }; for (const k of h.sp || []) u[k] = { b: UP_SPECIAL[k].max, u: UP_SPECIAL[k].max }; if (h.ab) u.ab = { b: UP_ABILITY[h.ab].max, u: UP_ABILITY[h.ab].max }; } renderUp(); log('[debug] Every hero is maxed (level 100).', 'muted'); }],
   ['Potential: preview all constellations', false, () => { potPreviewOpen(); }],
-  ['Reset potential and bonding', false, () => { delete S.pot; delete S.bond; save(); renderUp(); log('[debug] Potential reset.', 'muted'); }],
+  ['Reset potential and attunement', false, () => { delete S.pot; delete S.bond; save(); renderUp(); log('[debug] Potential reset.', 'muted'); }],
   ['Reset all hero levels', false, () => { S.up = {}; renderUp(); log('[debug] Every hero is back to level 1.', 'muted'); }],
   ['Full HP', true, () => { S.hp = stats().maxhp; }],
   ['Full hunger', false, () => { S.hunger = 100; }],
