@@ -17,9 +17,9 @@
   const pM = mk('mail', '<nav class="itabs"></nav><div class="ilist"></div><footer class="ifoot"><span></span><b></b><button class="cbtn" id="mAll">Receive all</button></footer><article class="iopen"></article><div class="itoast"></div>');
 
   // ---------- read marks ----------
-  const items = () => CHANGELOG.map(r => ({ id: 'u:' + r.v, t: 'Build ' + r.v, lines: r.lines }));
+  const items = () => CHANGELOG.map(r => ({ id: 'u:' + r.v, t: r.t || 'Build ' + r.v, lines: r.lines, recap: r.recap }));
   const readSet = () => S.nRead || (S.nRead = CHANGELOG.slice(1).map(r => 'u:' + r.v));      // first time: only the newest build is new
-  const unreadN = () => items().filter(i => !readSet().includes(i.id));
+  const unreadN = () => items().filter(i => !i.recap && !readSet().includes(i.id));
 
   // ---------- mail ----------
   const live = () => S.mail || (S.mail = []);
@@ -57,7 +57,7 @@
       return;
     }
     const el = pN.querySelector('.ilist');
-    el.innerHTML = items().map(i => `<div class="icard nt" data-id="${i.id}"><div class="im"><div class="it"><span class="tag">Update</span><b>${esc(i.t)}</b></div><p>${esc(i.lines[0])}</p></div>${readSet().includes(i.id) ? '' : '<i class="idot"></i>'}</div>`).join('');
+    el.innerHTML = items().map(i => `<div class="icard nt" data-id="${i.id}"><div class="im"><div class="it"><span class="tag">Update</span><b>${esc(i.t)}</b></div><p>${esc(i.lines[0])}</p></div>${i.recap || readSet().includes(i.id) ? '' : '<i class="idot"></i>'}</div>`).join('');
     el.querySelectorAll('.icard').forEach(c => c.onclick = () => {
       nOpen = c.dataset.id; if (!readSet().includes(nOpen)) { S.nRead.push(nOpen); save(); dots(); }
       drawNotif(); SFX('click_001');

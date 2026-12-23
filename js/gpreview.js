@@ -1,13 +1,13 @@
 // Growth Preview window (the pill next to the title on the hero screen), BD2's growth preview: tabs Characters, Costume and Special. Nothing is bought or changed.
-//  Characters: the stat sheet and Combat Power at any level 1-100 (gain over now in gold, red when lower), a Specials switch (on = with his specials, off = without), his idle rig and stars.
-//  Costume: the hero's ability at any rank (- / + arrows), and the costumes he owns.   Special: each special at any level, one at a time.
+//  Characters: the stat sheet and Combat Power at any level 1-100 (gain over now in gold, red when lower), a Mastery switch (on = with his nodes, off = without), his idle rig and stars.
+//  Costume: the hero's ability at any rank (- / + arrows), and the costumes he owns.   Mastery: each arm with any number of nodes, one at a time.
 // Classic script, loaded after js/herosel.js. `openGPreview()` is called by the pill (herosel.js).
 (function () {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'gpOv';
   ov.innerHTML = `<div class="box win gp" data-t="ch"><div class="wh"><h3 id="gpT"></h3><button class="wx" id="gpX" aria-label="Close">&#10005;</button></div>
     <div class="wb"><div id="gpL"><div id="gpCh"><div id="gpS"><button id="gpM" aria-label="One level down">&minus;</button><input type="range" id="gpR" min="1" max="${LV_MAX}" step="1" aria-label="Level"><button id="gpP" aria-label="One level up">+</button></div>
       <div id="gpCP"></div><div id="gpStats" class="statsheet"></div></div><div id="gpCo"></div><div id="gpSp"></div></div>
-      <div id="gpRt"><button id="gpTg" role="switch" aria-label="Specials"><i></i><span>Specials</span></button><canvas id="gpRig"></canvas><div id="gpCt"></div></div></div>
+      <div id="gpRt"><button id="gpTg" role="switch" aria-label="Mastery"><i></i><span>Mastery</span></button><canvas id="gpRig"></canvas><div id="gpCt"></div></div></div>
     <nav id="gpTabs"></nav></div>`;
   $('msgOv').parentNode.appendChild(ov);
   const box = ov.querySelector('.box'), $$ = (s, r = ov) => [...r.querySelectorAll(s)];
@@ -49,15 +49,15 @@
   }
   function special(h) {
     const keys = h.sp || [];
-    if (!keys.length) { $('gpSp').innerHTML = '<p>This hero has no specials.</p>'; $('gpCt').innerHTML = ''; return; }
+    if (!keys.length) { $('gpSp').innerHTML = '<p>This hero has no Mastery.</p>'; $('gpCt').innerHTML = ''; return; }
     if (!keys.includes(sel)) sel = keys[0];
-    const def = UP_SPECIAL[sel], v = sv[sel], at = Math.max(1, v);
-    $('gpSp').innerHTML = `<div class="gpch">${keys.map(k => `<button class="${k === sel ? 'on' : ''}" data-k="${k}"><b>${sv[k]}</b><small>${UP_SPECIAL[k].name}</small></button>`).join('')}</div>`
-      + `<header><b>${def.name}</b><em>Level ${v} / ${def.max}${v ? '' : ' \u00b7 not learned'}</em></header><p>${kw(def.d(at))}</p>${v ? '' : '<p class="dim">Shown at level 1.</p>'}`;
-    $('gpCt').innerHTML = arrows('Level ' + v, v <= 0, v >= def.max);
+    const def = UP_SPECIAL[sel], v = Math.floor(sv[sel] / MST_LV), at = Math.max(1, v) * MST_LV;
+    $('gpSp').innerHTML = `<div class="gpch">${keys.map(k => `<button class="${k === sel ? 'on' : ''}" data-k="${k}"><b>${Math.floor(sv[k] / MST_LV)}</b><small>${UP_SPECIAL[k].name}</small></button>`).join('')}</div>`
+      + `<header><b>${def.name}</b><em>${v} / ${MST_N} nodes${v ? '' : ' \u00b7 not mastered'}</em></header><p>${kw(def.d(at))}</p>${v ? '' : '<p class="dim">Shown with 1 node.</p>'}`;
+    $('gpCt').innerHTML = arrows('Node ' + v, v <= 0, v >= MST_N);
   }
   function draw() {
-    const h = hh, tabs = [['ch', 'Characters'], ['co', 'Costume'], ...(h.sp && h.sp.length ? [['sp', 'Special']] : [])];
+    const h = hh, tabs = [['ch', 'Characters'], ['co', 'Costume'], ...(h.sp && h.sp.length ? [['sp', 'Mastery']] : [])];
     if (!tabs.some(([k]) => k === tab)) tab = 'ch';
     box.dataset.t = tab;
     $('gpTabs').innerHTML = tabs.map(([k, n]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('');
@@ -79,7 +79,7 @@
     if (t.dataset.a && !t.classList.contains('off')) {
       const s = t.dataset.a === 'up' ? 1 : -1; SFX('click_001');
       if (tab === 'co') rank = Math.max(0, Math.min(UP_ABILITY[hh.ab].max, rank + s));
-      else if (tab === 'sp') sv[sel] = Math.max(0, Math.min(UP_SPECIAL[sel].max, sv[sel] + s));
+      else if (tab === 'sp') sv[sel] = Math.max(0, Math.min(UP_SPECIAL[sel].max, sv[sel] + s * MST_LV));
       draw();
     }
   });

@@ -14,6 +14,10 @@ const DEBUG = [
     if (run) setMode(S.advOn ? 'rest' : 'idle');         // a saved run waits at camp when Adventure is on, and stays saved off the road when it is off
     log('[debug] Adventure and Boss Challenge are ' + (S.advOn ? 'on.' : 'off.'), 'muted');
   }],
+  [() => 'Collection buff 80%: ' + (S.collMax ? 'turn off' : 'turn on'), false, () => {
+    S.collMax = !S.collMax; renderUp();
+    log('[debug] Collection buff is ' + Math.round(collBuff() * 100) + '%.', 'muted');
+  }],
   ['Abandon the saved run (keeps gear)', true, () => {
     if (mode === 'run') return log('[debug] Stop the run first (pause, then rest or abandon).', 'muted');
     bookSync(); run = S.run = null; gearHome(); Scene.clearEnemy(); setBusy(false); paused = false; frozen = false; syncPause(); setMode('idle');
@@ -22,6 +26,8 @@ const DEBUG = [
   ['Pick a card…', true, () => { showDebugCards(); return 'stay'; }],
   ['Meet / place…', true, () => { showDebugRoles(); return 'stay'; }],
   ['Max all heroes', false, () => { S.up = {}; for (const h of HEROES) { const c = LV_MAX - 1, u = S.up[h.id] = { lv: { b: c, u: c } }; for (const k of h.sp || []) u[k] = { b: UP_SPECIAL[k].max, u: UP_SPECIAL[k].max }; if (h.ab) u.ab = { b: UP_ABILITY[h.ab].max, u: UP_ABILITY[h.ab].max }; } renderUp(); log('[debug] Every hero is maxed (level 100).', 'muted'); }],
+  ['Potential: preview all constellations', false, () => { potPreviewOpen(); }],
+  ['Reset potential and bonding', false, () => { delete S.pot; delete S.bond; save(); renderUp(); log('[debug] Potential reset.', 'muted'); }],
   ['Reset all hero levels', false, () => { S.up = {}; renderUp(); log('[debug] Every hero is back to level 1.', 'muted'); }],
   ['Full HP', true, () => { S.hp = stats().maxhp; }],
   ['Full hunger', false, () => { S.hunger = 100; }],
@@ -30,13 +36,15 @@ const DEBUG = [
   ['+5 random fruit', false, () => { log('[debug] ' + findFood(5), 'muted'); }],
   ['+10000 coins', false, () => { S.coins += 10000; }],
   ['Empty coins', false, () => { S.coins = 0; }],
-  ['Give gear (3 of each, Common)', false, () => { for (const id in GEAR) gearAdd(id, 0, 3); renderGear(); }],
-  ['Give gear (1 of each, Rare)', false, () => { for (const id in GEAR) gearAdd(id, 1, 1); renderGear(); }],
-  ['Give weapons (this hero, every design of this arc)', false, () => { const a = Math.min(S.arc, GDESIGNS - 1); for (const id in GEAR) if (GEAR[id].slot === 'weapon' && gearUse(hero(), id)) for (let d = 1; d <= a + 1; d++) gearAdd(id, 0, 1, 0, d, a); renderGear(); }],
-  ['+10 ' + GMAGIC.currency, false, () => { S.shards = shards() + 10; log('[debug] ' + GMAGIC.currency + ': ' + shards() + '.', 'muted'); }],
-  ['Give gear (3 Legendary of each this hero can use)', false, () => { for (const id in GEAR) if (gearUse(hero(), id)) gearAdd(id, 3, 3); renderGear(); }],
+  ['Give gear (3 of each, Common)', false, () => { for (const id of gearBaseIds()) gearAdd(id, 0, 3); renderGear(); }],
+  ['Give gear (1 of each, Rare)', false, () => { for (const id of gearBaseIds()) gearAdd(id, 1, 1); renderGear(); }],
+  ['Give weapons (this hero, every design of this arc)', false, () => { const a = Math.min(S.arc, GDESIGNS - 1); for (const id of gearBaseIds()) if (GEAR[id].slot === 'weapon' && gearUse(hero(), id)) for (let d = 1; d <= a + 1; d++) gearAdd(id, 0, 1, 0, d, a); renderGear(); }],
+  ['+10 Aether Shards', false, () => { S.shards = shards() + 10; log('[debug] Aether Shards: ' + shards() + '.', 'muted'); }],
+  ['Give named Legendaries (this hero can use)', false, () => { for (const id in GEAR) if (GEAR[id].base && gearUse(hero(), id)) gearAdd(id, 3, 1); renderGear(); }],
+  ['+50 Normal and Superior Stones', false, () => { for (const k in GSTONE) S[k] = stones(k) + 50; renderGear(); log('[debug] Stones: ' + Object.keys(GSTONE).map(k => stones(k) + ' ' + GSTONE[k]).join(', ') + '.', 'muted'); }],
+  ['Give gear (3 Legendary of each this hero can use)', false, () => { for (const id of gearBaseIds()) if (gearUse(hero(), id)) gearAdd(id, 3, 3); renderGear(); }],
   ['+10 ' + GSWAP.currency, false, () => { S.reforge = reforge() + 10; log('[debug] ' + GSWAP.currency + ': ' + reforge() + '.', 'muted'); }],
-  ['Gear into the loot bag (1 of each)', false, () => { for (const id in GEAR) addLoot(gearLootId(id, 0), 1); }],
+  ['Gear into the loot bag (1 of each)', false, () => { for (const id of gearBaseIds()) addLoot(gearLootId(id, 0), 1); }],
   ['Gear drop (into the loot bag)', false, () => { log(findGear(1) || 'No gear (Boss Challenge).', 'good'); }],
   ['Expedition: finish now', false, () => { if (S.exp) S.exp.end = Date.now() - 1; }],
   ['Clear all gear', false, () => { S.gear = { bag: [], eq: {} }; S.loot = S.loot.filter(s => !(LOOT[s.id] && LOOT[s.id].kind === 'gear')); renderLoot(); renderGear(); }],

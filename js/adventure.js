@@ -52,6 +52,7 @@ const DBG = { win: false, ally: null, cc: null };      // ally = an ALLIES id th
 const SAVE_KEY = 'wanderblade_v3';
 let S = null; try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
 S = S || { coins: 0, junk: 2000, arc: 0, run: null, t: Date.now() };
+potMig();                                        // js/potential.js
 // HP and hunger are permanent (not part of a run) since Step 3.6; old saves take them from the run in progress
 if (S.hunger == null) S.hunger = S.run && S.run.hunger != null ? S.run.hunger : 100;
 if (S.hp == null) S.hp = S.run && S.run.hp != null ? S.run.hp : null;   // null = full (set in showStats)
@@ -59,7 +60,9 @@ S.bag = S.bag || [];
 S.book = S.book || {};      // Card Book: ids of cards used in an adventure
 S.loot = S.loot || [];      // loot bag: [{id,n}], see LOOT in data.js
 S.gear = S.gear || { bag: [], eq: {} };      // equipment bag and what each hero wears, see js/gear.js
+gearMigrate();
 S.up = S.up || {};
+mstMig();                                        // js/mastery.js
 S.shop = S.shop || {};      // shop purchases { id: { n: bought, p: period key } } (js/shop.js)
 S.mush = Object.assign({ y: 0, b: 0, r: 0 }, S.mush);      // mushrooms owned (EXP items, MUSH in data.js)
 for (const u of Object.values(S.up)) for (const k of ['hp', 'atk', 'def']) if (u[k]) {      // 5v: the separate HP / ATK / DEF upgrades are gone: give their coins back
@@ -664,12 +667,6 @@ const qx = (k, f) => (quick && quick.id === k + (f || '') && Date.now() < quick.
 document.addEventListener('click', e => { if (quick && !(e.target.closest && e.target.closest('.ub'))) { quick = null; renderUp(); } });
 let upHero = null;                               // the hero shown on the Upgrade tab (any hero, no need to swap)
 const upCost = (kind, b) => Math.round(UP_COST[kind].base * Math.pow(UP_COST[kind].grow, b - (UP_COST[kind].off || 0)));
-function upRow(h, key, kind, def) {      // a special's row
-  const o = upOf(h.id, key), cost = upCost(kind, o.b), mx = def.max, atMax = o.b >= mx, lk = upLocked(), full = o.u >= def.max;
-  return `<div class="uprow" data-row="${key}"><div class="un${full ? ' max' : ''}"><b>${def.name}</b><small>${kw(def.d(o.u))}${full ? ' <span class="maxtag">MAX</span>' : ''}</small><small>Lv ${o.u} / ${o.b} bought · max ${mx}</small></div>
-    ${qx(key)}<button class="ub" data-k="${key}" data-a="-1" ${lk || o.u <= 0 ? 'disabled' : ''}>−</button><button class="ub" data-k="${key}" data-a="1" ${lk || o.u >= o.b ? 'disabled' : ''}>+</button>
-    <button class="cbtn ${atMax ? 'grey' : 'yellow'} ubuy" data-k="${key}" data-kind="${kind}" ${atMax || S.coins < cost ? 'disabled' : ''}>${atMax ? 'MAX' : 'Buy ' + cost}</button></div>`;
-}
 function abRow(h) {
   const def = UP_ABILITY[h.ab], o = upOf(h.id, 'ab'), cost = upCost('ab', o.b), atMax = o.b >= def.max, lk = upLocked();
   return `<div class="uprow" data-row="ab"><div class="un${o.u >= def.max ? ' max' : ''}"><b>${def.name}</b><small>${o.u ? kw(def.d(o.u)) : 'Not learned yet.'}${o.u >= def.max ? ' <span class="maxtag">MAX</span>' : ''}</small>` +
@@ -681,7 +678,6 @@ function renderUp() {
   const h = upHero || hero(); upHero = h;
   $('upName').textContent = h.name;
   $('upLock').style.display = upLocked() ? '' : 'none'; $('upStats').innerHTML = statSheet(heroBase(h), h);
-  $('upSpec').innerHTML = (h.sp || []).length ? h.sp.map(k => upRow(h, k, 'special', UP_SPECIAL[k])).join('') : '<p class="upnote">This hero has no specials.</p>';
   $('upAb').innerHTML = h.ab ? abRow(h) : '<p class="upnote">This hero has no ability.</p>';
   $('p-upgrade').querySelectorAll('.ub').forEach(b => b.onclick = () => {
     if (upLocked()) return;                                          // switching levels is locked during a run (buying is not)
@@ -694,10 +690,10 @@ function renderUp() {
     S.up[h.id] = S.up[h.id] || {}; S.up[h.id][k] = Object.assign({}, o, { [f]: v }); SFX('click_001'); save(); showStats(); renderUp();
   });
   $('p-upgrade').querySelectorAll('.ubuy').forEach(b => b.onclick = () => {
-    const k = b.dataset.k, o = upOf(h.id, k), def = b.dataset.kind === 'ab' ? UP_ABILITY[h.ab] : UP_SPECIAL[k], cost = upCost(b.dataset.kind, o.b);
+    const k = b.dataset.k, o = upOf(h.id, k), def = UP_ABILITY[h.ab], cost = upCost(b.dataset.kind, o.b);
     if (o.b >= def.max || S.coins < cost) return;
     const on = x => x + (upLocked() || x === o.b ? 1 : 0);          // a new level is switched on if all were on, and always when bought during a run (you can't switch it yourself then)
-    spend(cost); S.up[h.id] = S.up[h.id] || {}; S.up[h.id][k] = k === 'def' ? { b: o.b + 1, u: on(o.u), m: on(o.m) } : { b: o.b + 1, u: on(o.u) };
+    spend(cost); S.up[h.id] = S.up[h.id] || {}; S.up[h.id][k] = { b: o.b + 1, u: on(o.u) };
     GSFX('coin'); save(); showStats(); renderUp();
   });
   if (window.growthDraw) growthDraw(h);          // js/growth.js: the Growth page's level header, nodes and visible row

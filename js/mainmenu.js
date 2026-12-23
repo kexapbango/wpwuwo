@@ -82,7 +82,7 @@
     if (b.contains('home') !== on) b.toggle('home', on);
     if (b.contains('advoff') === advOn()) b.toggle('advoff', !advOn());
     const inb = (page === 'mail' || page === 'notif') && typeof inboxTitle === 'function';
-    set(title.querySelector('span'), page === 'hero' ? heroTitle() : page === 'bag' ? bagTitle() : inb ? inboxTitle(page) : page === 'mission' && typeof missionTitle === 'function' ? missionTitle() : page === 'achv' && typeof achvTitle === 'function' ? achvTitle() : NAMES[page] || '');
+    set(title.querySelector('span'), page === 'hero' ? heroTitle() : page === 'bag' ? bagTitle() : inb ? inboxTitle(page) : page === 'mission' && typeof missionTitle === 'function' ? missionTitle() : page === 'achv' && typeof achvTitle === 'function' ? achvTitle() : page === 'upgrade' && typeof growthTitle === 'function' ? growthTitle() : NAMES[page] || '');
     title.style.visibility = NAMES[page] ? '' : 'hidden';
     if (on) draw();
   }
