@@ -1,6 +1,11 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '9r', lines: [
+    'Free Roam: a live enemy. It notices you, gives chase, shows a \u201c!\u201d before it strikes, and flinches when hit.',
+    'Free Roam: nothing can hit you while you dash.',
+    'Free Roam: enemies have their own numbers, in three tiers (Debug). The Enemy button switches back to still dummies.',
+  ] },
   { v: '9q', lines: [
     'Free Roam: Hero, Stats and Debug buttons. Switch hero, and set dummy level (up to 100), HP and ATK multipliers, DEF and your own stats.',
   ] },

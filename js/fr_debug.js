@@ -1,7 +1,8 @@
 // Free Roam debug panels (GAME_DESIGN 15): Hero, Stats and Debug. Overrides live in this page only and are never saved.
 // fr_combat.js asks withRank / player / level / dummy; freeroam.js calls mount() once. Loaded before both.
 (function () {
-  const foe = { lv: null, hpMul: null, atkMul: null, def: null, mdef: null };
+  const foe = { lv: null, tier: null, hpMul: null, atkMul: null, def: null, mdef: null };
+  const times = { windup: null, flinch: null, grace: null, dashCd: null };
   const mine = {};                  // by hero id
   let heroId = null;                // the hero picked here; null = your active hero
   const of = id => mine[id] || (mine[id] = {});
@@ -9,10 +10,14 @@
   const has = v => v != null;
 
   // [key, label, min, max]
-  const FOE = [['lv', 'Level', 1, 100], ['hpMul', 'HP x', 1, 50], ['atkMul', 'ATK x', 1, 50], ['def', 'DEF blocked %', 0, 90], ['mdef', 'Magical DEF blocked %', 0, 90]];
+  const FOE = [['lv', 'Level', 1, 100], ['tier', 'Tier (1 level, 2 upgraded, 3 geared)', 1, 3], ['hpMul', 'HP x', 1, 50], ['atkMul', 'ATK x', 1, 50], ['def', 'DEF blocked %', 0, 90], ['mdef', 'Magical DEF blocked %', 0, 90]];
   const YOU = [['maxhp', 'HP', 1, 999999], ['atk', 'ATK', 1, 999999], ['def', 'DEF blocked %', 0, 90], ['mdef', 'Magical DEF blocked %', 0, 90],
     ['crit', 'Crit %', 0, 100], ['critDmg', 'Crit dmg %', 100, 1000], ['combo', 'Combo %', 0, 100], ['dodge', 'Evasion %', 0, 100],
     ['aspd', 'Attack Speed %', 20, 500], ['spd', 'Movement Speed', 10, 300], ['rank', 'Ability rank', 0, 5]];
+
+  const TIMES = [['windup', 'Enemy wind-up (s)', 0.15, 2], ['flinch', 'Enemy flinch (s)', 0, 1], ['grace', 'Safe after a dash (s)', 0, 1], ['dashCd', 'Dash cooldown (s)', 0.22, 3]];
+  const tune = (k, def) => has(times[k]) ? times[k] : def;
+  const tier = () => has(foe.tier) ? foe.tier : 1;
 
   // runs fn with the hero's ability rank replaced; the save is put back before anything can write it
   function withRank(id, fn) {
@@ -95,7 +100,7 @@
       return `<tr><td>${t.name}</td><td>${n(t.hp)}</td><td>${n(t.atk)}</td><td>${bl(t.def)}</td><td>${bl(t.mdef)}</td><td>${n(out)}</td><td>${n(back)}</td></tr>`;
     });
     show('Stats', `<div class="frCols" style="grid-template-columns:2fr 3fr"><div><h4>${h.name}</h4><table>${you.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div>
-      <div><h4>Dummies, Lv ${o.targets[0].lv}</h4><table><tr><th></th><th>HP</th><th>ATK</th><th>DEF</th><th>MDEF</th><th>You hit</th><th>It hits</th></tr>${foes.join('')}</table></div></div>`);
+      <div><h4>Enemies, Lv ${o.targets[0].lv}, tier ${o.targets[0].tier}</h4><table><tr><th></th><th>HP</th><th>ATK</th><th>DEF</th><th>MDEF</th><th>You hit</th><th>It hits</th></tr>${foes.join('')}</table></div></div>`);
   }
 
   function debug(o) {
@@ -103,21 +108,21 @@
     const now = { maxhp: p.maxhp, atk: Math.round(p.atype === 'mag' ? p.mp : p.atype === 'hyb' ? p.atk + p.mp : p.atk), def: bl(p.def), mdef: bl(p.mdef),
       crit: Math.round(p.crit * 1000) / 10, critDmg: Math.round(p.critDmg * 100), combo: Math.round(p.combo * 100), dodge: Math.round(p.dodge * 100), aspd: Math.round(p.aspd * 100), spd: Math.round(p.spd),
       rank: has(y.rank) ? y.rank : upOf(h.id, 'ab').u };
-    const hints = { lv: o.targets[0].lv, hpMul: 1, atkMul: 1, def: 'normal', mdef: 'normal' };
+    const hints = { lv: o.targets[0].lv, tier: 1, windup: FREnemy.AI.windup, flinch: FREnemy.AI.flinch, grace: 0.06, dashCd: 0.55, hpMul: 1, atkMul: 1, def: 'normal', mdef: 'normal' };
     const row = (group, [k, label, min, max], val, hint) => `<label>${label}<input type="number" inputmode="decimal" data-g="${group}" data-k="${k}" min="${min}" max="${max}" value="${has(val) ? val : ''}" placeholder="${hint}"></label>`;
-    show('Debug (blank = the real value)', `<div class="frCols"><div><h4>Dummies</h4>${FOE.map(f => row('foe', f, foe[f[0]], hints[f[0]])).join('')}</div>
+    show('Debug (blank = the real value)', `<div class="frCols"><div><h4>Enemies</h4>${FOE.map(f => row('foe', f, foe[f[0]], hints[f[0]])).join('')}<h4>Timing</h4>${TIMES.map(f => row('time', f, times[f[0]], hints[f[0]])).join('')}</div>
       <div><h4>${h.name}</h4>${YOU.map(f => row('you', f, y[f[0]], now[f[0]])).join('')}</div></div>`,
       '<button type="button" data-reset>Reset</button><button type="button" data-ok>Apply</button>');
     box.querySelector('[data-ok]').onclick = () => {
       box.querySelectorAll('input').forEach(i => {
-        const t = i.dataset.g === 'foe' ? foe : y, k = i.dataset.k, v = parseFloat(i.value);
+        const t = i.dataset.g === 'foe' ? foe : i.dataset.g === 'time' ? times : y, k = i.dataset.k, v = parseFloat(i.value);
         if (!Number.isFinite(v)) t[k] = null;
-        else { t[k] = Math.min(+i.max, Math.max(+i.min, v)); if (k === 'lv' || k === 'rank' || k === 'maxhp') t[k] = Math.round(t[k]); }
+        else { t[k] = Math.min(+i.max, Math.max(+i.min, v)); if (k === 'lv' || k === 'tier' || k === 'rank' || k === 'maxhp') t[k] = Math.round(t[k]); }
       });
       o.setup(); close();
     };
-    box.querySelector('[data-reset]').onclick = () => { for (const t of [foe, y]) for (const k in t) t[k] = null; o.setup(); close(); };
+    box.querySelector('[data-reset]').onclick = () => { for (const t of [foe, times, y]) for (const k in t) t[k] = null; o.setup(); close(); };
   }
 
-  window.FRDebug = { withRank, player, level, dummy, mount, isOpen, close, pick: () => heroId && HEROES.find(h => h.id === heroId) };
+  window.FRDebug = { withRank, player, level, tier, tune, dummy, mount, isOpen, close, pick: () => heroId && HEROES.find(h => h.id === heroId) };
 })();

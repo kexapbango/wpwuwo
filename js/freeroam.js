@@ -1,4 +1,4 @@
-// Free Roam: side-scrolling screen, input, drawing and practice dummies. Combat rules (hero stats, damage, abilities) are in js/fr_combat.js.
+// Free Roam: side-scrolling screen, input and drawing. Combat rules (hero stats, damage, abilities) are in js/fr_combat.js, enemies in js/fr_enemy.js.
 // Isolated from adventure.js / scene.js. Entry button is placed beside Expedition (#hQuick).
 (function () {
   const WORLD_LEN = 3800;
@@ -9,6 +9,7 @@
   const DASH_SPEED = 1040;
   const DASH_DUR = 0.22;
   const DASH_CD = 0.55;
+  const DASH_GRACE = 0.06;    // still untouchable this long after a dash
   const LANE_TOP = 0.56;      // fraction of viewport height
   const LANE_BOT = 0.87;
   const HERO_SCALE = 0.78;
@@ -141,6 +142,7 @@
       <div id="frLeftHud"><div id="frInfo"></div><div id="frHpBar"><i id="frHpFill"></i></div><div id="frAbil"></div></div>
       <div id="frRightHud">
         <div id="frCombo">0 HIT</div>
+        <button id="frMode" class="frTog" type="button"></button>
         <button id="frHitBack" class="frTog" type="button"></button>
         <button id="frExit" type="button">Exit</button>
       </div>
@@ -171,6 +173,7 @@
   const hpFill = document.getElementById('frHpFill');
   const abilEl = document.getElementById('frAbil');
   const btnHit = document.getElementById('frHitBack');
+  const btnMode = document.getElementById('frMode');
   document.getElementById('frExit').onclick = close;
 
   // Background & prop images (reuses current arc art with fallback to assets/scene/)
@@ -188,19 +191,12 @@
     crates: 'crates.png',
     barrels: 'barrels.png',
   };
-  let bgArc = -1;
   function loadBg() {
-    const a = typeof arcNow === 'function' ? arcNow() : 0;
-    if (bgArc === a && Object.keys(BG).length) return;
-    bgArc = a;
+    if (Object.keys(BG).length) return;
     const v = typeof VER !== 'undefined' ? VER : '1';
     for (const [k, f] of Object.entries(BG_FILES)) {
       const im = new Image();
-      let fell = false;
-      im.onerror = () => {
-        if (!fell && a > 0) { fell = true; im.src = 'assets/scene/' + f + '?v=' + v; }
-      };
-      im.src = (a > 0 ? 'assets/scene/arc' + (a + 1) + '/' : 'assets/scene/') + f + '?v=' + v;
+      im.src = 'assets/scene/' + f + '?v=' + v;
       BG[k] = im;
     }
   }
@@ -226,16 +222,17 @@
     { key: 'crates', x: 3420, y: LANE_BOT + 0.035, s: 0.40 },
   ];
 
-  // Practice dummies: they stand on their spot. key = ENEMIES entry (stats), id = rig
-  const TARGET_DEFS = [
-    { id: 'goblin', key: 'goblin', name: 'Goblin', x: 820, y: 0.72, sc: 0.85 },
-    { id: 'satyr1', key: 'satyr', name: 'Satyr', x: 1140, y: 0.65, sc: 0.92 },
-    { id: 'orc', key: 'orc', name: 'Orc', x: 1500, y: 0.79, sc: 0.98 },
-    { id: 'golem1', key: 'golem', name: 'Golem', x: 1940, y: 0.72, sc: 1.08 },
+  // one live enemy (js/fr_enemy.js), or the still practice dummies. id = rig
+  const ENEMY_DEFS = [{ id: 'goblin', name: 'Goblin', x: 900, y: 0.72, sc: 0.85, ai: true }];
+  const DUMMY_DEFS = [
+    { id: 'goblin', name: 'Goblin', x: 820, y: 0.72, sc: 0.85 },
+    { id: 'satyr1', name: 'Satyr', x: 1140, y: 0.65, sc: 0.92 },
+    { id: 'orc', name: 'Orc', x: 1500, y: 0.79, sc: 0.98 },
+    { id: 'golem1', name: 'Golem', x: 1940, y: 0.72, sc: 1.08 },
   ];
-  const targets = TARGET_DEFS.map((d, i) => ({
-    ...d, facing: -1, flash: 0, hurtT: 0, atkT: 9, off: 0, deadT: 0, respawnT: 0, animT: i * 0.45,
-  }));
+  const make = (d, i) => ({ ...d, hx: d.x, hy: d.y, facing: -1, flash: 0, hurtT: 0, atkT: 9, off: 0, deadT: 0, respawnT: 0, animT: i * 0.45 });
+  let live = true;
+  const targets = ENEMY_DEFS.map(make);      // shared with the shots, the rules and the panels: change it in place
   const SMITE_FX = { smite: { src: 'assets/fx/smite.png', fw: 376, fh: 352, ax: 188, ay: 296 }, judge: { src: 'assets/fx/smite_judgement.png', fw: 484, fh: 352, ax: 242, ay: 296 } };
   for (const f of Object.values(SMITE_FX)) { f.img = new Image(); f.img.src = f.src + '?v=' + VER; }
 
@@ -253,6 +250,7 @@
     bufAtk: false,
     hurtT: 0,
     dashCd: 0,
+    safeT: 0,
     skillRing: 0,
     afterT: 0,
   };
@@ -358,13 +356,14 @@
     heroFloat: (text, color) => addFloat(p.x, heroY() - Math.random() * 0.05, text, color),
     hurtTarget(tg, dir, big) {
       tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * (big ? 16 : 9);
-      if (dir) tg.facing = -dir;
+      if (tg.ai) FREnemy.hurt(tg); else if (dir) tg.facing = -dir;
       hitStop = Math.max(hitStop, big ? 0.042 : 0.024);
       doShake(big ? 0.16 : 0.09, big ? 7 : 3.5);
       spawnDust(tg.x, tg.y, big ? 8 : 4, big ? '#7cc4ff' : '#ffd28a');
       combo += 1; comboT = 2.6;
     },
     killTarget(tg) { tg.dead = true; tg.deadT = 0; tg.respawnT = 2.2; spawnDust(tg.x, tg.y, 14, '#f5d98e'); },
+    safe: () => p.safeT > 0,
     swing(tg) { tg.atkT = 0; tg.facing = p.x >= tg.x ? 1 : -1; },
     smiteFx(tg, judge, small) { bolts.push({ tg, kind: judge ? 'judge' : 'smite', small, t: 0 }); },
     heroDodge() { spawnDust(p.x, p.y, 5, '#9fe3ff'); },
@@ -372,6 +371,12 @@
     heroDown() { p.act = null; p.bufAtk = false; p.z = 0; p.vx = p.vy = 0; p.anim = 'die'; p.animT = 0; p.loop = false; fx.clear(); addFloat(p.x, heroY(), 'Down!', '#ff9f9f', true); },
     heroUp() { p.anim = 'idle'; p.animT = 0; p.loop = true; spawnDust(p.x, p.y, 14, '#fff2c2'); },
   });
+
+  // an enemy's blow connects
+  function strike(tg) {
+    if (tg.blindT > 0 && Math.random() < T.BLIND_MISS) addFloat(tg.x, tg.y - 0.09, 'Blinded!', '#e8e8f0');
+    else fr.enemyHit(tg);
+  }
 
   function startAct(kind) {
     if (fr.down) return;
@@ -389,7 +394,8 @@
       p.act = { kind, anim: an, grounded: hasSlide, t: 0, dur: DASH_DUR, dx: dx * DASH_SPEED, dy: dy * DASH_SPEED * 0.52 };
       p.anim = an; p.animT = 0; p.loop = !hasSlide && an === 'run';
       p.bufAtk = false;
-      p.dashCd = DASH_CD;
+      p.dashCd = FRDebug.tune('dashCd', DASH_CD);
+      p.safeT = DASH_DUR + FRDebug.tune('grace', DASH_GRACE);
       p.afterT = 0;
       spawnDust(p.x, p.y, 9, '#f5d98e');
       return;
@@ -455,7 +461,10 @@
 
     if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
     if (p.hurtT > 0) p.hurtT = Math.max(0, p.hurtT - dt);
+    if (p.safeT > 0) p.safeT = Math.max(0, p.safeT - dt);
     fr.update(dt, targets, inReach);
+    const heroes = [{ id: 'you', x: p.x, y: p.y, threat: fr.p.threat, down: !!fr.down }];      // companions join this list
+    for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike });
     if (p.skillRing > 0) p.skillRing = Math.max(0, p.skillRing - dt);
     if (comboT > 0) { comboT = Math.max(0, comboT - dt); if (comboT === 0) combo = 0; }
 
@@ -595,6 +604,8 @@
     setText(infoEl, `${def.name} · Lv ${1 + upOf(def.id, 'lv').u} · HP ${fr.hp} / ${fr.p.maxhp}`);
     setText(abilEl, fr.abilityText());
     hpFill.style.width = (100 * fr.hp / fr.p.maxhp) + '%';
+    setText(btnMode, live ? 'Enemy: live' : 'Enemy: dummies');
+    btnHit.style.display = live ? 'none' : '';
     setText(btnHit, 'Hit back: ' + (fr.hitBack ? 'on' : 'off'));
     btnHit.classList.toggle('on', fr.hitBack);
   }
@@ -650,9 +661,11 @@
     const canRig = typeof Rig !== 'undefined' && typeof RIGS !== 'undefined' && RIGS[tg.id];
     if (canRig) {
       const swinging = Rig.has(tg.id, 'attack') && tg.atkT < Rig.dur(tg.id, 'attack');
-      const an = tg.dead && Rig.has(tg.id, 'die') ? 'die' : swinging ? 'attack' : tg.hurtT > 0 && Rig.has(tg.id, 'hurt') ? 'hurt' : 'idle';
-      const t = an === 'die' ? tg.deadT : an === 'attack' ? tg.atkT : an === 'hurt' ? (0.28 - tg.hurtT) : tg.animT;
-      Rig.draw(ctx, tg.id, an, t, an === 'idle', sx, sy, tg.facing < 0, sc, tg.flash, null, null);
+      let an = tg.dead && Rig.has(tg.id, 'die') ? 'die' : swinging ? 'attack' : tg.hurtT > 0 && Rig.has(tg.id, 'hurt') ? 'hurt' : 'idle';
+      let t = an === 'die' ? tg.deadT : an === 'attack' ? tg.atkT : an === 'hurt' ? (0.28 - tg.hurtT) : tg.animT, loop = an === 'idle';
+      if (tg.ai && !tg.dead) [an, t, loop] = FREnemy.pose(tg, name => Rig.has(tg.id, name));
+      const tell = tg.ai && tg.st === 'windup' && tg.stT < 0.08 ? 0.8 : 0;      // a white blink as the wind-up starts
+      Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing < 0, sc, Math.max(tg.flash, tell), null, null);
     } else {
       ctx.fillStyle = tg.flash > 0 ? '#fff' : '#8a5248';
       ctx.fillRect(sx - 20, sy - 68, 40, 68);
@@ -673,11 +686,18 @@
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(18,13,9,0.85)';
       const state = [['stunT', 'Stunned'], ['vulnT', 'Exposed'], ['paraT', 'Paralyzed'], ['blindT', 'Blinded']].filter(([k]) => tg[k] > 0).map(x => x[1]).join(' ');
-      for (const [text, y, color] of [[`Lv ${tg.lv} ${tg.name}`, by - 5, '#f6e7c1'], [state, by + 18, '#fff3a0']]) {
+      for (const [text, y, color] of [[`Lv ${tg.lv} ${tg.name} · T${tg.tier}`, by - 5, '#f6e7c1'], [state, by + 18, '#fff3a0']]) {
         if (!text) continue;
         ctx.strokeText(text, sx, y);
         ctx.fillStyle = color;
         ctx.fillText(text, sx, y);
+      }
+      if (tg.ai && tg.st === 'windup') {      // the tell
+        ctx.font = `900 ${Math.round(26 + Math.max(0, 0.12 - tg.stT) * 90)}px system-ui, sans-serif`;
+        ctx.lineWidth = 5;
+        ctx.strokeText('!', sx, by - 22);
+        ctx.fillStyle = '#ff5a3d';
+        ctx.fillText('!', sx, by - 22);
       }
     }
     ctx.restore();
@@ -866,12 +886,17 @@
   function setup() {
     fr.reset(getHeroDef(), targets);
     slashes.length = floats.length = bolts.length = 0; fx.clear();
-    Object.assign(p, { act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
+    Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     btnSkill.style.display = fr.p.smite ? '' : 'none';
     combo = 0;
     hud();
   }
   btnHit.onclick = () => { fr.hitBack = !fr.hitBack; hud(); };
+  btnMode.onclick = () => {
+    live = !live;
+    targets.length = 0; targets.push(...(live ? ENEMY_DEFS : DUMMY_DEFS).map(make));
+    setup();
+  };
   FRDebug.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
     setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
 

@@ -1,4 +1,4 @@
-// Free Roam combat rules in real time (GAME_DESIGN 15). Numbers come from the hero build (heroBase) and the enemy data (ENEMIES, T.ENEMY);
+// Free Roam combat rules in real time (GAME_DESIGN 15). Numbers come from the hero build (heroBase) and the Free Roam enemy stats (js/fr_enemy.js);
 // damage, defense, penetration and domain functions are the ones in js/combat.js and js/domainrules.js. freeroam.js draws what `view` is told.
 // Loaded before js/freeroam.js. Never touches the Adventure save (S.hp, S.run).
 (function () {
@@ -24,18 +24,14 @@
     }
     const level = () => FRDebug.level(Math.max(1, Math.min(100, 1 + upOf(F.h.id, 'lv').u)));      // dummies match the hero's level unless Debug sets one
 
-    // a practice dummy: a normal enemy of its kind at the arc's last day, no role
+    // an enemy or a dummy: the Free Roam numbers for its level and tier (js/fr_enemy.js), no DEF, resistances or domain
     function dress(tg) {
-      const d = ENEMIES[tg.key], E = T.ENEMY, lv = level(), k = kNow() / T.DEF_K;
-      Object.assign(tg, {
-        lv, dom: d.dom || [], atk: E.lvAtk * (lv + 10) / 11, def: (d.def || 0) * k, mdef: (d.mdef == null ? d.def || 0 : d.mdef) * k,
-        dtype: d.dtype || 'phys', spd: d.spd || 100, combo: d.combo || 0, resil: d.resil || 0, eres: d.eres || 0,
-        hp: Math.max(1, Math.round(E.lvHp * (lv + 5) / 6)),
-      });
+      const lv = level(), tier = FRDebug.tier();
+      Object.assign(tg, { lv, tier, dom: [], def: 0, mdef: 0, dtype: 'phys', spd: 100, combo: 0, resil: 0, eres: 0 }, FREnemy.stats(lv, tier));
       FRDebug.dummy(tg);
       revive(tg);
     }
-    function revive(tg) { Object.assign(tg, { curHp: tg.hp, dead: false, stunT: 0, vulnT: 0, paraT: 0, blindT: 0, swingCd: 0.6, swingT: 0 }); }
+    function revive(tg) { Object.assign(tg, { curHp: tg.hp, dead: false, stunT: 0, vulnT: 0, paraT: 0, blindT: 0, swingCd: 0.6, swingT: 0 }); if (tg.ai) FREnemy.reset(tg); }
 
     function endFight() { F.attacks = 0; F.opened = false; F.resolve = 0; F.rgnT = 0; }
     function reset(h, targets) {
@@ -133,7 +129,7 @@
       if (r && F.resolve < r.max) { F.resolve++; view.heroFloat('Resolve x' + F.resolve, '#ffb27f'); }
     }
     function enemyHit(tg) {
-      if (tg.dead || F.down) return;
+      if (tg.dead || F.down || view.safe()) return;        // a dash cannot be hit
       const p = F.p; touch();
       if (Math.random() < p.dodge) {
         view.heroFloat('Miss!', '#9fe3ff'); view.heroDodge();
@@ -183,7 +179,7 @@
         if (tg.dead) continue;
         for (const k of ['stunT', 'vulnT', 'paraT', 'blindT']) if (tg[k] > 0) tg[k] = Math.max(0, tg[k] - dt);
         if (tg.swingCd > 0) tg.swingCd -= dt * (tg.paraT > 0 ? .8 : 1);
-        if (!F.hitBack || F.down || tg.stunT > 0 || tg.swingCd > 0 || !inReach(tg)) continue;
+        if (tg.ai || !F.hitBack || F.down || tg.stunT > 0 || tg.swingCd > 0 || !inReach(tg)) continue;
         tg.swingCd = FR.ROUND * 100 / tg.spd;
         const one = () => {
           if (tg.dead || tg.stunT > 0 || F.down) return;
@@ -210,7 +206,7 @@
     }
     const attackTime = () => FR.ATK_TIME / F.p.aspd;
 
-    return Object.assign(F, { reset, dress, revive, attack, land, smite, smiteReady, update, abilityText, attackTime, level });
+    return Object.assign(F, { reset, dress, revive, attack, land, enemyHit, smite, smiteReady, update, abilityText, attackTime, level });
   }
 
   window.FRFight = { create, FR };
