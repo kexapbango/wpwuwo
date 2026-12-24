@@ -1,101 +1,32 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
-  { v: '9z', lines: [
-    'Free Roam: your companion dashes out of danger, backs off when badly hurt, and comes to help when you are.',
-    'Free Roam: fixed a companion stuttering beside you, and a ranged companion standing still under attack.',
+  { v: '10c', lines: [
+    'Free Roam: Knife Scout and 3rd Oracle can be your companion. The Oracle casts Smite on her own.',
+    'Free Roam: the swap button is round again, with your companion\u2019s HP as a ring around it.',
   ] },
-  { v: '9y', lines: [
-    'Free Roam: the Forest Archer can be your companion. Command him with Follow, Attack or Hold, and swap to take control.',
-    'Free Roam: the Heavy Goblin’s swing hits every hero in front of him.',
-    'Free Roam: three quick dashes, then a 3 second wait.',
+  { v: '10b', lines: [
+    'Free Roam: the swap button is now a bar with your companion’s face, name and HP.',
+    'Free Roam: the companion window moved to the left, under your HP.',
   ] },
-  { v: '9x', lines: [
-    'Free Roam Debug: set the level and tier of your hero and the Warden, and add or remove Goblins.',
+  { v: '10a', lines: [
+    'Free Roam: on Attack your companion hunts enemies up to about a screen away, including ones that have not noticed you.',
+    'Free Roam: a small window shows your companion while he is off screen.',
+    'Free Roam: enemies can now attack your companion off screen.',
   ] },
-  { v: '9w', lines: [
-    'Free Roam: take the Warden along with the Companion button. He fights on his own.',
-    'Free Roam: enemies stick to a target. Hit one that is chasing and it turns on you; a fighting one takes 3 hits.',
-  ] },
-  { v: '9v', lines: [
-    'Free Roam: the protection after a hit can only start once a second, so a crowd hurts more.',
-  ] },
-  { v: '9u', lines: [
-    'Free Roam: Goblins press in all around you. Two attack at once, and all of them if you stay in the crowd.',
-    'Free Roam: after a hit you pulse white, and nothing can hurt you for half a second.',
-  ] },
-  { v: '9t', lines: [
-    'Free Roam: a group of five Goblins. About two attack at once while the others circle and wait.',
-    'Free Roam: three new Goblins: a fast yellow one, a hard-hitting purple one and a big blue-grey one.',
-    'Free Roam: the Enemy button switches between a group, one Goblin and still dummies.',
-  ] },
-  { v: '9s', lines: [
-    'Free Roam: enemies face the right way, and their blow lands when the weapon comes down.',
-    'Free Roam: instead of a \u201c!\u201d, an enemy about to strike holds his weapon up, leans back and glows red, then blinks white.',
-  ] },
-  { v: '9r', lines: [
-    'Free Roam: a live enemy. It notices you, gives chase, shows a \u201c!\u201d before it strikes, and flinches when hit.',
-    'Free Roam: nothing can hit you while you dash.',
-    'Free Roam: enemies have their own numbers, in three tiers (Debug). The Enemy button switches back to still dummies.',
-  ] },
-  { v: '9q', lines: [
-    'Free Roam: Hero, Stats and Debug buttons. Switch hero, and set dummy level (up to 100), HP and ATK multipliers, DEF and your own stats.',
-  ] },
-  { v: '9p', lines: [
-    'Free Roam: arrows arc, knives fly flat and dip, the orb spins. Each has its own range.',
-    'Free Roam: the Forest Archer shoots his own arrow, and the Scout throws the dagger he holds.',
-    'Free Roam: a new spear thrust effect for the Blade Warden.',
-    'Speed is now Movement Speed (walking). New stat: Attack Speed, also found on accessories.',
-  ] },
-  { v: '9o', lines: [
-    'Free Roam: your hero fights with real stats, gear, growth and domains.',
-    'Free Roam: hero abilities work. Smite is a button.',
-    'Free Roam: enemy-strength practice dummies, with Hit back and HP x10 switches.',
-  ] },
-  { v: '9n', lines: [
-    'Craft Gear: a forging scene with the armorer. Double tap to skip it.',
-    'Fixed the Hand Axe picture.',
-  ] },
-  { v: '9m', lines: [
-    'Craft Gear: pick an item, craft it with Ore, Timber and Gold, and see what you got.',
-  ] },
-  { v: '9l', lines: [
-    'Collection: new Gear book look with slot icons, gear squares and round rarity icons.',
-    'Collection: bonuses show stat icons.',
-    'Fixed the ID card editor layout.',
-  ] },
-  { v: '9k', lines: [
-    'Collection: simpler hero cards with stars, domain and name.',
-  ] },
-  { v: '9j', lines: [
-    'Collection: the Costume book has 5, 4 and 3 star tabs, filters and search.',
-    'Collection: the Character book has filters, search and icon tabs.',
-    'Collection: the skill icon opens the costume window.',
-  ] },
-  { v: '9i', lines: [
-    'Collection: Character and Costume books for your playable heroes.',
-    'Collection: Gear, Collectibles and Recipes books now give a permanent bonus to ATK, Magic Power and HP.',
-    'First recipe (a placeholder).',
-  ] },
-  { v: '9d', lines: [
+  { v: '9', t: 'Recap 9a to 9z', recap: true, lines: [
+    'Free Roam: live Goblins with three variants, which give chase, pick a target and warn before they strike.',
+    'Free Roam: your hero fights with real stats, gear, growth, domains and abilities. New stat: Attack Speed.',
+    'Free Roam: take the Warden or Forest Archer as a companion, give commands and swap between heroes.',
+    'Free Roam: three quick dashes, then a wait. You are safe while dashing and briefly after a hit.',
+    'Free Roam: Hero, Stats, Debug, Enemy and Companion buttons.',
+    'Craft Gear: craft items with Ore, Timber and Gold, with a forging scene.',
+    'Collection: five books, with filters and search. Gear, Collectibles and Recipes give a permanent bonus.',
     'Awakening: at level 100 engrave HP, ATK and DEF, then awaken the hero.',
-    'The Growth, Awakening and Upgrade buttons are the same size.',
-  ] },
-  { v: '9c', lines: [
-    'Info tab: your gear in an arc beside the hero, a skill button, and the domain icon next to the name.',
-    'Costume Bonding is now Attunement.',
-    'Stats: the gold bonus no longer counts hero levels.',
-    '3rd Oracle: less Magic Power, more HP.',
-  ] },
-  { v: '9b', lines: [
-    'Mastery: each hero\'s specials are now three arms of 5 nodes. Levels you bought became free nodes, and an odd level was refunded.',
-    'Menu screens use the whole height: the empty band at the top is gone.',
-  ] },
-  { v: '9a', lines: [
-    'Potential Liberation has a new look: a constellation for each domain, on a background in the domain\'s color.',
-    'The tree now has 4 permanent and 10 bonding nodes. Coins spent on the old tree are refunded.',
-    'Fixed the Bonding Stat block, the Costume Bonding window and the Liberate buttons on short screens.',
-    'Debug: preview all constellations.',
+    'Potential Liberation: a constellation tree for each domain.',
+    'Mastery: each hero\u2019s specials are three arms of 5 nodes.',
+    'Info tab: gear beside the hero, a skill button and the domain icon.',
+    'Menu screens use the whole height.',
   ] },
   { v: '8', t: 'Recap 8a to 8z', recap: true, lines: [
     'Gear: new stat values, upgrades to +5, dismantling for stones, and a second main stat on Legendaries.',

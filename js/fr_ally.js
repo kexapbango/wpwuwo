@@ -1,6 +1,6 @@
 // Free Roam companion (GAME_DESIGN 15): his own combat state and behaviour. freeroam.js draws him. Loaded before js/freeroam.js.
 (function () {
-  const IDS = ['ranger1', 'ranger3'];          // heroes offered as companion
+  const IDS = ['ranger1', 'ranger2', 'ranger3', 'dark_oracle3'];          // heroes offered as companion
   const NEAR = { behind: 90, leash: 380, swing: 120, lane: .06, hit: .2, hold: 170, close: 110, back: .35, backWait: 1.2,
     side: .09, guard: 160, crowd: 3, crowdT: 4, low: .3, ok: .5, kite: 3, kiteEnd: 2 };
   // env = { view, targets, leader, speedX, speedY, top, bot, len }
@@ -20,19 +20,20 @@
     a.def = def;
     a.entry = () => ({ id: 'ally', x: a.x, y: a.y, threat: f.p.threat, down: !!f.down });
 
-    a.command = m => { a.mode = m; a.post = { x: a.x, y: a.y }; a.foe = null; };
+    a.command = m => { a.mode = m; a.post = { x: a.x, y: a.y }; a.foe = null; a.kite = false; };
 
-    // only enemies already after one of you: he never wakes one up
+    // Follow and Hold take only enemies already after one of you; Attack also goes for idle ones
     const foes = () => env.targets.filter(t => !t.dead);
     const after = () => foes().filter(t => t.tgt === 'ally');
     function choose(tank) {
-      const l = env.leader(), aimed = env.aimed();
-      const cost = t => Math.abs(t.x - a.x) - (t.tgt === 'you' ? (a.help ? 2000 : 150) : 0) - (t === a.foe ? 60 : 0);
-      if (a.mode === 'attack' && !a.help && aimed && !aimed.dead) return aimed;
+      const l = env.leader(), aimed = env.aimed(), v = env.screen(), roam = v.r - v.l, hunt = a.mode === 'attack';
+      const cost = t => Math.abs(t.x - a.x) - (t.tgt === 'you' ? (a.help ? 2000 : 150) : 0) - (t === a.foe ? 60 : 0) + (hunt && !t.tgt ? 400 : 0);
+      if (hunt && !a.help && aimed && !aimed.dead && Math.abs(aimed.x - l.x) <= roam) return aimed;
       const near = a.mode === 'hold' ? t => Math.abs(t.x - a.post.x) <= (range() * .75 || NEAR.hold)
-        : a.low && tank && a.mode === 'follow' ? t => Math.abs(t.x - l.x) <= NEAR.guard      // hurt: only what is near you
+        : hunt ? t => Math.abs(t.x - l.x) <= roam                                  // about one screen from you
+        : a.low && tank ? t => Math.abs(t.x - l.x) <= NEAR.guard      // hurt: only what is near you
         : t => Math.abs(t.x - l.x) <= NEAR.leash;
-      return foes().filter(t => t.tgt && near(t)).sort((m, n) => cost(m) - cost(n))[0] || null;
+      return foes().filter(t => (t.tgt || hunt) && near(t)).sort((m, n) => cost(m) - cost(n))[0] || null;
     }
     // the same dash limit as yours; safe while it lasts
     function dash(dx, dy) {
@@ -54,6 +55,14 @@
     };
     const attack = () => { const an = typeof attackAnim === 'function' ? attackAnim(def()) : 'attack'; a.cd = a.act = f.attackTime(); a.anim = ''; play(an, false); f.attack(); };
 
+    // Smite, when she has it ready: on the enemy her command chose, splashing only onto ones already in the fight
+    const smite = t => {
+      if (!f.smiteReady() || a.act > 0) return false;
+      a.facing = t.x >= a.x ? 1 : -1;
+      if (!f.smite(a.x, a.y, a.facing, env.targets.filter(e => e === t || e.tgt))) return false;
+      a.cd = a.act = .5; a.anim = ''; play(Rig.has(def().spr, 'cast') ? 'cast' : 'attack', false);
+      return true;
+    };
     a.update = dt => {
       f.update(dt, [], null);                  // his timers only: protection, ability, getting up
       a.animT += dt; a.hurtT = Math.max(0, a.hurtT - dt); a.cd -= dt; a.back -= dt; a.gap -= dt; a.safe = Math.max(0, a.safe - dt);
@@ -84,7 +93,9 @@
         }
       }
       if (R) {
+        const was = a.kite;
         a.kite = a.mode !== 'hold' && (a.kite ? chasers.length > NEAR.kiteEnd : chasers.length >= NEAR.kite);
+        if (a.kite && !was) a.home = a.x;
         const close = chasers.find(t => Math.abs(t.x - a.x) < NEAR.close && Math.abs(t.y - a.y) < .1);
         if (close) {
           if (dash(away(close), 0)) return;
@@ -98,16 +109,22 @@
       else if (a.kite) {
         // keeps moving around the screen, shooting whoever is in his lane
         const shot = chasers.find(e => Math.abs(e.x - a.x) <= R * .75 && Math.abs(e.y - a.y) <= .05);
+        if (shot && smite(shot)) return;
         if (shot && a.cd <= 0) { a.facing = shot.x >= a.x ? 1 : -1; attack(); return; }
-        const v = env.screen(), way = [[v.l + 90, env.top + .03], [v.r - 90, env.top + .03], [v.r - 90, env.bot - .03], [v.l + 90, env.bot - .03]];
+        // Follow circles your screen; Attack circles where the chase began, so he can stay away from you
+        const s = env.screen(), half = (s.r - s.l) / 2, c = Math.max(half, Math.min(env.len - half, a.home));
+        const v = a.mode === 'follow' ? s : { l: c - half, r: c + half }, way = [[v.l + 90, env.top + .03], [v.r - 90, env.top + .03], [v.r - 90, env.bot - .03], [v.l + 90, env.bot - .03]];
         [gx, gy] = way[a.way % 4];
         if (Math.abs(gx - a.x) < 20 && Math.abs(gy - a.y) < .03) a.way++;
       } else {
-        a.foe = a.mode === 'follow' && Math.abs(a.x - l.x) > NEAR.leash ? null : choose(tank);
+        // too far from his leader, or from the spot he guards: he walks back before he fights again
+        const strayed = hold ? Math.abs(a.x - a.post.x) > 100 : a.mode === 'follow' && Math.abs(a.x - l.x) > NEAR.leash;
+        a.foe = strayed ? null : choose(tank);
         t = a.foe;
         if (t) {
           a.facing = t.x >= a.x ? 1 : -1;
           const dist = Math.abs(t.x - a.x), reach = R ? R * .75 : NEAR.swing, stand = R ? R * .6 : NEAR.swing * .8;
+          if (dist <= reach && smite(t)) return;
           if (dist <= reach && Math.abs(t.y - a.y) <= (R ? .04 : NEAR.lane)) {      // holds his place
             if (a.cd <= 0) attack(); else play('idle', true);
             return;

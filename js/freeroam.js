@@ -98,9 +98,12 @@
       right: 12px; bottom: 96px; width: 58px; height: 58px; font-size: 10px;
       background: radial-gradient(circle at 35% 30%, #5ec79a, #246e52);
     }
-    #frSwap { right: 15px; bottom: 164px; width: 52px; height: 52px; background: #2a2118 center top / cover no-repeat; font-size: 14px; text-shadow: 0 1px 3px #000; }
-    #frSwap span { position: absolute; left: 0; right: 0; bottom: 2px; }
-    #frSwap.cd { filter: brightness(.45); }
+    #frSwap { right: 15px; bottom: 164px; width: 52px; height: 52px; border: 0; background: none; box-shadow: none; --hp: 100%; font-size: 13px; text-shadow: 0 1px 3px #000, 0 0 3px #000; }
+    #frSwap i { position: absolute; inset: 4px; border-radius: 50%; background: center top / cover no-repeat; }
+    #frSwap u { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#6fce6a var(--hp), rgba(0,0,0,.35) 0); -webkit-mask: radial-gradient(circle, transparent 21px, #000 22px); mask: radial-gradient(circle, transparent 21px, #000 22px); }
+    #frSwap em { position: relative; font-style: normal; }
+    #frSwap.cd i { filter: brightness(.45); }
+    #frSwap.out i { filter: grayscale(1) brightness(.55); }
     #frDots { position: absolute; left: 0; right: 0; bottom: 5px; font: normal 8px system-ui; letter-spacing: 1px; }
     #frCmd { position: absolute; z-index: 5; left: max(16px, env(safe-area-inset-left)); bottom: 172px; display: flex; gap: 6px; }
     #frCmd .frTog { padding: 6px 10px; font-size: 11px; }
@@ -158,7 +161,7 @@
     <div id="frJoy"><div id="frKnob"></div></div>
     <div id="frCmd"><button type="button" class="frTog" data-m="follow">Follow</button><button type="button" class="frTog" data-m="attack">Attack</button><button type="button" class="frTog" data-m="hold">Hold</button></div>
     <div id="frBtns">
-      <button id="frSwap" class="frAct" type="button"><span>⇄</span></button>
+      <button id="frSwap" class="frAct" type="button"><i></i><u></u><em></em></button>
       <button id="frDash" class="frAct" type="button">DASH<i id="frDots"></i><span class="frCd" id="frDashCd"></span></button>
       <button id="frSkill" class="frAct" type="button">SMITE<span class="frCd" id="frSkillCd"></span></button>
       <button id="frAtk" class="frAct" type="button">ATK</button>
@@ -408,6 +411,7 @@
       counter: (shot, tg) => allyShot(a, shot, tg.x >= a.x ? 1 : -1, tg),
       float: (tg, text, color, big) => addFloat(tg.x, tg.y - 0.09, text, color, big),
       heroFloat: allyFloat,
+      smiteFx(tg, judge, small) { bolts.push({ tg, kind: judge ? 'judge' : 'smite', small, t: 0 }); },
       hurtTarget(tg, dir, big) {
         tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * 9;
         if (tg.ai) FREnemy.hurt(tg, dir ? 'ally' : null); else if (dir) tg.facing = -dir;
@@ -672,9 +676,13 @@
     if (ally.on) {
       for (const b of cmdEl.children) b.classList.toggle('on', b.dataset.m === ally.mode);
       const face = `url("${portrait(ally.def().spr)}")`, cool = fr.down ? 0 : swapCd;
-      if (btnSwap.dataset.face !== face) { btnSwap.dataset.face = face; btnSwap.style.backgroundImage = face; }
-      btnSwap.classList.toggle('cd', cool > 0 || !!ally.fight.down);
-      setText(btnSwap.firstElementChild, cool > 0 ? cool.toFixed(1) : '⇄');
+      const [pic, ring, text] = btnSwap.children, f = ally.fight;
+      if (btnSwap.dataset.face !== face) { btnSwap.dataset.face = face; pic.style.backgroundImage = face; }
+      btnSwap.classList.toggle('cd', cool > 0);
+      btnSwap.classList.toggle('out', !!f.down);
+      btnSwap.style.setProperty('--hp', 100 * Math.max(0, f.hp) / f.p.maxhp + '%');
+      btnSwap.setAttribute('aria-label', 'Swap to ' + ally.def().name);
+      setText(text, f.down ? 'Down' : cool > 0 ? cool.toFixed(1) : '');
     }
     btnSkill.classList.toggle('cd', fr.smiteCd > 0);
     cdSkillEl.textContent = fr.smiteCd > 0 ? fr.smiteCd.toFixed(1) : '';
@@ -687,7 +695,7 @@
   const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function hud() {
     const def = getHeroDef();
-    setText(infoEl, `${def.name} · Lv ${FRDebug.heroLv(def.id)} · HP ${fr.hp} / ${fr.p.maxhp}${ally.on ? ` · ${ally.def().name} ${ally.fight.hp}` : ''}`);
+    setText(infoEl, `${def.name} · Lv ${FRDebug.heroLv(def.id)} · HP ${fr.hp} / ${fr.p.maxhp}`);
     setText(abilEl, fr.abilityText());
     hpFill.style.width = (100 * fr.hp / fr.p.maxhp) + '%';
     setText(btnMode, 'Enemy: ' + mode);
@@ -889,7 +897,37 @@
     if (shakeT > 0) {
       ctx.translate((Math.random() - 0.5) * shakeAmp * 2, (Math.random() - 0.5) * shakeAmp * 2);
     }
+    drawScene();
+    ctx.restore();
+    drawAway();
+  }
 
+  // the companion's own small view while he is off your screen
+  let away = false;
+  const AWAY = { w: 180, h: 85, top: .28 };      // window size, share of the height cut off above
+  function drawAway() {
+    const sx = ally.x - camX, m = away ? -40 : 10;      // two edges, so it does not flicker at the border
+    away = ally.on && (sx < -m || sx > W + m);
+    if (!away) return;
+    // between your HP and the command buttons, whatever the screen height
+    const x = cmdEl.offsetLeft, y = abilEl.getBoundingClientRect().bottom + 5, bw = AWAY.w;
+    const bh = Math.max(40, Math.min(AWAY.h, cmdEl.offsetTop - 5 - y)), k = bh / (H * (1 - AWAY.top)), w = bw / k, keep = camX;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, bw, bh); ctx.clip();
+    ctx.translate(x, y - H * AWAY.top * k); ctx.scale(k, k);
+    camX = Math.max(0, Math.min(WORLD_LEN - w, ally.x - w / 2));
+    drawScene();
+    camX = keep;
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = '#d4a84f'; ctx.lineWidth = 2; ctx.strokeRect(x, y, bw, bh);
+    ctx.font = '900 16px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#120d09'; ctx.fillStyle = '#ffd28a';
+    const ax = sx < 0 ? x + 10 : x + bw - 10;
+    ctx.strokeText(sx < 0 ? '◀' : '▶', ax, y + bh / 2); ctx.fillText(sx < 0 ? '◀' : '▶', ax, y + bh / 2);
+    ctx.restore();
+  }
+
+  function drawScene() {
     // Sky backdrop
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#3a4f66');
@@ -1006,7 +1044,6 @@
     }
 
     tileLayer(BG.bottom, H * 0.92, H * 0.09, 1.08);
-    ctx.restore();
   }
 
   function loop(ts) {

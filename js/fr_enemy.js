@@ -64,7 +64,7 @@
     seen = heroes;
     for (const t of foes) pick(t, heroes);
     for (const a of foes) if (a.tgt) for (const b of foes) if (!b.tgt && Math.abs(a.x - b.x) < GROUP.wake) { b.angry = true; retarget(b, a.tgt); }      // tells the others who he saw
-    for (const t of foes) { t.goal = pick(t, heroes); t.spot = null; t.go = t.rush = false; t.wait = t.st === 'windup' ? 0 : t.wait + dt; t.seen = t.x > view.l + 20 && t.x < view.r - 20; }
+    for (const t of foes) { t.goal = pick(t, heroes); t.spot = null; t.go = t.rush = false; t.wait = t.st === 'windup' ? 0 : t.wait + dt; t.seen = t.tgt === 'ally' || (t.x > view.l + 20 && t.x < view.r - 20); }      // off screen only you are safe
     for (const h of heroes) {
       const mine = foes.filter(t => t.goal === h), s = press[h.id] || (press[h.id] = { t: 0, out: 0 });
       const near = t => Math.abs(h.x - t.x) <= AI.reach && Math.abs(h.y - t.y) <= AI.lane * .8;
