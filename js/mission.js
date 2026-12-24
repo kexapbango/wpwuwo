@@ -1,4 +1,4 @@
-// Mission page (BD2's Daily Mission / Weekly Mission): page p-mission (stubs.js no longer makes it). Left: tabs Daily Mission and Weekly Mission (each with a red "!"). Right: the Section Reward bar (rewards at 1, 3 and 5 claimed missions),
+// Mission page (BD2's Daily Mission / Weekly Mission): page p-mission. Left: tabs Daily Mission and Weekly Mission (each with a red "!"). Right: the Section Reward bar (rewards at 1, 3 and 5 claimed missions),
 // the mission rows, the time left and Obtain all. A claim pays at once and opens the reward pop-up (js/reward.js). Items, art and giving come from evKit (js/event.js).
 // Save: S.ms = { d: local day, w: first day of the week (Monday), c: today's counters { shop, kill, feed }, wc: this week's { days: [days logged in], kill, feed, dclaim: Daily Missions claimed },
 //   got: { daily: { id: 1 }, weekly: { id: 1 } }, sec: { daily: { 1: 1, 3: 1, 5: 1 }, weekly: {...} } (claimed Section Rewards), nt: { daily: { id: 1 }, weekly: {...} } (rows already announced) }. Daily parts restart when the day changes, weekly parts on Monday.

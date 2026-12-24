@@ -1,6 +1,35 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '9n', lines: [
+    'Craft Gear: a forging scene with the armorer. Double tap to skip it.',
+    'Fixed the Hand Axe picture.',
+  ] },
+  { v: '9m', lines: [
+    'Craft Gear: pick an item, craft it with Ore, Timber and Gold, and see what you got.',
+  ] },
+  { v: '9l', lines: [
+    'Collection: new Gear book look with slot icons, gear squares and round rarity icons.',
+    'Collection: bonuses show stat icons.',
+    'Fixed the ID card editor layout.',
+  ] },
+  { v: '9k', lines: [
+    'Collection: simpler hero cards with stars, domain and name.',
+  ] },
+  { v: '9j', lines: [
+    'Collection: the Costume book has 5, 4 and 3 star tabs, filters and search.',
+    'Collection: the Character book has filters, search and icon tabs.',
+    'Collection: the skill icon opens the costume window.',
+  ] },
+  { v: '9i', lines: [
+    'Collection: Character and Costume books for your playable heroes.',
+    'Collection: Gear, Collectibles and Recipes books now give a permanent bonus to ATK, Magic Power and HP.',
+    'First recipe (a placeholder).',
+  ] },
+  { v: '9d', lines: [
+    'Awakening: at level 100 engrave HP, ATK and DEF, then awaken the hero.',
+    'The Growth, Awakening and Upgrade buttons are the same size.',
+  ] },
   { v: '9c', lines: [
     'Info tab: your gear in an arc beside the hero, a skill button, and the domain icon next to the name.',
     'Costume Bonding is now Attunement.',

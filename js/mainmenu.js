@@ -19,7 +19,7 @@
     Scrap: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/>',
     Hunger: '<path d="M12 8c-3-3-8-1-7 5s5 8 7 6c2 2 6 0 7-6s-4-8-7-5zm0 0c0-3 1-5 4-5"/>',
   };
-  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw Costume', coll: 'Collection', wmap: 'World Map', mission: 'Mission', event: 'Event', mail: 'Mailbox', notif: 'Notifications', etc: 'ETC', music: 'BGM', achv: 'Achv' };
+  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw Costume', coll: 'Collection', craft: 'Gear Craft', wmap: 'World Map', mission: 'Mission', event: 'Event', mail: 'Mailbox', notif: 'Notifications', etc: 'ETC', music: 'BGM', achv: 'Achv' };
   const home = document.createElement('div'); home.id = 'home';
   home.innerHTML = `<img id="hHall" alt="" src="assets/ui/lobby_hall.svg?v=7i"><img id="hArt" alt=""><button id="hProfile"><i></i><span><b></b><small></small></span></button>
     <div id="hRound">${ROUND.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>
@@ -35,6 +35,8 @@
   title.firstChild.onclick = () => {      // Growth and Stats go back to their hero screen, the hero screen to the cards (the Character tab opens them), the rest to the main menu
     const id = document.querySelector('.page.on').id;
     if (typeof wmapBack === 'function' && wmapBack(id)) return;
+    if (typeof collBack === 'function' && collBack(id)) return;
+    if (typeof craftBack === 'function' && craftBack(id)) return;
     if (typeof inboxBack === 'function' && inboxBack(id)) return;      // an opened mail or notice closes first
     if (id === 'p-achv') tab('etc').click(); else if (id === 'p-music') tab(window.bgmFrom === 'home' ? 'adv' : 'etc').click(); else if (id === 'p-upgrade' || id === 'p-hstats') openHero(); else (id === 'p-hero' ? tab('equip') : tab('adv')).click();
   };
@@ -82,7 +84,7 @@
     if (b.contains('home') !== on) b.toggle('home', on);
     if (b.contains('advoff') === advOn()) b.toggle('advoff', !advOn());
     const inb = (page === 'mail' || page === 'notif') && typeof inboxTitle === 'function';
-    set(title.querySelector('span'), page === 'hero' ? heroTitle() : page === 'bag' ? bagTitle() : inb ? inboxTitle(page) : page === 'mission' && typeof missionTitle === 'function' ? missionTitle() : page === 'achv' && typeof achvTitle === 'function' ? achvTitle() : page === 'upgrade' && typeof growthTitle === 'function' ? growthTitle() : NAMES[page] || '');
+    set(title.querySelector('span'), page === 'coll' && typeof collTitle === 'function' ? collTitle() : page === 'craft' && typeof craftTitle === 'function' ? craftTitle() : page === 'hero' ? heroTitle() : page === 'bag' ? bagTitle() : inb ? inboxTitle(page) : page === 'mission' && typeof missionTitle === 'function' ? missionTitle() : page === 'achv' && typeof achvTitle === 'function' ? achvTitle() : page === 'upgrade' && typeof growthTitle === 'function' ? growthTitle() : NAMES[page] || '');
     title.style.visibility = NAMES[page] ? '' : 'hidden';
     if (on) draw();
   }

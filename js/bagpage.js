@@ -21,6 +21,8 @@
     { name: 'Fortune Cookie', n: S.cookie || 0, art: pic('assets/items/fortune_cookie.svg'), r: 3, cat: 'Draw ticket', info: 'A ticket for Draw. One cookie pays for one draw on any banner.' },
     { name: 'Event Token', n: S.etok || 0, art: pic('assets/items/event_token.svg'), r: 2, cat: 'Event currency', info: 'Earned from Event Missions.' },
     { name: 'Golden Soul', n: S.soul || 0, art: pic('assets/items/golden_soul.svg'), r: 4, cat: 'Currency', info: 'Given for a costume you already own. No use yet.' },
+    { name: 'Ore', n: S.ore || 0, art: pic('assets/items/ore.svg'), r: 1, cat: 'Craft material', info: 'Used by Craft Gear.' },
+    { name: 'Timber', n: S.timber || 0, art: pic('assets/items/timber.svg'), r: 1, cat: 'Craft material', info: 'Used by Craft Gear.' },
     { name: 'Aether Shards', n: shards(), art: dot('#c97bff'), r: 4, cat: 'Gear material', info: 'Needed for the +5 upgrade of a Legendary.' },
     { name: GSTONE.stoneN, n: stones('stoneN'), art: dot('#9fb4c7'), r: 2, cat: 'Gear material', info: 'Upgrades Common and Rare gear.' },
     { name: GSTONE.stoneS, n: stones('stoneS'), art: dot('#f0b64a'), r: 3, cat: 'Gear material', info: 'Upgrades Epic and Legendary gear.' },

@@ -2,7 +2,7 @@
 // The map shows a glowing banner per region. A tap zooms in on the region and slides in a panel with two tabs, Information and Heroes. Back closes the region, then the map (back to Collection; the hook is `wmapBack`, called by mainmenu.js).
 // Every hero is listed, owned or not. Original world only. Each region is one spot; smaller places come later.
 // To add a region: an entry in WREGIONS (x, y = its place on the map in %) and, for heroes, its id in REGION of js/lobby.js (the key is `rid`).
-// Classic script, loaded after js/stubs.js.
+// Classic script, loaded after js/collpage.js.
 (function () {
   const WREGIONS = [      // id, name, rid (the region key of js/lobby.js, '' = no hero), x, y (% of the map), information text [DRAFT]
     { id: 'high', n: 'Highcliff', rid: 'highcliff', x: 12.8, y: 32.4, t: 'Cliff towers in the north-west where winged watchers see most of the continent. They carry messages and keep count of who comes and goes. They rarely step in. On the cold side, one made man lives alone and wants it that way.' },

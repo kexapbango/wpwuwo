@@ -147,7 +147,7 @@ document.addEventListener('click', e => {
 });
 let resetting = false;
 function bookSync() { if (S.run && S.run.cards && !S.run.chal) for (const id in S.run.cards) S.book[id] = 1; }      // cards of the current run go into the Card Book (called before a run is cleared too)
-function save() { if (resetting) return; bookSync(); S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { if (resetting) return; bookSync(); collScan(); S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 
 if (S.chalBak) { const b = S.chalBak; S.hp = b.hp; S.hunger = b.hunger; S.coins = b.coins; S.junk = b.junk; S.bag = b.bag; S.loot = b.loot || S.loot; S.chalBak = null; if (S.run && S.run.chal) S.run = null; }      // the app closed during a Boss Challenge: put everything back
 let run = S.run, mode = 'idle', paused = false, frozen = false, busy = false;      // `paused` = the pause window, `frozen` = the Freeze button (everything stops, every window and button still works)

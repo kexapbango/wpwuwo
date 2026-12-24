@@ -78,12 +78,12 @@ function renderGear() {          // redraw wherever gear shows: the Gear tab, wh
 let gSel = null, gNote = '', gHelp = false;       // gSel = { slot } (a worn item) or { i } (a bag stack)
 function openGear(sel) { gSel = sel.slot ? sel : { i: sel.i, j: 0 }; gNote = ''; gHelp = false; drawGear(); $('gearOv').classList.add('on'); SFX('open_001'); }
 function closeGear() { $('gearOv').classList.remove('on'); gSel = null; if (gTap) { gTap = null; renderGear(); } }
-function drawGearPic(it) {          // a weapon or shield shows its own design and look in the item window
-  const c = $('gPic'), fam = it && gearHasD(it.id) && GEAR[it.id].fam;
+function drawGearPic(it, c = $('gPic'), again = () => { if (gSel) drawGear(); }) {          // a weapon or shield shows its own design and look in the item window
+  const fam = it && gearHasD(it.id) && GEAR[it.id].fam;
   c.style.display = fam ? '' : 'none'; if (!fam) return;
   const cell = weaponCell(fam, gearD(it), gearLook(it)), paint = () => { c.width = cell.sw; c.height = cell.sh; c.getContext('2d').drawImage(cell.img, cell.sx, cell.sy, cell.sw, cell.sh, 0, 0, cell.sw, cell.sh); };
   c.width = cell.sw; c.height = cell.sh;          // cleared while the sheet loads
-  if (cell.img.complete) paint(); else cell.img.addEventListener('load', () => { if (gSel) drawGear(); }, { once: true });
+  if (cell.img.complete) paint(); else cell.img.addEventListener('load', again, { once: true });
 }
 function drawGear() {
   const h = gH(); let it = null;
@@ -167,7 +167,8 @@ document.addEventListener('change', e => { if (e.target.id === 'gInfC') { gInfOn
 document.addEventListener('click', e => {
   const b = e.target.closest('#gRec, #gCraft, #gPreB'); if (!b) return;
   SFX('click_001'); if (b.id === 'gPreB') return presetList();
-  gMsg((b.id === 'gRec' ? 'Recommended Gear' : 'Craft Gear') + ' comes later.');
+  if (b.id === 'gCraft') return openCraft();
+  gMsg('Recommended Gear comes later.');
 });
 $('gDetC').onchange = () => { gDetOn = $('gDetC').checked; gDetSync(); gearDraw(gH()); };
 $('gRem').onclick = () => {          // everything this hero wears goes back to the bag

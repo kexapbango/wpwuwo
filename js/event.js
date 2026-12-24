@@ -1,4 +1,4 @@
-// Event page (BD2's Event): a list of event banners on the left, the picked event in a big panel on the right. Page p-event (stubs.js no longer makes it); the bottom tab shows a red "!" while something can be claimed.
+// Event page (BD2's Event): a list of event banners on the left, the picked event in a big panel on the right. Page p-event; the bottom tab shows a red "!" while something can be claimed.
 // Login Event (the first event): 30 gifts, one per real day. Save: S.ev = { s: day the event began, n: gifts claimed, l: day of the last claim } (days are local calendar days since 1970).
 // A day you miss is not lost: the next gift waits. The event ends 40 days after it began; unclaimed gifts are gone then. Gifts are placeholders (GIFTS).
 // Classic script, loaded after js/reward.js. EVENTS is a list so more events (eventmission.js adds the Event Mission; the Exchange Event is next) can be added as { id, kind, name, cls, style, cur(), left(), dot(), tag, draw(el), click(e) } (cls = extra class, style = inline CSS variables, both for the banner and the panel; cur() = html of the currency pill at the page's top right, optional).

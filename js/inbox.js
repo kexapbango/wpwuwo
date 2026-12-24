@@ -1,4 +1,4 @@
-// Notifications and Mail pages (main menu, top right bell and envelope). Classic script, loaded after js/stubs.js.
+// Notifications and Mail pages (main menu, top right bell and envelope). Classic script, loaded after js/collpage.js.
 // Notifications: one card per build (CHANGELOG, newest first); a tap opens the build as a full post on the right. Read marks: S.nRead = ids ('u:<version>').
 // Mail: S.mail = [{id, t, b, from, r: {coins, junk, cookie} | null, at, exp, read, got}] (got = time the reward was received). Other systems send mail with sendMail().
 // A tap on a mail opens it as a page of its own (sender, date, text, time left, reward, Receive); the top back arrow closes it (inboxBack, called from mainmenu.js).

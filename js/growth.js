@@ -76,12 +76,14 @@
   }
   requestAnimationFrame(rigLoop);
 
-  window.growthTitle = () => ({ lv: 'Growth', pot: 'Potential Liberation', mst: 'Mastery', ab: 'Ability' })[pg];
+  window.growthTitle = () => ({ lv: 'Growth', pot: 'Potential Liberation', mst: 'Mastery', ab: 'Ability', awk: 'Awakening' })[pg];
   window.growthDraw = h => {
     if (root.classList.contains('on')) document.querySelector('#title span').textContent = growthTitle();
-    root.dataset.g = pg;
+    const cap = lvOf(h) >= LV_MAX; if (pg === 'awk' && !cap) pg = 'lv';
+    root.dataset.g = pg; root.dataset.cap = cap ? 1 : '';
     root.querySelectorAll('#upRail button').forEach(b => b.classList.toggle('on', b.dataset.g === pg));
     feedDraw(h);
+    if (pg === 'awk') awkDraw(h);
     if (pg === 'pot') potDraw(h);
     if (pg === 'mst') mstDraw(h);
     const g = $('gNodes'), html = nodes(h);
@@ -89,7 +91,7 @@
   };
   root.querySelectorAll('#upRail button').forEach(b => b.onclick = () => { pg = b.dataset.g; SFX('click_001'); renderUp(); });
 
-  // page: 'lv' | 'pot' | 'mst' | 'ab'
+  // page: 'lv' | 'awk' | 'pot' | 'mst' | 'ab'
   window.openGrowth = page => {
     pg = page || 'lv';
     document.querySelector('.tab[data-p="upgrade"]').click();      // shows the page (app.js) and draws it for the active hero

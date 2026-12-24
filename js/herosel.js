@@ -36,7 +36,7 @@
     document.querySelector('#title span').textContent = heroTitle();
     pg.dataset.tab = tab; pg.dataset.ph = h.ph ? '1' : ''; pageBg(pg, h, tab === 'gear' ? null : .35);
     $('hTabs').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-    $('hsGrow').textContent = tab === 'costume' ? 'Upgrade' : 'Growth'; $('hsGrow').style.display = h.ph ? 'none' : '';
+    $('hsGrow').textContent = tab === 'costume' ? 'Upgrade' : h.ph || lvOf(h) < LV_MAX ? 'Growth' : awkDone(h) ? 'Awakening complete' : 'Awakening'; $('hsGrow').style.display = h.ph ? 'none' : '';
     { const b = $('hsSet'), on = h.id === cur.id; b.hidden = !!h.ph; b.disabled = on; b.textContent = on ? 'Active' : 'Set Active'; }
     if (tab === 'costume') costume(h);
     if (tab === 'gear') gearDraw(h);
@@ -117,7 +117,7 @@
   }
   $('hTabs').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; SFX('click_001'); render(); });
   $('hGP').onclick = () => openGPreview();
-  $('hsGrow').onclick = () => openGrowth(tab === 'costume' ? cs : 'lv');
+  $('hsGrow').onclick = () => openGrowth(tab === 'costume' ? cs : lvOf(viewedHero()) < LV_MAX ? 'lv' : 'awk');
   window.heroRender = render;
   window.openHero = id => { if (id) vid = id; show('hero'); render(); SFX('click_001'); };
 })();

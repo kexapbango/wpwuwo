@@ -282,7 +282,7 @@ const HEROES = [
   {
     id: 'dark_oracle3', role: 'mage', name: '3rd Oracle', spr: 'dark_oracle3', dom: ['em'], camp: 'ranger',
     atkAnim: 'attack', ranged: true, proj: 'default_orb', info: 'Ranged · staff', fams: ['staff'],
-    base: { mp:32, critDmg: 1.75, maxhp:85.72 }, sp: ['magicPierce', 'spellDrain', 'skillDmg'], ab: 'smite', cards: ['verdict'],
+    base: { mp:32, critDmg: 1.75, maxhp:88.17 }, sp: ['magicPierce', 'spellDrain', 'skillDmg'], ab: 'smite', cards: ['verdict'],
   },
   { id:'wanderer', name:'Old Wanderer',  legacy:true,                    ranged:false,                info:'Melee · legacy hero',     base:{} },
 ];

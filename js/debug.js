@@ -16,7 +16,7 @@ const DEBUG = [
   }],
   [() => 'Collection buff 80%: ' + (S.collMax ? 'turn off' : 'turn on'), false, () => {
     S.collMax = !S.collMax; renderUp();
-    log('[debug] Collection buff is ' + Math.round(collBuff() * 100) + '%.', 'muted');
+    log('[debug] Collection buff ' + (S.collMax ? 'is 80%.' : 'comes from the collection only.'), 'muted');
   }],
   ['Abandon the saved run (keeps gear)', true, () => {
     if (mode === 'run') return log('[debug] Stop the run first (pause, then rest or abandon).', 'muted');
@@ -39,6 +39,7 @@ const DEBUG = [
   ['Give gear (3 of each, Common)', false, () => { for (const id of gearBaseIds()) gearAdd(id, 0, 3); renderGear(); }],
   ['Give gear (1 of each, Rare)', false, () => { for (const id of gearBaseIds()) gearAdd(id, 1, 1); renderGear(); }],
   ['Give weapons (this hero, every design of this arc)', false, () => { const a = Math.min(S.arc, GDESIGNS - 1); for (const id of gearBaseIds()) if (GEAR[id].slot === 'weapon' && gearUse(hero(), id)) for (let d = 1; d <= a + 1; d++) gearAdd(id, 0, 1, 0, d, a); renderGear(); }],
+  ['+100 Ore and Timber', false, () => { S.ore = (S.ore || 0) + 100; S.timber = (S.timber || 0) + 100; log('[debug] Ore: ' + S.ore + ', Timber: ' + S.timber + '.', 'muted'); }],
   ['+10 Aether Shards', false, () => { S.shards = shards() + 10; log('[debug] Aether Shards: ' + shards() + '.', 'muted'); }],
   ['Give named Legendaries (this hero can use)', false, () => { for (const id in GEAR) if (GEAR[id].base && gearUse(hero(), id)) gearAdd(id, 3, 1); renderGear(); }],
   ['+50 Normal and Superior Stones', false, () => { for (const k in GSTONE) S[k] = stones(k) + 50; renderGear(); log('[debug] Stones: ' + Object.keys(GSTONE).map(k => stones(k) + ' ' + GSTONE[k]).join(', ') + '.', 'muted'); }],

@@ -169,9 +169,12 @@ function gearApply(p, h, b0) {
   const pot = potStats(h);          // potential nodes (js/potential.js): the % stats add to gear and the collection buff
   atkPct += pot.atk || 0; hpPct += pot.maxhp || 0; if (pot.def) blk.push(pot.def);
   for (const k of ['crit', 'critDmg', 'ddmg']) if (pot[k]) p[k] = (p[k] || 0) + pot[k];
+  const aw = awkStats(h);           // Awakening (js/awakening.js): engraved points are flat, the center is %
+  atkFlat += aw.atkf || 0; hpFlat += aw.hpf || 0; atkPct += aw.atk || 0; hpPct += aw.maxhp || 0; if (aw.ddmg) p.ddmg = (p.ddmg || 0) + aw.ddmg;
+  for (const v of [aw.nodeDef, aw.def]) if (v) (mk === 'mp' ? blkM : blkP).push(v);
   const c = collBuff();
-  p[mk] += atkFlat; p.atk *= 1 + c + (mk === 'atk' ? atkPct : 0); p.mp *= 1 + c + (mk === 'mp' ? atkPct : 0);
-  p.maxhp = (p.maxhp + hpFlat) * (1 + hpPct + c);
+  p[mk] += atkFlat; p.atk *= 1 + c.atk + (mk === 'atk' ? atkPct : 0); p.mp *= 1 + c.mp + (mk === 'mp' ? atkPct : 0);
+  p.maxhp = (p.maxhp + hpFlat) * (1 + hpPct + c.hp);
   const K = kNow();
   for (const [k, extra] of [['def', blkP], ['mdef', blkM]]) {          // blocked share: 1 - (1 - upgrades) x (1 - gear), turned back into DEF points of this arc's K
     const all = blk.concat(extra); if (!all.length) continue;
@@ -258,7 +261,7 @@ function gearDismantle(i, j = 0) {          // a bag copy only; returns '' when 
   if (run) return GEAR_LOCK;
   const s = S.gear.bag[i]; if (!s) return '';
   if (s.l) return 'This item is locked.';
-  const got = GDIS[s.r]; gearTake(i, j);
+  const got = GDIS[s.r]; collScan(); gearTake(i, j);
   for (const k in got) S[k] = (S[k] || 0) + got[k];
   while (frags() >= GFRAG) { S.frags -= GFRAG; S.reforge = reforge() + 1; }
   return '';
