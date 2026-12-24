@@ -206,7 +206,8 @@ const GLOSSARY = [      // [umbrella, colour, [[section, text, colour], ...]]: r
     ['Lifesteal and Spellvamp', 'Lifesteal heals you for a share of your basic attack damage, Spellvamp for a share of your skill damage. Both are capped at 20%.', 'g'],
   ]],
   ['Combat flow', 'r', [
-    ['Speed', 'Every fighter has a speed (100 is normal). Each round the faster side gains its speed divided by the other side\'s, and acts once for every whole point, keeping the rest for later rounds (1.5 gives 1, 2, 1, 2 actions). Never more than 2 actions a round. An action is a full turn of hits and combos; skills and every-Nth-round effects count rounds, not actions.', 'r'],
+    ['Attack Speed', 'How often your basic attack can be used in Free Roam. 100% is one attack every 0.6 s.', 'r'],
+    ['Movement Speed', 'How fast you walk (100 is normal). In the old Adventure it is also the turn order: each round the faster side gains its speed divided by the other side\'s, and acts once for every whole point, keeping the rest for later rounds (1.5 gives 1, 2, 1, 2 actions). Never more than 2 actions a round. An action is a full turn of hits and combos; skills and every-Nth-round effects count rounds, not actions.', 'r'],
     ['Round', 'One round is your turn (your hits, combos and allies) followed by the enemy turn. Skills that trigger every few rounds count these.', 'r'],
   ]],
   ['Smite', 'm', [
@@ -231,10 +232,10 @@ const KW = [[/Physical DEF|Magical DEF|hybrid DEF|damage blocked|halve a hit|DEF
 const KW_RE = new RegExp('\\b(?:' + KW.map(k => k[0].source).join('|') + ')\\b', 'g'), kwCat = w => (KW.find(k => new RegExp('^(?:' + k[0].source + ')$').test(w)) || [])[1];
 const kw = html => String(html).replace(/(<[^>]+>)|([^<]+)/g, (m, tag, txt) => tag ? tag : txt.replace(KW_RE, w => `<span class="kw ${kwCat(w)}">${w}</span>`));
 const ROLES = {
-  tank:     { n: 'Tank', compHp: 1.25,     shield: true, off: 'stone',  d: 'High HP and DEF, low ATK. Draws hits and steps in for allies.',   base: { spd: 90, maxhp: 145, atk: 9, block: .1, def: 15, mdef: 15, crit: 0, threat: 2.5, guard: .3 } },
+  tank:     { n: 'Tank', compHp: 1.25,     shield: true, off: 'stone',  d: 'High HP and DEF, low ATK. Draws hits and steps in for allies.',   base: { spd: 90, aspd: .9, maxhp: 145, atk: 9, block: .1, def: 15, mdef: 15, crit: 0, threat: 2.5, guard: .3 } },
   fighter:  { n: 'Fighter', compHp: 1.5,  shield: true, off: 'bracer',  d: 'Balanced HP, ATK and DEF. Can fight and can hold a shield.',        base: { maxhp: 125, atk: 14, def: 11, mdef: 11, crit: .05, block: .05, threat: 2, guard: .15 } },
   ranger:   { n: 'Ranger',   shield: false, off: 'quiver', d: 'Glass cannon: high ATK, low HP and DEF.',                          base: { maxhp: 90, atk: 21, def: 3.2, mdef: 3.2, crit: .10 } },
-  assassin: { n: 'Assassin', shield: false, off: 'emblem', d: 'Flexible stats with evasion and combos instead of raw power.',     base: { spd: 110, maxhp: 105, atk: 11, def: 3.2, mdef: 3.2, crit: .15, combo: .2, comboMax: 1, dodge: .15 } },
+  assassin: { n: 'Assassin', shield: false, off: 'emblem', d: 'Flexible stats with evasion and combos instead of raw power.',     base: { spd: 110, aspd: 1.1, maxhp: 105, atk: 11, def: 3.2, mdef: 3.2, crit: .15, combo: .2, comboMax: 1, dodge: .15 } },
   mage:     { n: 'Mage',     shield: false, off: 'tome', d: 'Fights with Magic Power: skills, magic penetration, spellvamp.',    base: { maxhp: 80, atk: 0, mp: 20, def: 4, mdef: 9, crit: .05, atype: 'mag' } },
   support:  { n: 'Support',  shield: false, off: 'orb', d: 'Keeps allies and itself up: shields, healing, resilience.',        base: { maxhp: 110, atk: 8, def: 8, mdef: 8, resil: .1, threat: 1.2 } },
 };
@@ -251,7 +252,8 @@ const STATS = [
   { k: 'critDmg',  n: 'Crit dmg',    f: 'x', basic: true, d: 'Extra damage of a critical hit, on top of a normal hit.' },
   { k: 'ppen',     n: 'Phys Pen',    f: 'p', basic: true, d: 'Share of enemy Physical DEF your attacks ignore.' },
   { k: 'mpen',     n: 'Magic Pen',   f: 'p', basic: true, d: 'Share of enemy Magical DEF your magic ignores.' },
-  { k: 'spd',      n: 'Speed',       f: 'n', basic: true, d: 'Faster than the enemy: you act more often. Slower: it does.' },
+  { k: 'spd',      n: 'Movement Speed', f: 'n', basic: true, d: 'How fast you walk (100 is normal). In the old Adventure, being faster than the enemy also gives extra actions.' },
+  { k: 'aspd',     n: 'Attack Speed',   f: 'p', basic: true, d: 'How often your basic attack can be used in Free Roam (100% is every 0.6 s).' },
   { k: 'dodge',    n: 'Evasion',     f: 'p', basic: true, d: 'Chance to avoid a hit.' },
   { k: 'acc',      n: 'Accuracy',    f: 'p', basic: true, cardOnly: true, d: 'Cuts the enemy evasion against your attacks.' },
   { k: 'ddmg',     n: 'Domain DMG',  f: 'p', cardOnly: true, d: 'More damage dealt while your hero has a domain, on top of the domain matchup.' },

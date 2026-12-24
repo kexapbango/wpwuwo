@@ -1,6 +1,17 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '9p', lines: [
+    'Free Roam: arrows arc, knives fly flat and dip, the orb spins. Each has its own range.',
+    'Free Roam: the Forest Archer shoots his own arrow, and the Scout throws the dagger he holds.',
+    'Free Roam: a new spear thrust effect for the Blade Warden.',
+    'Speed is now Movement Speed (walking). New stat: Attack Speed, also found on accessories.',
+  ] },
+  { v: '9o', lines: [
+    'Free Roam: your hero fights with real stats, gear, growth and domains.',
+    'Free Roam: hero abilities work. Smite is a button.',
+    'Free Roam: enemy-strength practice dummies, with Hit back and HP x10 switches.',
+  ] },
   { v: '9n', lines: [
     'Craft Gear: a forging scene with the armorer. Double tap to skip it.',
     'Fixed the Hand Axe picture.',

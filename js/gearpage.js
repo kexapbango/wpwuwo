@@ -289,7 +289,7 @@ function filtOpen() {
   o.innerHTML = `<div class="box win wide"><div class="wh"><h3>Gear filter</h3><button class="wx" aria-label="Close">&#10005;</button></div><div class="wb gfb"><div>` +
     grp('Parts', 'slot', GROW.map(s => [s, GSLOT_NAME[s]])) + grp('Rank', 'r', GRAR.map((_, r) => [r, gearRar(r).name])) + grp('Upgrade Level', 'u', [[1, '+1▲'], [3, '+3▲'], [5, '+5']]) +
     `<label><input type="checkbox" data-c="others"> See gear equipped on other characters</label><label><input type="checkbox" data-c="locked"> Show Locked Gear Only</label></div><div>` +
-    grp('Basic Attribute', 'main', ['atk', 'atkf', 'maxhp', 'hpf', 'def', 'mdef', 'crit', 'critDmg', 'spd'].map(stat)) + grp('Option', 'opt', Object.keys(GSMALLV).map(stat)) +
+    grp('Basic Attribute', 'main', ['atk', 'atkf', 'maxhp', 'hpf', 'def', 'mdef', 'crit', 'critDmg', 'spd', 'aspd'].map(stat)) + grp('Option', 'opt', Object.keys(GSMALLV).map(stat)) +
     `</div></div><div class="wf"><button class="cbtn" data-a="reset">Reset</button><button class="cbtn" data-a="save">Save</button><button class="cbtn" data-a="ok">Confirm</button></div></div>`;
   const paint = () => { o.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', gDraft[b.dataset.g].includes(b.dataset.v))); o.querySelectorAll('[data-c]').forEach(c => { c.checked = gDraft[c.dataset.c]; }); };
   o.onchange = e => { gDraft[e.target.dataset.c] = e.target.checked; };

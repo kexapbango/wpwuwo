@@ -19,12 +19,12 @@ const GDIS = [{ stoneN: 1 }, { stoneN: 2 }, { stoneS: 1 }, { stoneS: 2, frags: 1
 const gearOrigin = it => it.o == null ? it.r : it.o;
 const gearLook = it => it.r === 3 && gearU(it) === GUP_MAX ? 4 : gearOrigin(it);
 // Stat values [DRAFT]. Main: the Legendary +0 value x the rarity's share x the upgrade step. Small stats: fixed by rarity, not upgraded. No scaling by arc.
-const GMAIN = { atk: .125, atkf: 18, maxhp: .15, hpf: 135, def: .045, mdef: .045, crit: .125 / 3, critDmg: .25, spd: 20 };
-const GUPSPD = [1, 1.1, 1.2, 1.3, 1.4, 1.5];          // Speed's own upgrade steps: Legendary 20 to 30
+const GMAIN = { atk: .125, atkf: 18, maxhp: .15, hpf: 135, def: .045, mdef: .045, crit: .125 / 3, critDmg: .25, spd: 20, aspd: .2 };
+const GUPSPD = [1, 1.1, 1.2, 1.3, 1.4, 1.5];          // both speeds' own upgrade steps: Legendary 20 to 30
 const GSHARE = [.4, .4, .7, 1], GSHARE_DEF = [1 / 3, 1 / 3, .58, 1];
 const GSMALLV = { atkf: [1, 2, 4, 6], atk: [.0135, .018, .0315, .045], hpf: [12, 16, 28, 48], maxhp: [.0135, .018, .0315, .054],
-  def: [.0054, .0072, .0126, .0216], mdef: [.0054, .0072, .0126, .0216], crit: [.0045, .006, .0105, .015], critDmg: [.027, .036, .063, .09], spd: [3, 4, 6, 8] };          // these are all the stats gear has
-// Older small stats outside the list count as these (read through gearMinis, saves are not rewritten). Speed exists on boots only.
+  def: [.0054, .0072, .0126, .0216], mdef: [.0054, .0072, .0126, .0216], crit: [.0045, .006, .0105, .015], critDmg: [.027, .036, .063, .09], spd: [3, 4, 6, 8], aspd: [.03, .04, .06, .08] };          // these are all the stats gear has
+// Older small stats outside the list count as these (read through gearMinis, saves are not rewritten). Movement Speed exists on boots only, Attack Speed on accessories only.
 const GCONV = { ppen: 'atk', mpen: 'atk', combo: 'atk', acc: 'atk', pdef: 'def', dr: 'def', block: 'def', dodge: 'def', resil: 'def', rgn: 'maxhp', ahl: 'maxhp', steal: 'maxhp', vamp: 'maxhp' };
 const gConv = (id, k) => k === 'spd' && GEAR[id].slot !== 'boots' ? 'atk' : GCONV[k] || k;
 const GDESIGNS = 8;          // designs per weapon family; arc n drops designs 1 to n, so arcs past this one count as this one
@@ -41,10 +41,10 @@ function gearCopy(s, j = 0) {
 }
 
 // How each stat is given. pct = a percentage of ATK or HP (level value + flat points); ATK goes to the higher of ATK and Magic Power;
-// flat = plain points (ATK points, HP points, Speed); pts = percentage points added to the stat; blk / blkP / blkM = a blocked share (both / Physical / Magical DEF), combined with the upgrades by diminishing returns.
+// flat = plain points (ATK points, HP points, Movement Speed); pts = percentage points added to the stat; blk / blkP / blkM = a blocked share (both / Physical / Magical DEF), combined with the upgrades by diminishing returns.
 // Thorns is card only, never on gear. rgn = Regen (a share of max HP healed at the start of each of your turns), ahl = Ally heal (a share of each ally's max HP, the same).
 const GSTAT = {
-  atk: { n: 'ATK', k: 'pct' }, atkf: { n: 'ATK', k: 'flat' }, maxhp: { n: 'HP', k: 'pct' }, hpf: { n: 'HP', k: 'flat' }, spd: { n: 'Speed', k: 'flat' },
+  atk: { n: 'ATK', k: 'pct' }, atkf: { n: 'ATK', k: 'flat' }, maxhp: { n: 'HP', k: 'pct' }, hpf: { n: 'HP', k: 'flat' }, spd: { n: 'Movement Speed', k: 'flat' }, aspd: { n: 'Attack Speed', k: 'pts' },
   def: { n: 'DEF', k: 'blk' }, pdef: { n: 'Phys DEF', k: 'blkP' }, mdef: { n: 'Magic DEF', k: 'blkM' }, dr: { n: 'Dmg Red.', k: 'pts' }, block: { n: 'Block', k: 'pts' },
   crit: { n: 'Crit', k: 'pts' }, critDmg: { n: 'Crit dmg', k: 'pts' }, ppen: { n: 'Phys Pen', k: 'pts' }, mpen: { n: 'Magic Pen', k: 'pts' }, combo: { n: 'Combo', k: 'pts' },
   dodge: { n: 'Evasion', k: 'pts' }, acc: { n: 'Accuracy', k: 'pts' }, resil: { n: 'Resilience', k: 'pts' }, steal: { n: 'Lifesteal', k: 'pts' }, vamp: { n: 'Spellvamp', k: 'pts' },
@@ -114,7 +114,7 @@ function gearPool(id, m) {
   const slot = GEAR[id].slot, main = gearBase(id, m).main;
   if (slot === 'weapon') return ['atk', 'atkf', 'critDmg'];
   if (slot === 'boots') return ['maxhp', 'def', 'mdef', 'spd'];
-  if (slot === 'acc') return ['atk', 'maxhp', 'crit', 'critDmg'];
+  if (slot === 'acc') return ['atk', 'maxhp', 'crit', 'critDmg', 'aspd'];
   if (slot === 'off' && (main === 'atk' || main === 'crit')) return ['atk', 'atkf', 'crit', 'critDmg'];
   if (slot === 'off' && main === 'maxhp') return ['maxhp', 'hpf', 'crit', 'critDmg'];
   return ['maxhp', 'hpf', 'def', 'mdef'];
@@ -122,7 +122,7 @@ function gearPool(id, m) {
 const gearPick = a => a[Math.floor(Math.random() * a.length)];
 const gearRoll = (id, m) => Array.from({ length: GSMALL }, () => gearPick(gearPool(id, m)));      // the three small stats of a new item; they can repeat and can match a main
 const gearP = it => { if (it.r !== 3) return null; const p = gearPool(it.id, it.m); return p.includes(it.p) ? it.p : GEAR[it.id].p || p[0]; };      // it.p = a Legendary's second main
-const gearMainV = (id, it, k, u) => ({ stat: k, v: GMAIN[k] * (k === 'def' || k === 'mdef' ? GSHARE_DEF : GSHARE)[it.r] * (k === 'spd' ? GUPSPD : GUP)[u] * (GEAR[id].fam === 'charm' ? GCHARM_X : 1) });
+const gearMainV = (id, it, k, u) => ({ stat: k, v: GMAIN[k] * (k === 'def' || k === 'mdef' ? GSHARE_DEF : GSHARE)[it.r] * (k === 'spd' || k === 'aspd' ? GUPSPD : GUP)[u] * (GEAR[id].fam === 'charm' ? GCHARM_X : 1) });
 const gearMain = (id, it, u = gearU(it)) => gearMainV(id, it, gearBase(id, it.m).main, u);
 const gearSmall = (id, k, r) => GSMALLV[k][r] * (GEAR[id].fam === 'charm' ? GCHARM_X : 1);
 // the stats of one item (a copy or a worn item): [{ stat, v }], the main first, a Legendary's second main (m2), then its open small stats

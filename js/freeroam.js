@@ -1,4 +1,4 @@
-// Free Roam prototype (Step 3: projectiles/slash arcs, respawning creature targets, hit-stop, knockback & combo).
+// Free Roam: side-scrolling screen, input, drawing and practice dummies. Combat rules (hero stats, damage, abilities) are in js/fr_combat.js.
 // Isolated from adventure.js / scene.js. Entry button is placed beside Expedition (#hQuick).
 (function () {
   const WORLD_LEN = 3800;
@@ -9,7 +9,6 @@
   const DASH_SPEED = 1040;
   const DASH_DUR = 0.22;
   const DASH_CD = 0.55;
-  const SKILL_CD = 1.8;
   const LANE_TOP = 0.56;      // fraction of viewport height
   const LANE_BOT = 0.87;
   const HERO_SCALE = 0.78;
@@ -98,6 +97,16 @@
       right: 12px; bottom: 96px; width: 58px; height: 58px; font-size: 10px;
       background: radial-gradient(circle at 35% 30%, #5ec79a, #246e52);
     }
+    #frLeftHud { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+    #frHpBar { width: 180px; height: 10px; border-radius: 6px; background: rgba(18,13,9,0.8); border: 1px solid rgba(212,168,79,0.55); overflow: hidden; }
+    #frHpFill { display: block; height: 100%; width: 100%; background: #5fc46b; }
+    #frAbil { color: #ffe0a0; font-size: 11px; font-weight: 700; text-shadow: 0 1px 3px #000; }
+    .frTog {
+      pointer-events: auto; padding: 7px 12px; border-radius: 999px;
+      background: rgba(18, 13, 9, 0.84); border: 1px solid rgba(212, 168, 79, 0.5);
+      color: #f6e7c1; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .frTog.on { background: #9e311d; border-color: #ffd28a; }
     #frHint {
       position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
       color: rgba(246, 231, 193, 0.58); font-size: 11px; pointer-events: none;
@@ -129,9 +138,11 @@
   root.innerHTML = `
     <canvas id="frCv"></canvas>
     <div id="frHud">
-      <div id="frInfo">Free Roam Prototype</div>
+      <div id="frLeftHud"><div id="frInfo"></div><div id="frHpBar"><i id="frHpFill"></i></div><div id="frAbil"></div></div>
       <div id="frRightHud">
         <div id="frCombo">0 HIT</div>
+        <button id="frHitBack" class="frTog" type="button"></button>
+        <button id="frHpMul" class="frTog" type="button"></button>
         <button id="frExit" type="button">Exit</button>
       </div>
     </div>
@@ -139,10 +150,10 @@
     <div id="frJoy"><div id="frKnob"></div></div>
     <div id="frBtns">
       <button id="frDash" class="frAct" type="button">DASH<span class="frCd" id="frDashCd"></span></button>
-      <button id="frSkill" class="frAct" type="button">SKILL<span class="frCd" id="frSkillCd"></span></button>
+      <button id="frSkill" class="frAct" type="button">SMITE<span class="frCd" id="frSkillCd"></span></button>
       <button id="frAtk" class="frAct" type="button">ATK</button>
     </div>
-    <div id="frHint">Drag left side or WASD · J Attack · K Skill · Space Dash</div>
+    <div id="frHint">Drag left side or WASD · J Attack · K Smite · Space Dash</div>
   `;
   document.body.appendChild(root);
 
@@ -158,6 +169,10 @@
   const btnDash = document.getElementById('frDash');
   const cdSkillEl = document.getElementById('frSkillCd');
   const cdDashEl = document.getElementById('frDashCd');
+  const hpFill = document.getElementById('frHpFill');
+  const abilEl = document.getElementById('frAbil');
+  const btnHit = document.getElementById('frHitBack');
+  const btnHp = document.getElementById('frHpMul');
   document.getElementById('frExit').onclick = close;
 
   // Background & prop images (reuses current arc art with fallback to assets/scene/)
@@ -213,19 +228,18 @@
     { key: 'crates', x: 3420, y: LANE_BOT + 0.035, s: 0.40 },
   ];
 
-  // Respawning practice targets using real creature rigs from js/rigs_creatures.js
+  // Practice dummies: they stand on their spot. key = ENEMIES entry (stats), id = rig
   const TARGET_DEFS = [
-    { id: 'goblin', name: 'Goblin', x: 820, y: 0.72, hp: 100, sc: 0.85 },
-    { id: 'satyr1', name: 'Satyr', x: 1140, y: 0.65, hp: 140, sc: 0.92 },
-    { id: 'orc', name: 'Orc', x: 1500, y: 0.79, hp: 180, sc: 0.98 },
-    { id: 'golem1', name: 'Golem', x: 1940, y: 0.72, hp: 280, sc: 1.08 },
+    { id: 'goblin', key: 'goblin', name: 'Goblin', x: 820, y: 0.72, sc: 0.85 },
+    { id: 'satyr1', key: 'satyr', name: 'Satyr', x: 1140, y: 0.65, sc: 0.92 },
+    { id: 'orc', key: 'orc', name: 'Orc', x: 1500, y: 0.79, sc: 0.98 },
+    { id: 'golem1', key: 'golem', name: 'Golem', x: 1940, y: 0.72, sc: 1.08 },
   ];
   const targets = TARGET_DEFS.map((d, i) => ({
-    ...d, homeX: d.x, homeY: d.y, curHp: d.hp,
-    facing: -1, flash: 0, hurtT: 0, kb: 0,
-    dead: false, deadT: 0, respawnT: 0,
-    animT: i * 0.45,
+    ...d, facing: -1, flash: 0, hurtT: 0, atkT: 9, off: 0, deadT: 0, respawnT: 0, animT: i * 0.45,
   }));
+  const SMITE_FX = { smite: { src: 'assets/fx/smite.png', fw: 376, fh: 352, ax: 188, ay: 296 }, judge: { src: 'assets/fx/smite_judgement.png', fw: 484, fh: 352, ax: 242, ay: 296 } };
+  for (const f of Object.values(SMITE_FX)) { f.img = new Image(); f.img.src = f.src + '?v=' + VER; }
 
   // State
   let running = false, raf = 0, lastTs = 0, W = 0, H = 0, dpr = 1;
@@ -239,15 +253,16 @@
     anim: 'idle', animT: 0, loop: true,
     act: null,
     bufAtk: false,
-    dashCd: 0, skillCd: 0,
+    hurtT: 0,
+    dashCd: 0,
     skillRing: 0,
     afterT: 0,
   };
   const dust = [];
   const ghosts = [];
-  const projs = [];   // { x, y, vx, vy, dmg, skill, dir, color, t, dur }
   const slashes = []; // { x, y, dir, radius, skill, t, dur }
   const floats = [];  // { x, y, text, color, big, t, dur }
+  const bolts = [];   // Smite effects { tg, kind, small, t }
   const keys = new Set();
   const joy = { id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
 
@@ -261,11 +276,8 @@
   }
 
   function getHeroDef() {
-    if (typeof hero === 'function') {
-      const h = hero();
-      if (h && h.spr) return h;
-    }
-    return { spr: 'ranger1', name: 'Hero', atkAnim: 'attack', ranged: true };
+    const h = hero();
+    return h && h.spr ? h : HEROES[0];
   }
 
   function isRanged(def) {
@@ -300,64 +312,71 @@
     });
   }
 
-  function hitTarget(tg, dmg, dir, isSkill) {
-    if (tg.dead) return;
-    tg.curHp = Math.max(0, tg.curHp - dmg);
-    tg.flash = 0.9;
-    tg.hurtT = 0.28;
-    tg.kb = dir * (isSkill ? 340 : 185);
-    tg.facing = -dir;
-    hitStop = Math.max(hitStop, isSkill ? 0.042 : 0.024);
-    doShake(isSkill ? 0.16 : 0.09, isSkill ? 7 : 3.5);
-    spawnDust(tg.x, tg.y, isSkill ? 8 : 4, isSkill ? '#7cc4ff' : '#ffd28a');
-    addFloat(tg.x, tg.y - 0.09, String(dmg), isSkill ? '#9be0ff' : '#ffe39a', isSkill);
-    combo += 1;
-    comboT = 2.6;
-    if (tg.curHp <= 0) {
-      tg.dead = true;
-      tg.deadT = 0;
-      tg.respawnT = 2.2;
-      spawnDust(tg.x, tg.y, 14, '#f5d98e');
+  // range of a dummy's swing, and of yours against it
+  const inReach = tg => Math.abs(tg.x - p.x) < 150 && Math.abs(tg.y - p.y) < 0.1;
+  const heroY = () => p.y - 0.13;
+
+  const MELEE_REACH = 145;
+  const swingAt = (shot, dir, homing) => {
+    for (const tg of targets) {
+      const dx = (tg.x - p.x) * dir;
+      if (homing ? tg === homing : (dx > -36 && dx < MELEE_REACH && Math.abs(tg.y - p.y) < 0.095)) fr.land(shot, tg, dir);
     }
+  };
+  const fx = FRShots.create({ targets, land: (shot, tg, dir) => fr.land(shot, tg, dir), dust: (x, y) => spawnDust(x, y, 4, '#d8c49a') });
+
+  // seconds from the press until the shot leaves the hand (a third into the attack animation)
+  function releaseTime(def) {
+    if (typeof Rig === 'undefined' || def.legacy) return 0;
+    const act = p.act && p.act.kind === 'attack' ? p.act : null;
+    const an = act ? act.anim : typeof attackAnim === 'function' ? attackAnim(def) : 'attack';
+    return Rig.has(def.spr, an) ? Rig.dur(def.spr, an) / (act ? act.rate : 1) * 0.33 : 0;
   }
 
-  function fireAttack(def, isSkill) {
-    const ranged = isRanged(def);
-    if (ranged) {
-      const dmg = isSkill ? 42 : 24;
-      const spreads = isSkill ? [-0.06, 0, 0.06] : [0];
-      for (const sy of spreads) {
-        projs.push({
-          x: p.x + p.facing * 42,
-          y: p.y + sy * 0.35,
-          vx: p.facing * (isSkill ? 960 : 880),
-          vy: sy * 1.4,
-          dmg,
-          skill: isSkill,
-          dir: p.facing,
-          color: isSkill ? '#7cc4ff' : '#ffe08a',
-          t: 0,
-          dur: 0.72,
-        });
-      }
+  function launch(shot, homing) {
+    const def = getHeroDef();
+    const dir = homing ? (homing.x >= p.x ? 1 : -1) : p.facing;
+    if (isRanged(def)) {
+      // a counter knife has no throw animation, so it leaves at once
+      fx.later(homing ? 0 : releaseTime(def), () => fx.fire({
+        kind: def.proj, shot, homing, dir, x: p.x, y: p.y, sc: scaleAt(p.y),
+        th: def.proj === 'knife' && typeof heroThrown === 'function' ? heroThrown(def) : null,
+      }));
       return;
     }
-
-    // Melee crescent slash arc
-    const reach = isSkill ? 220 : 145;
-    slashes.push({ x: p.x + p.facing * 32, y: p.y, dir: p.facing, radius: reach, skill: isSkill, t: 0, dur: isSkill ? 0.28 : 0.18 });
-    const dmg = isSkill ? 58 : 30;
-    for (const tg of targets) {
-      if (tg.dead) continue;
-      const dx = (tg.x - p.x) * p.facing;
-      const dy = Math.abs(tg.y - p.y);
-      if (dx > -36 && dx < reach && dy < (isSkill ? 0.14 : 0.095)) {
-        hitTarget(tg, dmg, p.facing, isSkill);
-      }
+    if (typeof heroHeld === 'function' && heroHeld(def).fam === 'spear') {
+      fx.thrust(p, dir, scaleAt(p.y), MELEE_REACH, shot.crit, () => swingAt(shot, dir, homing));
+      return;
     }
+    slashes.push({ x: p.x + p.facing * 32, y: p.y, dir: p.facing, radius: MELEE_REACH, skill: shot.charged, t: 0, dur: 0.18 });
+    swingAt(shot, dir, homing);
   }
 
+  // what the combat rules show on screen
+  const fr = FRFight.create({
+    launch,
+    counter: launch,
+    float: (tg, text, color, big) => addFloat(tg.x, tg.y - 0.09, text, color, big),
+    heroFloat: (text, color) => addFloat(p.x, heroY() - Math.random() * 0.05, text, color),
+    hurtTarget(tg, dir, big) {
+      tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * (big ? 16 : 9);
+      if (dir) tg.facing = -dir;
+      hitStop = Math.max(hitStop, big ? 0.042 : 0.024);
+      doShake(big ? 0.16 : 0.09, big ? 7 : 3.5);
+      spawnDust(tg.x, tg.y, big ? 8 : 4, big ? '#7cc4ff' : '#ffd28a');
+      combo += 1; comboT = 2.6;
+    },
+    killTarget(tg) { tg.dead = true; tg.deadT = 0; tg.respawnT = 2.2; spawnDust(tg.x, tg.y, 14, '#f5d98e'); },
+    swing(tg) { tg.atkT = 0; tg.facing = p.x >= tg.x ? 1 : -1; },
+    smiteFx(tg, judge, small) { bolts.push({ tg, kind: judge ? 'judge' : 'smite', small, t: 0 }); },
+    heroDodge() { spawnDust(p.x, p.y, 5, '#9fe3ff'); },
+    heroHurt(heavy) { p.hurtT = 0.22; combo = 0; doShake(heavy ? 0.18 : 0.08, heavy ? 8 : 3); },
+    heroDown() { p.act = null; p.bufAtk = false; p.z = 0; p.vx = p.vy = 0; p.anim = 'die'; p.animT = 0; p.loop = false; fx.clear(); addFloat(p.x, heroY(), 'Down!', '#ff9f9f', true); },
+    heroUp() { p.anim = 'idle'; p.animT = 0; p.loop = true; spawnDust(p.x, p.y, 14, '#fff2c2'); },
+  });
+
   function startAct(kind) {
+    if (fr.down) return;
     if (kind === 'dash') {
       if (p.dashCd > 0) return;
       const inp = readInput();
@@ -379,20 +398,17 @@
     }
 
     if (kind === 'skill') {
-      if (p.skillCd > 0) return;
-      if (p.act && p.act.kind === 'dash') return;
-      const def = getHeroDef();
-      const spr = def.spr;
-      const hasRig = typeof Rig !== 'undefined' && !def.legacy;
-      const an = hasRig && Rig.has(spr, 'run_throw') ? 'run_throw' : hasRig && Rig.has(spr, 'throw') ? 'throw' : hasRig && Rig.has(spr, 'taunt') ? 'taunt' : (typeof attackAnim === 'function' ? attackAnim(def) : 'attack');
+      if (!fr.smiteReady() || (p.act && p.act.kind === 'dash')) return;
+      if (!fr.smite(p.x, p.y, p.facing, targets)) return;
+      const spr = getHeroDef().spr;
+      const hasRig = typeof Rig !== 'undefined';
+      const an = hasRig && Rig.has(spr, 'cast') ? 'cast' : 'attack';
       const dur = hasRig ? Math.max(0.32, Rig.dur(spr, an)) : 0.42;
-      p.act = { kind, anim: an, t: 0, dur, dx: p.facing * 150, dy: 0 };
+      p.act = { kind, anim: an, t: 0, dur, rate: 1, dx: 0, dy: 0 };
       p.anim = an; p.animT = 0; p.loop = false;
       p.bufAtk = false;
-      p.skillCd = SKILL_CD;
       p.skillRing = 0.5;
-      spawnDust(p.x, p.y, 12, '#7cc4ff');
-      fireAttack(def, true);
+      spawnDust(p.x, p.y, 12, '#fff3a0');
       return;
     }
 
@@ -408,11 +424,12 @@
     const baseAn = typeof attackAnim === 'function' ? attackAnim(def) : 'attack';
     const useRunShoot = moving && hasRig && Rig.has(spr, 'run_shoot');
     const an = useRunShoot ? 'run_shoot' : baseAn;
-    const dur = hasRig ? Math.max(0.24, Rig.dur(spr, an)) : 0.3;
+    const dur = fr.attackTime();                                  // Attack Speed sets how fast you attack
+    const rate = hasRig ? Math.max(1, Rig.dur(spr, an) / dur) : 1;
     if (Math.abs(inp.x) > 0.1) p.facing = inp.x > 0 ? 1 : -1;
-    p.act = { kind: 'attack', anim: an, freeMove: useRunShoot, t: 0, dur, dx: useRunShoot ? 0 : p.facing * 90, dy: 0 };
+    p.act = { kind: 'attack', anim: an, freeMove: useRunShoot, t: 0, dur, rate, dx: useRunShoot ? 0 : p.facing * 90, dy: 0 };
     p.anim = an; p.animT = 0; p.loop = false;
-    fireAttack(def, false);
+    fr.attack();
   }
 
   function readInput() {
@@ -432,19 +449,24 @@
     return target;
   }
 
+  const moveMul = () => fr.p.spd / 100;      // Movement Speed: 100 = the pace above
+
   function step(dt) {
     if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
     if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt); return; }
 
     if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
-    if (p.skillCd > 0) p.skillCd = Math.max(0, p.skillCd - dt);
+    if (p.hurtT > 0) p.hurtT = Math.max(0, p.hurtT - dt);
+    fr.update(dt, targets, inReach);
     if (p.skillRing > 0) p.skillRing = Math.max(0, p.skillRing - dt);
     if (comboT > 0) { comboT = Math.max(0, comboT - dt); if (comboT === 0) combo = 0; }
 
-    const inp = readInput();
+    const inp = fr.down ? { x: 0, y: 0 } : readInput();
     const moving = Math.hypot(inp.x, inp.y) > 0.1;
 
-    if (p.act) {
+    if (fr.down) {
+      p.animT += dt;
+    } else if (p.act) {
       p.act.t += dt;
       if (p.act.kind === 'dash') {
         p.vx = p.act.dx;
@@ -459,8 +481,8 @@
           ghosts.push({ x: p.x, y: p.y, z: p.z, facing: p.facing, anim: p.anim, animT: p.animT, loop: p.loop, t: 0, dur: 0.2 });
         }
       } else if (p.act.freeMove) {
-        const tvx = inp.x * MOVE_SPEED_X * 0.92;
-        const tvy = inp.y * MOVE_SPEED_Y * 0.92;
+        const tvx = inp.x * MOVE_SPEED_X * moveMul() * 0.92;
+        const tvy = inp.y * MOVE_SPEED_Y * moveMul() * 0.92;
         p.vx = approach(p.vx, tvx, (Math.abs(tvx) > Math.abs(p.vx) ? ACCEL : FRICTION) * dt);
         p.vy = approach(p.vy, tvy, (Math.abs(tvy) > Math.abs(p.vy) ? ACCEL : FRICTION) * dt);
         p.x += p.vx * dt;
@@ -475,7 +497,7 @@
         p.z = p.act.kind === 'skill' ? Math.sin(Math.min(1, p.act.t / p.act.dur) * Math.PI) * 20 : 0;
       }
       p.anim = p.act.anim;
-      p.animT += dt;
+      p.animT += dt * (p.act.rate || 1);
       if (p.act.t >= p.act.dur) {
         const chainAtk = p.bufAtk;
         p.bufAtk = false;
@@ -486,8 +508,8 @@
       }
     } else {
       p.z = 0;
-      const tvx = inp.x * MOVE_SPEED_X;
-      const tvy = inp.y * MOVE_SPEED_Y;
+      const tvx = inp.x * MOVE_SPEED_X * moveMul();
+      const tvy = inp.y * MOVE_SPEED_Y * moveMul();
       p.vx = approach(p.vx, tvx, (Math.abs(tvx) > Math.abs(p.vx) ? ACCEL : FRICTION) * dt);
       p.vy = approach(p.vy, tvy, (Math.abs(tvy) > Math.abs(p.vy) ? ACCEL : FRICTION) * dt);
       p.x += p.vx * dt;
@@ -506,23 +528,7 @@
     p.x = Math.max(60, Math.min(WORLD_LEN - 60, p.x));
     p.y = Math.max(LANE_TOP, Math.min(LANE_BOT, p.y));
 
-    // Update projectiles
-    for (let i = projs.length - 1; i >= 0; i--) {
-      const pr = projs[i];
-      pr.t += dt;
-      pr.x += pr.vx * dt;
-      pr.y += pr.vy * dt;
-      let hit = false;
-      for (const tg of targets) {
-        if (tg.dead) continue;
-        if (Math.abs(pr.x - tg.x) < 42 && Math.abs(pr.y - tg.y) < 0.085) {
-          hitTarget(tg, pr.dmg, pr.dir, pr.skill);
-          hit = true;
-          break;
-        }
-      }
-      if (hit || pr.t >= pr.dur) projs.splice(i, 1);
-    }
+    fx.update(dt);
 
     // Update slash arcs
     for (let i = slashes.length - 1; i >= 0; i--) {
@@ -535,26 +541,21 @@
       tg.animT += dt;
       if (tg.flash > 0) tg.flash = Math.max(0, tg.flash - dt * 5.2);
       if (tg.hurtT > 0) tg.hurtT = Math.max(0, tg.hurtT - dt);
-      if (Math.abs(tg.kb) > 1) {
-        tg.x += tg.kb * dt;
-        tg.kb *= Math.exp(-dt * 11);
-      } else {
-        tg.kb = 0;
-      }
-      tg.x = Math.max(120, Math.min(WORLD_LEN - 120, tg.x));
+      tg.atkT += dt;
+      tg.off *= Math.exp(-dt * 11);
       if (tg.dead) {
         tg.deadT += dt;
         tg.respawnT -= dt;
         if (tg.respawnT <= 0) {
-          tg.dead = false;
-          tg.curHp = tg.hp;
-          tg.x = tg.homeX;
-          tg.y = tg.homeY;
-          tg.kb = 0;
+          fr.revive(tg);
           tg.flash = 0.5;
           spawnDust(tg.x, tg.y, 10, '#fff2c2');
         }
       }
+    }
+    for (let i = bolts.length - 1; i >= 0; i--) {
+      bolts[i].t += dt;
+      if (BOLT_FROM + bolts[i].t * 15 >= 43) bolts.splice(i, 1);
     }
 
     // Camera look-ahead
@@ -582,10 +583,24 @@
     // Update HUD overlays
     btnDash.classList.toggle('cd', p.dashCd > 0);
     cdDashEl.textContent = p.dashCd > 0 ? p.dashCd.toFixed(1) : '';
-    btnSkill.classList.toggle('cd', p.skillCd > 0);
-    cdSkillEl.textContent = p.skillCd > 0 ? p.skillCd.toFixed(1) : '';
+    btnSkill.classList.toggle('cd', fr.smiteCd > 0);
+    cdSkillEl.textContent = fr.smiteCd > 0 ? fr.smiteCd.toFixed(1) : '';
+    hud();
     comboEl.classList.toggle('on', combo > 0);
     if (combo > 0) comboEl.textContent = `${combo} HIT`;
+  }
+
+  const BOLT_FROM = 0.34 * 43;      // the sheet starts partway, so the bolt lands as the damage does
+  const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  function hud() {
+    const def = getHeroDef();
+    setText(infoEl, `${def.name} · Lv ${1 + upOf(def.id, 'lv').u} · HP ${fr.hp} / ${fr.p.maxhp}`);
+    setText(abilEl, fr.abilityText());
+    hpFill.style.width = (100 * fr.hp / fr.p.maxhp) + '%';
+    setText(btnHit, 'Hit back: ' + (fr.hitBack ? 'on' : 'off'));
+    btnHit.classList.toggle('on', fr.hitBack);
+    setText(btnHp, 'Dummy HP ×' + fr.hpMul);
+    btnHp.classList.toggle('on', fr.hpMul > 1);
   }
 
   function tileLayer(im, y, h, parallax) {
@@ -621,7 +636,7 @@
   }
 
   function drawTarget(tg) {
-    const sx = tg.x - camX;
+    const sx = tg.x + tg.off - camX;
     if (sx < -140 || sx > W + 140) return;
     const sy = tg.y * H;
     const sc = scaleAt(tg.y, HERO_SCALE * tg.sc);
@@ -638,16 +653,17 @@
 
     const canRig = typeof Rig !== 'undefined' && typeof RIGS !== 'undefined' && RIGS[tg.id];
     if (canRig) {
-      const an = tg.dead && Rig.has(tg.id, 'die') ? 'die' : tg.hurtT > 0 && Rig.has(tg.id, 'hurt') ? 'hurt' : 'idle';
-      const t = an === 'die' ? tg.deadT : tg.hurtT > 0 ? (0.28 - tg.hurtT) : tg.animT;
+      const swinging = Rig.has(tg.id, 'attack') && tg.atkT < Rig.dur(tg.id, 'attack');
+      const an = tg.dead && Rig.has(tg.id, 'die') ? 'die' : swinging ? 'attack' : tg.hurtT > 0 && Rig.has(tg.id, 'hurt') ? 'hurt' : 'idle';
+      const t = an === 'die' ? tg.deadT : an === 'attack' ? tg.atkT : an === 'hurt' ? (0.28 - tg.hurtT) : tg.animT;
       Rig.draw(ctx, tg.id, an, t, an === 'idle', sx, sy, tg.facing < 0, sc, tg.flash, null, null);
     } else {
       ctx.fillStyle = tg.flash > 0 ? '#fff' : '#8a5248';
       ctx.fillRect(sx - 20, sy - 68, 40, 68);
     }
 
-    // HP bar (shows whenever damaged and alive)
-    if (!tg.dead && tg.curHp < tg.hp) {
+    // HP bar, level and status effects
+    if (!tg.dead) {
       const bw = 64;
       const bh = 6;
       const bx = sx - bw / 2;
@@ -656,6 +672,17 @@
       ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       ctx.fillStyle = '#e05344';
       ctx.fillRect(bx, by, bw * (tg.curHp / tg.hp), bh);
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(18,13,9,0.85)';
+      const state = [['stunT', 'Stunned'], ['vulnT', 'Exposed'], ['paraT', 'Paralyzed'], ['blindT', 'Blinded']].filter(([k]) => tg[k] > 0).map(x => x[1]).join(' ');
+      for (const [text, y, color] of [[`Lv ${tg.lv} ${tg.name}`, by - 5, '#f6e7c1'], [state, by + 18, '#fff3a0']]) {
+        if (!text) continue;
+        ctx.strokeText(text, sx, y);
+        ctx.fillStyle = color;
+        ctx.fillText(text, sx, y);
+      }
     }
     ctx.restore();
   }
@@ -699,7 +726,8 @@
     ctx.restore();
 
     if (canRig) {
-      Rig.draw(ctx, def.spr, p.anim, p.animT, p.loop, hx, hy - p.z, p.facing < 0, sc, 0, null, wp);
+      const an = Rig.has(def.spr, p.anim) ? p.anim : 'idle';
+      Rig.draw(ctx, def.spr, an, p.animT, p.loop, hx, hy - p.z, p.facing < 0, sc, p.hurtT * 3, null, wp);
     } else {
       ctx.fillStyle = '#f5d98e';
       ctx.fillRect(hx - 18, hy - 72 - p.z, 36, 72);
@@ -795,25 +823,16 @@
       ctx.restore();
     }
 
-    // Projectiles (arrows / bolts)
-    for (const pr of projs) {
-      const sx = pr.x - camX;
-      const sy = pr.y * H - 56;
-      ctx.save();
-      ctx.strokeStyle = pr.color;
-      ctx.lineWidth = pr.skill ? 5 : 3.5;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = pr.color;
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.moveTo(sx - pr.dir * (pr.skill ? 34 : 24), sy);
-      ctx.lineTo(sx + pr.dir * 10, sy);
-      ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(sx + pr.dir * 10, sy, pr.skill ? 4.5 : 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+    // Arrows, knives, orbs, spear thrusts
+    fx.draw(ctx, camX, H);
+
+    // Smite
+    for (const b of bolts) {
+      const f = SMITE_FX[b.kind];
+      if (!imgOk(f.img)) continue;
+      const i = Math.min(42, Math.floor(BOLT_FROM + b.t * 15));
+      const u = H * 0.62 / f.fh * (b.small ? 0.55 : 1);
+      ctx.drawImage(f.img, (i % 9) * f.fw, Math.floor(i / 9) * f.fh, f.fw, f.fh, b.tg.x - camX - f.ax * u, b.tg.y * H - f.ay * u, f.fw * u, f.fh * u);
     }
 
     // Floating damage numbers
@@ -835,9 +854,6 @@
 
     tileLayer(BG.bottom, H * 0.92, H * 0.09, 1.08);
     ctx.restore();
-
-    const def = getHeroDef();
-    infoEl.textContent = `${def.name || def.spr} · x ${Math.round(p.x)} · ${p.anim}`;
   }
 
   function loop(ts) {
@@ -850,9 +866,22 @@
     raf = requestAnimationFrame(loop);
   }
 
+  // a fresh hero and fresh dummies: stats are read from the save every time the screen opens
+  function setup() {
+    fr.reset(getHeroDef(), targets);
+    slashes.length = floats.length = bolts.length = 0; fx.clear();
+    Object.assign(p, { act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
+    btnSkill.style.display = fr.p.smite ? '' : 'none';
+    combo = 0;
+    hud();
+  }
+  btnHit.onclick = () => { fr.hitBack = !fr.hitBack; hud(); };
+  btnHp.onclick = () => { fr.hpMul = fr.hpMul > 1 ? 1 : 10; targets.forEach(fr.dress); hud(); };
+
   function open() {
     loadBg();
     resize();
+    setup();
     running = true;
     lastTs = 0;
     root.classList.add('on');
@@ -938,5 +967,5 @@
   window.addEventListener('keyup', e => keys.delete(e.code));
   window.addEventListener('resize', () => { if (running) resize(); });
 
-  window.FreeRoam = { open, close };
+  window.FreeRoam = { open, close, _test: { fr, fx, targets, pos: p, act: startAct } };
 })();

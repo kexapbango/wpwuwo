@@ -17,6 +17,7 @@
     crit: '<circle cx="12" cy="12" r="6.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
     critDmg: '<path d="M12 2l2.6 6.4L21 9.2l-5 4.4 1.6 7.4L12 17l-5.6 4 1.6-7.4-5-4.4 6.4-.8z"/>',
     spd: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+    aspd: '<path d="M4 6l6 6-6 6M13 6l6 6-6 6"/>',
     pen: '<path d="M3 12h12M11 7l5 5-5 5M20 4v16"/>',
     dodge: '<path d="M3 8h10a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7"/>',
     hero: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>',
