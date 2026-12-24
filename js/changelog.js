@@ -1,6 +1,15 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '9t', lines: [
+    'Free Roam: a group of five Goblins. About two attack at once while the others circle and wait.',
+    'Free Roam: three new Goblins: a fast yellow one, a hard-hitting purple one and a big blue-grey one.',
+    'Free Roam: the Enemy button switches between a group, one Goblin and still dummies.',
+  ] },
+  { v: '9s', lines: [
+    'Free Roam: enemies face the right way, and their blow lands when the weapon comes down.',
+    'Free Roam: instead of a \u201c!\u201d, an enemy about to strike holds his weapon up, leans back and glows red, then blinks white.',
+  ] },
   { v: '9r', lines: [
     'Free Roam: a live enemy. It notices you, gives chase, shows a \u201c!\u201d before it strikes, and flinches when hit.',
     'Free Roam: nothing can hit you while you dash.',

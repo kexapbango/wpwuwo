@@ -28,6 +28,8 @@
     function dress(tg) {
       const lv = level(), tier = FRDebug.tier();
       Object.assign(tg, { lv, tier, dom: [], def: 0, mdef: 0, dtype: 'phys', spd: 100, combo: 0, resil: 0, eres: 0 }, FREnemy.stats(lv, tier));
+      const k = tg.kind;      // a group variant
+      if (k) Object.assign(tg, { hp: Math.round(tg.hp * k.hp), atk: tg.atk * k.atk, spd: 100 * k.spd, windup: k.windup });
       FRDebug.dummy(tg);
       revive(tg);
     }
@@ -184,7 +186,7 @@
         const one = () => {
           if (tg.dead || tg.stunT > 0 || F.down) return;
           view.swing(tg);
-          later(0.28, () => {
+          later(tg.id === 'goblin' || tg.id === 'orc' ? FREnemy.IMPACT : 0.28, () => {
             if (tg.dead || !inReach(tg)) return;
             if (tg.blindT > 0 && Math.random() < T.BLIND_MISS) view.float(tg, 'Blinded!', '#e8e8f0');
             else enemyHit(tg);

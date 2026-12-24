@@ -222,8 +222,10 @@
     { key: 'crates', x: 3420, y: LANE_BOT + 0.035, s: 0.40 },
   ];
 
-  // one live enemy (js/fr_enemy.js), or the still practice dummies. id = rig
+  // live enemies (js/fr_enemy.js): a group of five or one; or the still practice dummies. id = rig
   const ENEMY_DEFS = [{ id: 'goblin', name: 'Goblin', x: 900, y: 0.72, sc: 0.85, ai: true }];
+  const goblin = (x, y, key) => { const kind = FREnemy.KINDS[key]; return { ...ENEMY_DEFS[0], x, y, ...(kind && { kind, name: kind.name, sc: 0.85 * kind.size }) }; };
+  const GROUP_DEFS = [goblin(900, 0.72), goblin(1020, 0.61), goblin(1080, 0.82, 'fast'), goblin(1180, 0.68, 'hard'), goblin(1260, 0.78, 'heavy')];
   const DUMMY_DEFS = [
     { id: 'goblin', name: 'Goblin', x: 820, y: 0.72, sc: 0.85 },
     { id: 'satyr1', name: 'Satyr', x: 1140, y: 0.65, sc: 0.92 },
@@ -231,8 +233,9 @@
     { id: 'golem1', name: 'Golem', x: 1940, y: 0.72, sc: 1.08 },
   ];
   const make = (d, i) => ({ ...d, hx: d.x, hy: d.y, facing: -1, flash: 0, hurtT: 0, atkT: 9, off: 0, deadT: 0, respawnT: 0, animT: i * 0.45 });
-  let live = true;
-  const targets = ENEMY_DEFS.map(make);      // shared with the shots, the rules and the panels: change it in place
+  const MODES = { group: GROUP_DEFS, one: ENEMY_DEFS, dummies: DUMMY_DEFS };
+  let mode = 'group';
+  const targets = MODES[mode].map(make);      // shared with the shots, the rules and the panels: change it in place
   const SMITE_FX = { smite: { src: 'assets/fx/smite.png', fw: 376, fh: 352, ax: 188, ay: 296 }, judge: { src: 'assets/fx/smite_judgement.png', fw: 484, fh: 352, ax: 242, ay: 296 } };
   for (const f of Object.values(SMITE_FX)) { f.img = new Image(); f.img.src = f.src + '?v=' + VER; }
 
@@ -464,6 +467,7 @@
     if (p.safeT > 0) p.safeT = Math.max(0, p.safeT - dt);
     fr.update(dt, targets, inReach);
     const heroes = [{ id: 'you', x: p.x, y: p.y, threat: fr.p.threat, down: !!fr.down }];      // companions join this list
+    FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + W });
     for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike });
     if (p.skillRing > 0) p.skillRing = Math.max(0, p.skillRing - dt);
     if (comboT > 0) { comboT = Math.max(0, comboT - dt); if (comboT === 0) combo = 0; }
@@ -604,8 +608,8 @@
     setText(infoEl, `${def.name} · Lv ${1 + upOf(def.id, 'lv').u} · HP ${fr.hp} / ${fr.p.maxhp}`);
     setText(abilEl, fr.abilityText());
     hpFill.style.width = (100 * fr.hp / fr.p.maxhp) + '%';
-    setText(btnMode, live ? 'Enemy: live' : 'Enemy: dummies');
-    btnHit.style.display = live ? 'none' : '';
+    setText(btnMode, 'Enemy: ' + mode);
+    btnHit.style.display = mode === 'dummies' ? '' : 'none';
     setText(btnHit, 'Hit back: ' + (fr.hitBack ? 'on' : 'off'));
     btnHit.classList.toggle('on', fr.hitBack);
   }
@@ -642,6 +646,26 @@
     ctx.drawImage(im, sx, sy - ph, pw, ph);
   }
 
+  // an enemy about to strike: drawn alone on a spare canvas so one colour covers his whole body without seams, then leaned back and shaken
+  const spare = document.createElement('canvas'), sctx = spare.getContext('2d');
+  function drawWarned(tg, warn, an, t, loop, sx, sy, sc) {
+    const half = 260 * sc, up = 340 * sc, h = up + 60 * sc, pw = Math.ceil(half * 2 * dpr), ph = Math.ceil(h * dpr);
+    if (spare.width < pw || spare.height < ph) { spare.width = Math.max(spare.width, pw); spare.height = Math.max(spare.height, ph); }
+    sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, spare.width, spare.height);
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    Rig.draw(sctx, tg.id, an, t, loop, half, up, tg.facing > 0, sc, tg.flash, null, { hide: ['SlashFX'], skin: skinOf(tg) });      // no swing smear while he holds
+    sctx.globalCompositeOperation = 'source-atop'; sctx.globalAlpha = warn.a; sctx.fillStyle = warn.color;
+    sctx.fillRect(0, 0, half * 2, h);
+    sctx.globalCompositeOperation = 'source-over'; sctx.globalAlpha = 1;
+    ctx.save();
+    ctx.translate(sx + warn.shake * sc, sy);
+    ctx.rotate(-tg.facing * 0.14 * warn.lean);                    // leans away from you
+    ctx.drawImage(spare, 0, 0, pw, ph, -half, -up, pw / dpr, ph / dpr);
+    ctx.restore();
+  }
+
+  const skinOf = tg => tg.kind ? Rig.tint(tg.id, tg.kind.tint) : null;
+
   function drawTarget(tg) {
     const sx = tg.x + tg.off - camX;
     if (sx < -140 || sx > W + 140) return;
@@ -664,8 +688,9 @@
       let an = tg.dead && Rig.has(tg.id, 'die') ? 'die' : swinging ? 'attack' : tg.hurtT > 0 && Rig.has(tg.id, 'hurt') ? 'hurt' : 'idle';
       let t = an === 'die' ? tg.deadT : an === 'attack' ? tg.atkT : an === 'hurt' ? (0.28 - tg.hurtT) : tg.animT, loop = an === 'idle';
       if (tg.ai && !tg.dead) [an, t, loop] = FREnemy.pose(tg, name => Rig.has(tg.id, name));
-      const tell = tg.ai && tg.st === 'windup' && tg.stT < 0.08 ? 0.8 : 0;      // a white blink as the wind-up starts
-      Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing < 0, sc, Math.max(tg.flash, tell), null, null);
+      const w = tg.ai && !tg.dead ? FREnemy.warn(tg) : null;
+      if (w) drawWarned(tg, w, an, t, loop, sx, sy, sc);
+      else Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing > 0, sc, tg.flash, null, skinOf(tg) && { skin: skinOf(tg) });      // creature rigs face left
     } else {
       ctx.fillStyle = tg.flash > 0 ? '#fff' : '#8a5248';
       ctx.fillRect(sx - 20, sy - 68, 40, 68);
@@ -676,7 +701,7 @@
       const bw = 64;
       const bh = 6;
       const bx = sx - bw / 2;
-      const by = sy - 118 * sc;
+      const by = sy - (canRig ? Rig.top(tg.id) * sc + 10 : 118 * sc);      // above the head
       ctx.fillStyle = 'rgba(18,13,9,0.78)';
       ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       ctx.fillStyle = '#e05344';
@@ -691,13 +716,6 @@
         ctx.strokeText(text, sx, y);
         ctx.fillStyle = color;
         ctx.fillText(text, sx, y);
-      }
-      if (tg.ai && tg.st === 'windup') {      // the tell
-        ctx.font = `900 ${Math.round(26 + Math.max(0, 0.12 - tg.stT) * 90)}px system-ui, sans-serif`;
-        ctx.lineWidth = 5;
-        ctx.strokeText('!', sx, by - 22);
-        ctx.fillStyle = '#ff5a3d';
-        ctx.fillText('!', sx, by - 22);
       }
     }
     ctx.restore();
@@ -893,8 +911,8 @@
   }
   btnHit.onclick = () => { fr.hitBack = !fr.hitBack; hud(); };
   btnMode.onclick = () => {
-    live = !live;
-    targets.length = 0; targets.push(...(live ? ENEMY_DEFS : DUMMY_DEFS).map(make));
+    const names = Object.keys(MODES); mode = names[(names.indexOf(mode) + 1) % names.length];
+    targets.length = 0; targets.push(...MODES[mode].map(make));
     setup();
   };
   FRDebug.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
