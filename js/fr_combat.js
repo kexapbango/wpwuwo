@@ -8,7 +8,7 @@
     FIGHT_END: 5,        // seconds without a hit (either way) before the fight counts as over
     COMBO_GAP: 0.18,
     SMITE_ROUNDS: 3, SMITE_RANGE: 560, SPLASH_RANGE: 320,
-    GUARD: 0.5, REVIVE: 3,
+    GUARD: 0.5, GUARD_CD: 1, REVIVE: 3,
   };
   const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -22,7 +22,7 @@
       p.dres = Math.min(DOMR.cap, p.dres); p.steal = Math.min(.2, p.steal); p.vamp = Math.min(.2, p.vamp);
       return FRDebug.player(h.id, p);
     }
-    const level = () => FRDebug.level(Math.max(1, Math.min(100, 1 + upOf(F.h.id, 'lv').u)));      // dummies match the hero's level unless Debug sets one
+    const level = () => FRDebug.level(FRDebug.heroLv(F.h.id));      // dummies match the hero's level unless Debug sets one
 
     // an enemy or a dummy: the Free Roam numbers for its level and tier (js/fr_enemy.js), no DEF, resistances or domain
     function dress(tg) {
@@ -37,7 +37,7 @@
 
     function endFight() { F.attacks = 0; F.opened = false; F.resolve = 0; F.rgnT = 0; }
     function reset(h, targets) {
-      F.h = h; F.p = stats(h); F.hp = F.p.maxhp; F.down = 0; F.guard = 0; F.idle = 99; F.smiteCd = 0; F.smiteFail = false; F.queue.length = 0; endFight();
+      F.h = h; F.p = stats(h); F.hp = F.p.maxhp; F.down = 0; F.guard = F.guardCd = 0; F.idle = 99; F.smiteCd = 0; F.smiteFail = false; F.queue.length = 0; endFight();
       targets.forEach(dress);
     }
     const touch = () => { F.idle = 0; };
@@ -153,7 +153,7 @@
       F.hp = Math.max(0, F.hp - dmg);
       view.heroFloat('-' + dmg + (blocked ? ' Block' : '') + domTag(), blocked ? '#9fd0ff' : DMG_COL[tg.dtype]);
       view.heroHurt(dmg > p.maxhp * .15);
-      F.guard = FRDebug.tune('guard', FR.GUARD);
+      if (!(F.guardCd > 0)) { F.guard = FRDebug.tune('guard', FR.GUARD); F.guardCd = FRDebug.tune('guardCd', FR.GUARD_CD); }      // the cooldown runs from the start of the protection
       stack();
       if (F.hp > 0 && p.swChance && Math.random() < p.swChance) heal(raw * p.swHeal);      // Second Wind
       if (p.thorns) {
@@ -170,6 +170,7 @@
       if (F.smiteCd > 0) F.smiteCd = Math.max(0, F.smiteCd - dt);
       F.idle += dt;
       if (F.guard > 0) F.guard = Math.max(0, F.guard - dt);
+      if (F.guardCd > 0) F.guardCd -= dt;
       if (F.idle >= FR.FIGHT_END && (F.attacks || F.resolve || F.opened)) endFight();
       if (F.down) {
         F.down = Math.max(0, F.down - dt);

@@ -35,14 +35,22 @@
     return { hp: Math.round(atk * HITS_TO_KILL), atk: hp / HITS_TO_DIE / (1 - r.def) };
   }
 
-  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, wait: Math.random(), spot: null, side: 0 }); }
+  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null }); }
 
   const set = (tg, st) => { tg.st = st; tg.stT = 0; };
-  // heroes = [{ id, x, y, threat, down }]: the highest threat in notice range, then the nearest
+  // TURN = hits from another hero that turn a fighting enemy (a chasing one turns after 1)
+  const TURN = 3, rules = { giveUp: true };      // giveUp: drops a target who gets out of range (Debug)
+  let seen = [];                                 // the heroes of this frame
+  const drop = AI.notice * 2;
+  const retarget = (tg, id) => { tg.tgt = id; tg.hits = {}; };
+  // an enemy keeps its target until he is down or out of range; a new one: highest threat among those noticed, then the nearest
   function pick(tg, heroes) {
-    const range = tg.angry ? AI.notice * 2 : AI.notice;
-    return heroes.filter(h => !h.down && Math.abs(h.x - tg.x) <= range)
+    const cur = heroes.find(h => h.id === tg.tgt);
+    if (cur && !cur.down && (!rules.giveUp || Math.abs(cur.x - tg.x) <= drop)) return cur;
+    const h = heroes.filter(h => !h.down && Math.abs(h.x - tg.x) <= (tg.angry ? drop : AI.notice))
       .sort((a, b) => b.threat - a.threat || Math.abs(a.x - tg.x) - Math.abs(b.x - tg.x))[0] || null;
+    retarget(tg, h && h.id);
+    return h;
   }
   // still in front of the blow: he does not turn during a wind-up
   const inReach = (tg, h) => { const d = (h.x - tg.x) * tg.facing; return d > -30 && d <= AI.reach && Math.abs(h.y - tg.y) <= AI.lane; };
@@ -53,7 +61,9 @@
   function direct(list, dt, heroes, view) {
     clock += dt; gap -= dt;
     const foes = list.filter(t => t.ai && !t.dead);
-    for (const a of foes) if (a.angry) for (const b of foes) if (Math.abs(a.x - b.x) < GROUP.wake && heroes.some(h => !h.down)) b.angry = true;
+    seen = heroes;
+    for (const t of foes) pick(t, heroes);
+    for (const a of foes) if (a.tgt) for (const b of foes) if (!b.tgt && Math.abs(a.x - b.x) < GROUP.wake) { b.angry = true; retarget(b, a.tgt); }      // tells the others who he saw
     for (const t of foes) { t.goal = pick(t, heroes); t.spot = null; t.go = t.rush = false; t.wait = t.st === 'windup' ? 0 : t.wait + dt; t.seen = t.x > view.l + 20 && t.x < view.r - 20; }
     for (const h of heroes) {
       const mine = foes.filter(t => t.goal === h), s = press[h.id] || (press[h.id] = { t: 0, out: 0 });
@@ -82,8 +92,17 @@
   }
 
   // a hit flinches him, but never breaks a wind-up (an attack every 0.6 s would lock him)
-  function hurt(tg) {
+  function hurt(tg, by) {
     tg.angry = true;
+    if (by) {
+      const cur = seen.find(h => h.id === tg.tgt);
+      if (!cur) retarget(tg, by);
+      else if (by === tg.tgt) tg.hits = {};
+      else {
+        const chasing = tg.st !== 'windup' && (Math.abs(cur.x - tg.x) > AI.reach * 1.2 || Math.abs(cur.y - tg.y) > AI.lane * 2);
+        if (chasing || (tg.hits[by] = (tg.hits[by] || 0) + 1) >= TURN) retarget(tg, by);
+      }
+    }
     if (tg.st !== 'windup') set(tg, 'flinch');
   }
 
@@ -148,5 +167,5 @@
     return ['idle', tg.animT, true];
   }
 
-  window.FREnemy = { KINDS, GROUP, direct, clearPress, stats, reset, update, hurt, pose, warn, AI, REF, IMPACT };
+  window.FREnemy = { rules, KINDS, GROUP, direct, clearPress, stats, reset, update, hurt, pose, warn, AI, REF, IMPACT };
 })();

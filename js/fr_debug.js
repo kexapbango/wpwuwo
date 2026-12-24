@@ -2,7 +2,7 @@
 // fr_combat.js asks withRank / player / level / dummy; freeroam.js calls mount() once. Loaded before both.
 (function () {
   const foe = { lv: null, tier: null, hpMul: null, atkMul: null, def: null, mdef: null };
-  const times = { windup: null, flinch: null, grace: null, dashCd: null, guard: null, swing: null, rush: null };
+  const times = { windup: null, flinch: null, grace: null, dashCd: null, guard: null, guardCd: null, swing: null, rush: null };
   const mine = {};                  // by hero id
   let heroId = null;                // the hero picked here; null = your active hero
   const of = id => mine[id] || (mine[id] = {});
@@ -11,22 +11,50 @@
 
   // [key, label, min, max]
   const FOE = [['lv', 'Level', 1, 100], ['tier', 'Tier (1 level, 2 upgraded, 3 geared)', 1, 3], ['hpMul', 'HP x', 1, 50], ['atkMul', 'ATK x', 1, 50], ['def', 'DEF blocked %', 0, 90], ['mdef', 'Magical DEF blocked %', 0, 90]];
+  const GROW = [['lv', 'Level', 1, 100], ['tier', 'Tier (1 level, 2 upgraded, 3 geared)', 1, 3]];
   const YOU = [['maxhp', 'HP', 1, 999999], ['atk', 'ATK', 1, 999999], ['def', 'DEF blocked %', 0, 90], ['mdef', 'Magical DEF blocked %', 0, 90],
     ['crit', 'Crit %', 0, 100], ['critDmg', 'Crit dmg %', 100, 1000], ['combo', 'Combo %', 0, 100], ['dodge', 'Evasion %', 0, 100],
     ['aspd', 'Attack Speed %', 20, 500], ['spd', 'Movement Speed', 10, 300], ['rank', 'Ability rank', 0, 5]];
 
-  const TIMES = [['windup', 'Enemy wind-up (s)', 0.15, 2], ['flinch', 'Enemy flinch (s)', 0, 1], ['grace', 'Safe after a dash (s)', 0, 1], ['dashCd', 'Dash cooldown (s)', 0.22, 3], ['guard', 'Safe after a hit (s)', 0, 2], ['swing', 'Attackers at once', 1, 5], ['rush', 'All attack after (s in crowd)', 0, 60]];
+  const TIMES = [['windup', 'Enemy wind-up (s)', 0.15, 2], ['flinch', 'Enemy flinch (s)', 0, 1], ['grace', 'Safe after a dash (s)', 0, 1], ['dashCd', 'Dash cooldown (s)', 0.22, 3], ['guard', 'Safe after a hit (s)', 0, 2], ['guardCd', 'Protection cooldown (s)', 0, 5], ['swing', 'Attackers at once', 1, 5], ['rush', 'All attack after (s in crowd)', 0, 60]];
   const tune = (k, def) => has(times[k]) ? times[k] : def;
   const tier = () => has(foe.tier) ? foe.tier : 1;
 
-  // runs fn with the hero's ability rank replaced; the save is put back before anything can write it
-  function withRank(id, fn) {
-    const r = of(id).rank;
-    if (!has(r)) return fn();
-    const had = S.up[id], u = had || (S.up[id] = {}), was = u.ab;
-    u.ab = { b: r, u: r };
-    try { return fn(); } finally { if (was) u.ab = was; else delete u.ab; if (!had) delete S.up[id]; }
+  // tier 3: a fixed set, one plain item per slot the hero can use (never what you own)
+  const STD = { r: 3, u: 5 };
+  function stdGear(h) {
+    const eq = {};
+    for (const slot of GSLOTS) {
+      const id = gearBaseIds().find(i => GEAR[i].slot === slot && gearUse(h, i));
+      if (id) eq[slot] = { id, r: STD.r, u: STD.u, s: gearPool(id).slice(0, GSMALL) };
+    }
+    return eq;
   }
+  // runs fn (heroBase) with your level, tier and rank; the save and the collection buff are put back before anything can write them
+  function withRank(id, fn) {
+    const y = of(id), r = y.rank, lv = y.lv, t = y.tier;
+    if (!has(r) && !has(lv) && !has(t)) return fn();
+    const h = HEROES.find(h => h.id === id), keep = { up: S.up[id], pot: S.pot, bond: S.bond, awk: S.awk, gear: S.gear }, coll = collBuff;
+    const u = S.up[id] = Object.assign({}, keep.up), all = n => ({ b: n, u: n });
+    if (has(lv)) u.lv = all(lv - 1);
+    if (has(t)) {
+      for (const k of h.sp || []) if (t > 1) u[k] = all(UP_SPECIAL[k].max); else delete u[k];
+      if (h.ab) if (t > 1) u.ab = all(UP_ABILITY[h.ab].max); else delete u.ab;
+      const on = ids => Object.fromEntries(ids.map(k => [k, 1])), nodes = Object.keys(POT_COST);
+      S.pot = t > 1 ? { v: 2, h: { [id]: on(nodes) }, c: { [h.spr]: on(nodes) } } : null;
+      S.bond = {};
+      S.awk = t > 1 ? { [id]: { hp: 10, atk: 10, def: 10, c: 1 } } : null;
+      S.gear = { bag: [], eq: { [id]: t > 2 ? stdGear(h) : {} } };
+      const c = t > 1 ? COLL_MAX : 0;
+      collBuff = () => ({ atk: c, mp: c, hp: c });      // the enemy reference has the full buff
+    }
+    if (has(r)) u.ab = all(r);
+    try { return fn(); } finally {
+      collBuff = coll; if (keep.up) S.up[id] = keep.up; else delete S.up[id];
+      for (const k of ['pot', 'bond', 'awk', 'gear']) if (keep[k] === undefined) delete S[k]; else S[k] = keep[k];
+    }
+  }
+  const heroLv = id => has(of(id).lv) ? of(id).lv : Math.min(100, 1 + upOf(id, 'lv').u);
   // final numbers of hero `id` (p = from fr_combat.js) with your values on top
   function player(id, p) {
     const o = of(id);
@@ -108,21 +136,30 @@
     const now = { maxhp: p.maxhp, atk: Math.round(p.atype === 'mag' ? p.mp : p.atype === 'hyb' ? p.atk + p.mp : p.atk), def: bl(p.def), mdef: bl(p.mdef),
       crit: Math.round(p.crit * 1000) / 10, critDmg: Math.round(p.critDmg * 100), combo: Math.round(p.combo * 100), dodge: Math.round(p.dodge * 100), aspd: Math.round(p.aspd * 100), spd: Math.round(p.spd),
       rank: has(y.rank) ? y.rank : upOf(h.id, 'ab').u };
-    const hints = { lv: o.targets[0].lv, tier: 1, windup: FREnemy.AI.windup, flinch: FREnemy.AI.flinch, grace: 0.06, dashCd: 0.55, guard: 0.5, swing: 2, rush: 4, hpMul: 1, atkMul: 1, def: 'normal', mdef: 'normal' };
+    const hints = { lv: o.targets[0].lv, tier: 1, windup: FREnemy.AI.windup, flinch: FREnemy.AI.flinch, grace: 0.06, dashCd: 0.55, guard: 0.5, guardCd: 1, swing: 2, rush: 4, hpMul: 1, atkMul: 1, def: 'normal', mdef: 'normal' };
     const row = (group, [k, label, min, max], val, hint) => `<label>${label}<input type="number" inputmode="decimal" data-g="${group}" data-k="${k}" min="${min}" max="${max}" value="${has(val) ? val : ''}" placeholder="${hint}"></label>`;
     show('Debug (blank = the real value)', `<div class="frCols"><div><h4>Enemies</h4>${FOE.map(f => row('foe', f, foe[f[0]], hints[f[0]])).join('')}<h4>Timing</h4>${TIMES.map(f => row('time', f, times[f[0]], hints[f[0]])).join('')}</div>
-      <div><h4>${h.name}</h4>${YOU.map(f => row('you', f, y[f[0]], now[f[0]])).join('')}</div></div>`,
-      '<button type="button" data-reset>Reset</button><button type="button" data-ok>Apply</button>');
+      <div><h4>${h.name}</h4>${GROW.map(f => row('you', f, y[f[0]], f[0] === 'lv' ? heroLv(h.id) : 'real')).join('')}${YOU.map(f => row('you', f, y[f[0]], now[f[0]])).join('')}${h.id === FRAlly.ID ? '' : `<h4>Warden (companion)</h4>${GROW.map(f => row('ally', f, of(FRAlly.ID)[f[0]], f[0] === 'lv' ? heroLv(FRAlly.ID) : 'real')).join('')}`}<h4>Goblins in the group</h4><div data-foes></div></div></div>`,
+      `<button type="button" data-chase>Stop chasing far: ${FREnemy.rules.giveUp ? 'on' : 'off'}</button><button type="button" data-reset>Reset</button><button type="button" data-ok>Apply</button>`);
+    const foes = () => {
+      const el = box.querySelector('[data-foes]');
+      if (!o.group()) { el.textContent = 'Set Enemy to group to add or remove.'; return; }
+      el.innerHTML = [['', 'Goblin'], ['fast', 'Fast'], ['hard', 'Hard'], ['heavy', 'Heavy']].map(([k, n]) =>
+        `<label>${n}: ${o.count(k)} <span><button type="button" data-n="-1" data-f="${k}">−</button> <button type="button" data-n="1" data-f="${k}">+</button></span></label>`).join('');
+      el.querySelectorAll('button').forEach(b => b.onclick = () => { o.add(b.dataset.f, +b.dataset.n); foes(); });
+    };
+    foes();
+    box.querySelector('[data-chase]').onclick = e => { FREnemy.rules.giveUp = !FREnemy.rules.giveUp; e.target.textContent = 'Stop chasing far: ' + (FREnemy.rules.giveUp ? 'on' : 'off'); };
     box.querySelector('[data-ok]').onclick = () => {
       box.querySelectorAll('input').forEach(i => {
-        const t = i.dataset.g === 'foe' ? foe : i.dataset.g === 'time' ? times : y, k = i.dataset.k, v = parseFloat(i.value);
+        const t = i.dataset.g === 'foe' ? foe : i.dataset.g === 'time' ? times : i.dataset.g === 'ally' ? of(FRAlly.ID) : y, k = i.dataset.k, v = parseFloat(i.value);
         if (!Number.isFinite(v)) t[k] = null;
-        else { t[k] = Math.min(+i.max, Math.max(+i.min, v)); if (k === 'lv' || k === 'tier' || k === 'rank' || k === 'maxhp') t[k] = Math.round(t[k]); }
+        else { t[k] = Math.min(+i.max, Math.max(+i.min, v)); if (k === 'lv' || k === 'tier' || k === 'rank' || k === 'maxhp' || k === 'tier') t[k] = Math.round(t[k]); }
       });
       o.setup(); close();
     };
-    box.querySelector('[data-reset]').onclick = () => { for (const t of [foe, times, y]) for (const k in t) t[k] = null; o.setup(); close(); };
+    box.querySelector('[data-reset]').onclick = () => { FREnemy.rules.giveUp = true; for (const t of [foe, times, y, of(FRAlly.ID)]) for (const k in t) t[k] = null; o.setup(); close(); };
   }
 
-  window.FRDebug = { withRank, player, level, tier, tune, dummy, mount, isOpen, close, pick: () => heroId && HEROES.find(h => h.id === heroId) };
+  window.FRDebug = { heroLv, withRank, player, level, tier, tune, dummy, mount, isOpen, close, pick: () => heroId && HEROES.find(h => h.id === heroId) };
 })();

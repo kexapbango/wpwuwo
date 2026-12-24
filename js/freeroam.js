@@ -142,6 +142,7 @@
       <div id="frLeftHud"><div id="frInfo"></div><div id="frHpBar"><i id="frHpFill"></i></div><div id="frAbil"></div></div>
       <div id="frRightHud">
         <div id="frCombo">0 HIT</div>
+        <button id="frAlly" class="frTog" type="button"></button>
         <button id="frMode" class="frTog" type="button"></button>
         <button id="frHitBack" class="frTog" type="button"></button>
         <button id="frExit" type="button">Exit</button>
@@ -174,6 +175,7 @@
   const abilEl = document.getElementById('frAbil');
   const btnHit = document.getElementById('frHitBack');
   const btnMode = document.getElementById('frMode');
+  const btnAlly = document.getElementById('frAlly');
   document.getElementById('frExit').onclick = close;
 
   // Background & prop images (reuses current arc art with fallback to assets/scene/)
@@ -359,7 +361,7 @@
     heroFloat: (text, color) => addFloat(p.x, heroY() - Math.random() * 0.05, text, color),
     hurtTarget(tg, dir, big) {
       tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * (big ? 16 : 9);
-      if (tg.ai) FREnemy.hurt(tg); else if (dir) tg.facing = -dir;
+      if (tg.ai) FREnemy.hurt(tg, dir ? 'you' : null); else if (dir) tg.facing = -dir;
       hitStop = Math.max(hitStop, big ? 0.042 : 0.024);
       doShake(big ? 0.16 : 0.09, big ? 7 : 3.5);
       spawnDust(tg.x, tg.y, big ? 8 : 4, big ? '#7cc4ff' : '#ffd28a');
@@ -375,10 +377,33 @@
     heroUp() { p.anim = 'idle'; p.animT = 0; p.loop = true; spawnDust(p.x, p.y, 14, '#fff2c2'); },
   });
 
+  let allyOn = false;
+  const allyFloat = (text, color) => addFloat(ally.x, ally.y - 0.13 - Math.random() * 0.05, text, color);
+  const ally = FRAlly.create({
+    targets, leader: () => p, speedX: MOVE_SPEED_X, speedY: MOVE_SPEED_Y, height: () => Math.max(1, H), top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
+    view: (a, play) => ({
+      launch: shot => { const dir = a.facing; fx.later(FRAlly.NEAR.hit, () => { if (!a.fight.down) fx.thrust(a, dir, scaleAt(a.y), MELEE_REACH, shot.crit, () => a.swing(MELEE_REACH, dir, shot)); }); },
+      counter() {},
+      float: (tg, text, color, big) => addFloat(tg.x, tg.y - 0.09, text, color, big),
+      heroFloat: allyFloat,
+      hurtTarget(tg, dir, big) {
+        tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * 9;
+        if (tg.ai) FREnemy.hurt(tg, dir ? 'ally' : null); else if (dir) tg.facing = -dir;
+        spawnDust(tg.x, tg.y, 4, '#ffd28a');
+      },
+      killTarget(tg) { tg.dead = true; tg.deadT = 0; tg.respawnT = 2.2; spawnDust(tg.x, tg.y, 14, '#f5d98e'); },
+      safe: () => false,
+      heroDodge() { spawnDust(a.x, a.y, 5, '#9fe3ff'); },
+      heroHurt() { a.hurtT = 0.22; },
+      heroDown() { a.act = 0; a.anim = ''; play('die', false); allyFloat('Down!', '#ff9f9f'); },
+      heroUp() { play('idle', true); spawnDust(a.x, a.y, 14, '#fff2c2'); },
+    }),
+  });
+
   // an enemy's blow connects
-  function strike(tg) {
+  function strike(tg, h) {
     if (tg.blindT > 0 && Math.random() < T.BLIND_MISS) addFloat(tg.x, tg.y - 0.09, 'Blinded!', '#e8e8f0');
-    else fr.enemyHit(tg);
+    else (h.id === 'ally' ? ally.fight : fr).enemyHit(tg);
   }
 
   function startAct(kind) {
@@ -466,7 +491,9 @@
     if (p.hurtT > 0) p.hurtT = Math.max(0, p.hurtT - dt);
     if (p.safeT > 0) p.safeT = Math.max(0, p.safeT - dt);
     fr.update(dt, targets, inReach);
-    const heroes = [{ id: 'you', x: p.x, y: p.y, threat: fr.p.threat, down: !!fr.down }];      // companions join this list
+    if (ally.on) ally.update(dt);
+    const heroes = [{ id: 'you', x: p.x, y: p.y, threat: fr.p.threat, down: !!fr.down }];
+    if (ally.on) heroes.push(ally.entry());
     FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + W });
     for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike });
     if (p.skillRing > 0) p.skillRing = Math.max(0, p.skillRing - dt);
@@ -605,10 +632,11 @@
   const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function hud() {
     const def = getHeroDef();
-    setText(infoEl, `${def.name} · Lv ${1 + upOf(def.id, 'lv').u} · HP ${fr.hp} / ${fr.p.maxhp}`);
+    setText(infoEl, `${def.name} · Lv ${FRDebug.heroLv(def.id)} · HP ${fr.hp} / ${fr.p.maxhp}${ally.on ? ` · Warden ${ally.fight.hp}` : ''}`);
     setText(abilEl, fr.abilityText());
     hpFill.style.width = (100 * fr.hp / fr.p.maxhp) + '%';
     setText(btnMode, 'Enemy: ' + mode);
+    setText(btnAlly, def.id === FRAlly.ID ? 'Companion: none (you are the Warden)' : 'Companion: ' + (allyOn ? 'Warden' : 'none'));
     btnHit.style.display = mode === 'dummies' ? '' : 'none';
     setText(btnHit, 'Hit back: ' + (fr.hitBack ? 'on' : 'off'));
     btnHit.classList.toggle('on', fr.hitBack);
@@ -727,16 +755,30 @@
   }
 
   // nothing can hurt you: the hero fades to white and back, on the spare canvas like a warning
-  function drawGuarded(id, an, x, y, sc, wp) {
+  function drawGuarded(id, an, x, y, sc, wp, who = p, f = fr) {
     const half = 260 * sc, up = 340 * sc, h = up + 60 * sc, pw = Math.ceil(half * 2 * dpr), ph = Math.ceil(h * dpr);
     if (spare.width < pw || spare.height < ph) { spare.width = Math.max(spare.width, pw); spare.height = Math.max(spare.height, ph); }
     sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, spare.width, spare.height);
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    Rig.draw(sctx, id, an, p.animT, p.loop, half, up, p.facing < 0, sc, p.hurtT * 3, null, wp);
-    sctx.globalCompositeOperation = 'source-atop'; sctx.globalAlpha = .8 * (.5 - .5 * Math.cos(Math.PI * 8 * fr.guard)); sctx.fillStyle = '#ffffff';
+    Rig.draw(sctx, id, an, who.animT, who.loop, half, up, who.facing < 0, sc, who.hurtT * 3, null, wp);
+    sctx.globalCompositeOperation = 'source-atop'; sctx.globalAlpha = .8 * (.5 - .5 * Math.cos(Math.PI * 8 * f.guard)); sctx.fillStyle = '#ffffff';
     sctx.fillRect(0, 0, half * 2, h);
     sctx.globalCompositeOperation = 'source-over'; sctx.globalAlpha = 1;
     ctx.drawImage(spare, 0, 0, pw, ph, x - half, y - up, pw / dpr, ph / dpr);
+  }
+
+  function drawAlly() {
+    const def = ally.def(), x = ally.x - camX, y = ally.y * H, sc = scaleAt(ally.y), f = ally.fight;
+    const wp = typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null, an = Rig.has(def.spr, ally.anim) ? ally.anim : 'idle';
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)'; ctx.beginPath(); ctx.ellipse(x, y, 34 * sc, 11 * sc, 0, 0, Math.PI * 2); ctx.fill();
+    if (f.guard > 0 && !f.down) drawGuarded(def.spr, an, x, y, sc, wp, ally, f);
+    else Rig.draw(ctx, def.spr, an, ally.animT, ally.loop, x, y, ally.facing < 0, sc, ally.hurtT * 3, null, wp);
+    const by = y - Rig.top(def.spr) * sc - 10;
+    ctx.fillStyle = 'rgba(18,13,9,0.78)'; ctx.fillRect(x - 33, by - 1, 66, 8);
+    ctx.fillStyle = '#6fce6a'; ctx.fillRect(x - 32, by, 64 * f.hp / f.p.maxhp, 6);
+    ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#cfeecb'; ctx.fillText('Warden', x, by - 5);
+    ctx.restore();
   }
 
   function drawHeroAndGhosts() {
@@ -841,8 +883,10 @@
 
     // Y-sorted draw list: props, targets, hero
     const drawList = PROPS.map(pr => ({ y: pr.y, fn: () => drawProp(pr) }));
-    for (const tg of targets) drawList.push({ y: tg.st !== 'windup' ? tg.y : tg.y < p.y ? p.y - 1e-4 : tg.y + 1, fn: () => drawTarget(tg) });      // a wind-up is over the other enemies, never over a hero who is in front of it
+    const front = ally.on ? [p.y, ally.y] : [p.y];
+    for (const tg of targets) drawList.push({ y: tg.st !== 'windup' ? tg.y : Math.min(tg.y + 1, ...front.filter(y => y > tg.y).map(y => y - 1e-4)), fn: () => drawTarget(tg) });      // a wind-up is over the other enemies, never over a hero who is in front of it
     drawList.push({ y: p.y, fn: drawHeroAndGhosts });
+    if (ally.on) drawList.push({ y: ally.y, fn: drawAlly });
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.fn();
 
@@ -922,6 +966,7 @@
   // a fresh hero and fresh dummies: stats are read from the save every time the screen opens
   function setup() {
     fr.reset(getHeroDef(), targets);
+    ally.on = allyOn && getHeroDef().id !== FRAlly.ID; ally.setup();
     slashes.length = floats.length = bolts.length = 0; fx.clear(); FREnemy.clearPress();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     btnSkill.style.display = fr.p.smite ? '' : 'none';
@@ -929,12 +974,26 @@
     hud();
   }
   btnHit.onclick = () => { fr.hitBack = !fr.hitBack; hud(); };
+  btnAlly.onclick = () => { if (getHeroDef().id !== FRAlly.ID) { allyOn = !allyOn; setup(); } };
   btnMode.onclick = () => {
     const names = Object.keys(MODES); mode = names[(names.indexOf(mode) + 1) % names.length];
     targets.length = 0; targets.push(...MODES[mode].map(make));
     setup();
   };
-  FRDebug.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
+  // Debug: add or remove a Goblin of one variant; a new one starts a short way off and walks in
+  const keyOf = t => Object.keys(FREnemy.KINDS).find(k => FREnemy.KINDS[k] === t.kind) || '';
+  const count = key => targets.filter(t => keyOf(t) === key).length;
+  function addFoe(key, n) {
+    if (n > 0) {
+      if (targets.length >= 15) return;
+      const side = p.x + 380 < WORLD_LEN - 60 ? 1 : -1, d = goblin(p.x + side * (340 + Math.random() * 60), LANE_TOP + .03 + Math.random() * .25, key);
+      const tg = make(d, targets.length);
+      GROUP_DEFS.push(d); targets.push(tg); fr.dress(tg);
+    } else {
+      for (let i = targets.length - 1; i >= 0; i--) if (keyOf(targets[i]) === key) { targets[i].dead = true; targets.splice(i, 1); GROUP_DEFS.splice(i, 1); break; }
+    }
+  }
+  FRDebug.mount({ group: () => mode === 'group', count, add: addFoe, root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
     setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
 
   function open() {
@@ -1028,5 +1087,5 @@
   window.addEventListener('keyup', e => keys.delete(e.code));
   window.addEventListener('resize', () => { if (running) resize(); });
 
-  window.FreeRoam = { open, close, _test: { fr, fx, targets, pos: p, act: startAct } };
+  window.FreeRoam = { open, close, _test: { ally, step, fr, fx, targets, pos: p, act: startAct } };
 })();
