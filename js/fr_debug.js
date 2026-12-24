@@ -2,7 +2,7 @@
 // fr_combat.js asks withRank / player / level / dummy; freeroam.js calls mount() once. Loaded before both.
 (function () {
   const foe = { lv: null, tier: null, hpMul: null, atkMul: null, def: null, mdef: null };
-  const times = { windup: null, flinch: null, grace: null, dashCd: null, guard: null, guardCd: null, swing: null, rush: null };
+  const times = { windup: null, flinch: null, grace: null, dashCd: null, guard: null, guardCd: null, swing: null, rush: null, dashN: null, dashReset: null, dashLock: null, swap: null };
   const mine = {};                  // by hero id
   let heroId = null;                // the hero picked here; null = your active hero
   const of = id => mine[id] || (mine[id] = {});
@@ -16,7 +16,7 @@
     ['crit', 'Crit %', 0, 100], ['critDmg', 'Crit dmg %', 100, 1000], ['combo', 'Combo %', 0, 100], ['dodge', 'Evasion %', 0, 100],
     ['aspd', 'Attack Speed %', 20, 500], ['spd', 'Movement Speed', 10, 300], ['rank', 'Ability rank', 0, 5]];
 
-  const TIMES = [['windup', 'Enemy wind-up (s)', 0.15, 2], ['flinch', 'Enemy flinch (s)', 0, 1], ['grace', 'Safe after a dash (s)', 0, 1], ['dashCd', 'Dash cooldown (s)', 0.22, 3], ['guard', 'Safe after a hit (s)', 0, 2], ['guardCd', 'Protection cooldown (s)', 0, 5], ['swing', 'Attackers at once', 1, 5], ['rush', 'All attack after (s in crowd)', 0, 60]];
+  const TIMES = [['windup', 'Enemy wind-up (s)', 0.15, 2], ['flinch', 'Enemy flinch (s)', 0, 1], ['grace', 'Safe after a dash (s)', 0, 1], ['dashCd', 'Gap between dashes (s)', 0.22, 3], ['dashN', 'Dashes before cooldown', 1, 10], ['dashReset', 'Dash count resets after (s)', 0, 10], ['dashLock', 'Dash cooldown (s)', 0, 20], ['swap', 'Swap cooldown (s)', 0, 30], ['guard', 'Safe after a hit (s)', 0, 2], ['guardCd', 'Protection cooldown (s)', 0, 5], ['swing', 'Attackers at once', 1, 5], ['rush', 'All attack after (s in crowd)', 0, 60]];
   const tune = (k, def) => has(times[k]) ? times[k] : def;
   const tier = () => has(foe.tier) ? foe.tier : 1;
 
@@ -136,10 +136,10 @@
     const now = { maxhp: p.maxhp, atk: Math.round(p.atype === 'mag' ? p.mp : p.atype === 'hyb' ? p.atk + p.mp : p.atk), def: bl(p.def), mdef: bl(p.mdef),
       crit: Math.round(p.crit * 1000) / 10, critDmg: Math.round(p.critDmg * 100), combo: Math.round(p.combo * 100), dodge: Math.round(p.dodge * 100), aspd: Math.round(p.aspd * 100), spd: Math.round(p.spd),
       rank: has(y.rank) ? y.rank : upOf(h.id, 'ab').u };
-    const hints = { lv: o.targets[0].lv, tier: 1, windup: FREnemy.AI.windup, flinch: FREnemy.AI.flinch, grace: 0.06, dashCd: 0.55, guard: 0.5, guardCd: 1, swing: 2, rush: 4, hpMul: 1, atkMul: 1, def: 'normal', mdef: 'normal' };
+    const hints = { lv: o.targets[0].lv, tier: 1, windup: FREnemy.AI.windup, flinch: FREnemy.AI.flinch, grace: 0.06, dashCd: 0.55, guard: 0.5, guardCd: 1, swing: 2, rush: 4, dashN: 3, dashReset: 1.5, dashLock: 3, swap: 5, hpMul: 1, atkMul: 1, def: 'normal', mdef: 'normal' };
     const row = (group, [k, label, min, max], val, hint) => `<label>${label}<input type="number" inputmode="decimal" data-g="${group}" data-k="${k}" min="${min}" max="${max}" value="${has(val) ? val : ''}" placeholder="${hint}"></label>`;
     show('Debug (blank = the real value)', `<div class="frCols"><div><h4>Enemies</h4>${FOE.map(f => row('foe', f, foe[f[0]], hints[f[0]])).join('')}<h4>Timing</h4>${TIMES.map(f => row('time', f, times[f[0]], hints[f[0]])).join('')}</div>
-      <div><h4>${h.name}</h4>${GROW.map(f => row('you', f, y[f[0]], f[0] === 'lv' ? heroLv(h.id) : 'real')).join('')}${YOU.map(f => row('you', f, y[f[0]], now[f[0]])).join('')}${h.id === FRAlly.ID ? '' : `<h4>Warden (companion)</h4>${GROW.map(f => row('ally', f, of(FRAlly.ID)[f[0]], f[0] === 'lv' ? heroLv(FRAlly.ID) : 'real')).join('')}`}<h4>Goblins in the group</h4><div data-foes></div></div></div>`,
+      <div><h4>${h.name}</h4>${GROW.map(f => row('you', f, y[f[0]], f[0] === 'lv' ? heroLv(h.id) : 'real')).join('')}${YOU.map(f => row('you', f, y[f[0]], now[f[0]])).join('')}${!o.allyId() ? '' : `<h4>Companion</h4>${GROW.map(f => row('ally', f, of(o.allyId())[f[0]], f[0] === 'lv' ? heroLv(o.allyId()) : 'real')).join('')}`}<h4>Goblins in the group</h4><div data-foes></div></div></div>`,
       `<button type="button" data-chase>Stop chasing far: ${FREnemy.rules.giveUp ? 'on' : 'off'}</button><button type="button" data-reset>Reset</button><button type="button" data-ok>Apply</button>`);
     const foes = () => {
       const el = box.querySelector('[data-foes]');
@@ -152,13 +152,13 @@
     box.querySelector('[data-chase]').onclick = e => { FREnemy.rules.giveUp = !FREnemy.rules.giveUp; e.target.textContent = 'Stop chasing far: ' + (FREnemy.rules.giveUp ? 'on' : 'off'); };
     box.querySelector('[data-ok]').onclick = () => {
       box.querySelectorAll('input').forEach(i => {
-        const t = i.dataset.g === 'foe' ? foe : i.dataset.g === 'time' ? times : i.dataset.g === 'ally' ? of(FRAlly.ID) : y, k = i.dataset.k, v = parseFloat(i.value);
+        const t = i.dataset.g === 'foe' ? foe : i.dataset.g === 'time' ? times : i.dataset.g === 'ally' ? of(o.allyId() || h.id) : y, k = i.dataset.k, v = parseFloat(i.value);
         if (!Number.isFinite(v)) t[k] = null;
-        else { t[k] = Math.min(+i.max, Math.max(+i.min, v)); if (k === 'lv' || k === 'tier' || k === 'rank' || k === 'maxhp' || k === 'tier') t[k] = Math.round(t[k]); }
+        else { t[k] = Math.min(+i.max, Math.max(+i.min, v)); if (k === 'lv' || k === 'tier' || k === 'dashN' || k === 'rank' || k === 'maxhp' || k === 'tier') t[k] = Math.round(t[k]); }
       });
       o.setup(); close();
     };
-    box.querySelector('[data-reset]').onclick = () => { FREnemy.rules.giveUp = true; for (const t of [foe, times, y, of(FRAlly.ID)]) for (const k in t) t[k] = null; o.setup(); close(); };
+    box.querySelector('[data-reset]').onclick = () => { FREnemy.rules.giveUp = true; for (const t of [foe, times, y, of(o.allyId() || h.id)]) for (const k in t) t[k] = null; o.setup(); close(); };
   }
 
   window.FRDebug = { heroLv, withRank, player, level, tier, tune, dummy, mount, isOpen, close, pick: () => heroId && HEROES.find(h => h.id === heroId) };

@@ -1,6 +1,11 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '9y', lines: [
+    'Free Roam: the Forest Archer can be your companion. Command him with Follow, Attack or Hold, and swap to take control.',
+    'Free Roam: the Heavy Goblin’s swing hits every hero in front of him.',
+    'Free Roam: three quick dashes, then a 3 second wait.',
+  ] },
   { v: '9x', lines: [
     'Free Roam Debug: set the level and tier of your hero and the Warden, and add or remove Goblins.',
   ] },

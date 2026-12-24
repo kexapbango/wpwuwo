@@ -20,7 +20,7 @@
   const KINDS = {
     fast:  { name: 'Fast Goblin', hp: .6, atk: .7, spd: 1.5, windup: .4, size: .85, tint: '#ffd000' },
     hard:  { name: 'Hard Goblin', hp: 1, atk: 1.8, spd: .9, windup: .65, size: 1, tint: '#9a35d6' },
-    heavy: { name: 'Heavy Goblin', hp: 2.5, atk: 1, spd: .6, windup: .6, size: 1.25, tint: '#6d86a6' },
+    heavy: { name: 'Heavy Goblin', area: true, hp: 2.5, atk: 1, spd: .6, windup: .6, size: 1.25, tint: '#6d86a6' },
   };
   // max = wind-ups at once per hero, lifted after `after` s in a crowd (crowd = this many in reach), back after `clear` s out of it;
   // gap = seconds between two wind-ups starting (rushGap once lifted); wake = a noticing enemy alerts others this close
@@ -123,7 +123,8 @@
     if (tg.st === 'windup') {
       if (tg.stT >= windupOf(tg)) {
         const aim = env.heroes.find(h => h.id === tg.aim);       // where he is now, not where he was
-        if (aim && !aim.down && inReach(tg, aim)) env.strike(tg, aim);
+        if (tg.kind && tg.kind.area) { for (const h of env.heroes) if (!h.down && inReach(tg, h)) env.strike(tg, h); }      // an area swing hits every hero in front
+        else if (aim && !aim.down && inReach(tg, aim)) env.strike(tg, aim);
         tg.cool = AI.recover * 100 / tg.spd; set(tg, 'recover');
       }
       return;

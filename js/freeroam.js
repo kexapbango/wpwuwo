@@ -98,6 +98,12 @@
       right: 12px; bottom: 96px; width: 58px; height: 58px; font-size: 10px;
       background: radial-gradient(circle at 35% 30%, #5ec79a, #246e52);
     }
+    #frSwap { right: 15px; bottom: 164px; width: 52px; height: 52px; background: #2a2118 center top / cover no-repeat; font-size: 14px; text-shadow: 0 1px 3px #000; }
+    #frSwap span { position: absolute; left: 0; right: 0; bottom: 2px; }
+    #frSwap.cd { filter: brightness(.45); }
+    #frDots { position: absolute; left: 0; right: 0; bottom: 5px; font: normal 8px system-ui; letter-spacing: 1px; }
+    #frCmd { position: absolute; z-index: 5; left: max(16px, env(safe-area-inset-left)); bottom: 172px; display: flex; gap: 6px; }
+    #frCmd .frTog { padding: 6px 10px; font-size: 11px; }
     #frLeftHud { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
     #frHpBar { width: 180px; height: 10px; border-radius: 6px; background: rgba(18,13,9,0.8); border: 1px solid rgba(212,168,79,0.55); overflow: hidden; }
     #frHpFill { display: block; height: 100%; width: 100%; background: #5fc46b; }
@@ -150,8 +156,10 @@
     </div>
     <div id="frJoyZone" aria-label="Move area"></div>
     <div id="frJoy"><div id="frKnob"></div></div>
+    <div id="frCmd"><button type="button" class="frTog" data-m="follow">Follow</button><button type="button" class="frTog" data-m="attack">Attack</button><button type="button" class="frTog" data-m="hold">Hold</button></div>
     <div id="frBtns">
-      <button id="frDash" class="frAct" type="button">DASH<span class="frCd" id="frDashCd"></span></button>
+      <button id="frSwap" class="frAct" type="button"><span>⇄</span></button>
+      <button id="frDash" class="frAct" type="button">DASH<i id="frDots"></i><span class="frCd" id="frDashCd"></span></button>
       <button id="frSkill" class="frAct" type="button">SMITE<span class="frCd" id="frSkillCd"></span></button>
       <button id="frAtk" class="frAct" type="button">ATK</button>
     </div>
@@ -176,6 +184,7 @@
   const btnHit = document.getElementById('frHitBack');
   const btnMode = document.getElementById('frMode');
   const btnAlly = document.getElementById('frAlly');
+  const btnSwap = document.getElementById('frSwap'), cmdEl = document.getElementById('frCmd'), dotsEl = document.getElementById('frDots');
   document.getElementById('frExit').onclick = close;
 
   // Background & prop images (reuses current arc art with fallback to assets/scene/)
@@ -276,7 +285,9 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  let ctrl = null;      // the hero you swapped to
   function getHeroDef() {
+    if (ctrl) return ctrl;
     const h = FRDebug.pick() || hero();
     return h && h.spr ? h : HEROES[0];
   }
@@ -361,6 +372,7 @@
     heroFloat: (text, color) => addFloat(p.x, heroY() - Math.random() * 0.05, text, color),
     hurtTarget(tg, dir, big) {
       tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * (big ? 16 : 9);
+      if (dir) aimed = tg;
       if (tg.ai) FREnemy.hurt(tg, dir ? 'you' : null); else if (dir) tg.facing = -dir;
       hitStop = Math.max(hitStop, big ? 0.042 : 0.024);
       doShake(big ? 0.16 : 0.09, big ? 7 : 3.5);
@@ -377,13 +389,21 @@
     heroUp() { p.anim = 'idle'; p.animT = 0; p.loop = true; spawnDust(p.x, p.y, 14, '#fff2c2'); },
   });
 
-  let allyOn = false;
+  let allyPick = null, aimed = null, swapCd = 0;
+  const allyFx = FRShots.create({ targets, land: (shot, tg, dir) => ally.fight.land(shot, tg, dir), dust: (x, y) => spawnDust(x, y, 4, '#d8c49a') });
+  function allyShot(a, shot, dir, homing) {
+    const def = a.def();
+    allyFx.fire({ kind: def.proj, shot, homing, dir, x: a.x, y: a.y, sc: scaleAt(a.y), th: def.proj === 'knife' && typeof heroThrown === 'function' ? heroThrown(def) : null });
+  }
   const allyFloat = (text, color) => addFloat(ally.x, ally.y - 0.13 - Math.random() * 0.05, text, color);
   const ally = FRAlly.create({
-    targets, leader: () => p, speedX: MOVE_SPEED_X, speedY: MOVE_SPEED_Y, height: () => Math.max(1, H), top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
+    targets, leader: () => p, aimed: () => aimed, range: def => isRanged(def) ? { arrow: 600, knife: 380 }[def.proj] || 500 : 0, speedX: MOVE_SPEED_X, speedY: MOVE_SPEED_Y, height: () => Math.max(1, H), top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
     view: (a, play) => ({
-      launch: shot => { const dir = a.facing; fx.later(FRAlly.NEAR.hit, () => { if (!a.fight.down) fx.thrust(a, dir, scaleAt(a.y), MELEE_REACH, shot.crit, () => a.swing(MELEE_REACH, dir, shot)); }); },
-      counter() {},
+      launch: shot => { const dir = a.facing; fx.later(FRAlly.NEAR.hit, () => {
+        if (a.fight.down) return;
+        if (isRanged(a.def())) allyShot(a, shot, dir); else fx.thrust(a, dir, scaleAt(a.y), MELEE_REACH, shot.crit, () => a.swing(MELEE_REACH, dir, shot));
+      }); },
+      counter: (shot, tg) => allyShot(a, shot, tg.x >= a.x ? 1 : -1, tg),
       float: (tg, text, color, big) => addFloat(tg.x, tg.y - 0.09, text, color, big),
       heroFloat: allyFloat,
       hurtTarget(tg, dir, big) {
@@ -399,6 +419,23 @@
       heroUp() { play('idle', true); spawnDust(a.x, a.y, 14, '#fff2c2'); },
     }),
   });
+
+  // you take over the companion; he takes over your hero
+  function swap() {
+    const f = ally.fight;
+    if (!ally.on || f.down || (swapCd > 0 && !fr.down)) return;
+    for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'resolve', 'idle', 'rgnT', 'smiteCd', 'smiteFail', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
+    for (const k of ['x', 'y', 'facing']) [p[k], ally[k]] = [ally[k], p[k]];
+    const mine = getHeroDef().id; ctrl = ally.def(); ally.id = mine;
+    fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); aimed = null;
+    const other = id => id === 'you' ? 'ally' : id === 'ally' ? 'you' : id;      // enemies stay on the same hero
+    for (const t of targets) { t.tgt = other(t.tgt); t.aim = other(t.aim); if (t.hits) t.hits = Object.fromEntries(Object.entries(t.hits).map(([k, v]) => [other(k), v])); }
+    Object.assign(p, { act: null, bufAtk: false, vx: 0, vy: 0, z: 0, hurtT: 0, safeT: 0, anim: fr.down ? 'die' : 'idle', animT: fr.down ? 9 : 0, loop: !fr.down });
+    Object.assign(ally, { anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, back: 0 }); ally.command(ally.mode);
+    swapCd = FRDebug.tune('swap', 5);
+    btnSkill.style.display = fr.p.smite ? '' : 'none';
+    hud();
+  }
 
   // an enemy's blow connects
   function strike(tg, h) {
@@ -422,7 +459,9 @@
       p.act = { kind, anim: an, grounded: hasSlide, t: 0, dur: DASH_DUR, dx: dx * DASH_SPEED, dy: dy * DASH_SPEED * 0.52 };
       p.anim = an; p.animT = 0; p.loop = !hasSlide && an === 'run';
       p.bufAtk = false;
-      p.dashCd = FRDebug.tune('dashCd', DASH_CD);
+      p.dashN = (p.dashN || 0) + 1; p.dashIdle = 0;
+      if (p.dashN >= FRDebug.tune('dashN', 3)) { p.dashCd = FRDebug.tune('dashLock', 3); p.dashN = 0; p.dashLocked = true; }
+      else { p.dashCd = FRDebug.tune('dashCd', DASH_CD); p.dashLocked = false; }
       p.safeT = DASH_DUR + FRDebug.tune('grace', DASH_GRACE);
       p.afterT = 0;
       spawnDust(p.x, p.y, 9, '#f5d98e');
@@ -489,6 +528,9 @@
 
     if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
     if (p.hurtT > 0) p.hurtT = Math.max(0, p.hurtT - dt);
+    if (p.dashCd <= 0) p.dashLocked = false;
+    if ((p.dashIdle = (p.dashIdle || 0) + dt) >= FRDebug.tune('dashReset', 1.5)) p.dashN = 0;
+    if (swapCd > 0) swapCd = Math.max(0, swapCd - dt);
     if (p.safeT > 0) p.safeT = Math.max(0, p.safeT - dt);
     fr.update(dt, targets, inReach);
     if (ally.on) ally.update(dt);
@@ -567,6 +609,7 @@
     p.y = Math.max(LANE_TOP, Math.min(LANE_BOT, p.y));
 
     fx.update(dt);
+    allyFx.update(dt);
 
     // Update slash arcs
     for (let i = slashes.length - 1; i >= 0; i--) {
@@ -621,6 +664,16 @@
     // Update HUD overlays
     btnDash.classList.toggle('cd', p.dashCd > 0);
     cdDashEl.textContent = p.dashCd > 0 ? p.dashCd.toFixed(1) : '';
+    const max = FRDebug.tune('dashN', 3), left = p.dashLocked ? 0 : max - (p.dashN || 0);
+    dotsEl.textContent = '●'.repeat(Math.max(0, left)) + '○'.repeat(Math.max(0, max - left));
+    cmdEl.style.display = btnSwap.style.display = ally.on ? '' : 'none';
+    if (ally.on) {
+      for (const b of cmdEl.children) b.classList.toggle('on', b.dataset.m === ally.mode);
+      const face = `url("${portrait(ally.def().spr)}")`, cool = fr.down ? 0 : swapCd;
+      if (btnSwap.dataset.face !== face) { btnSwap.dataset.face = face; btnSwap.style.backgroundImage = face; }
+      btnSwap.classList.toggle('cd', cool > 0 || !!ally.fight.down);
+      setText(btnSwap.firstElementChild, cool > 0 ? cool.toFixed(1) : '⇄');
+    }
     btnSkill.classList.toggle('cd', fr.smiteCd > 0);
     cdSkillEl.textContent = fr.smiteCd > 0 ? fr.smiteCd.toFixed(1) : '';
     hud();
@@ -632,11 +685,11 @@
   const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function hud() {
     const def = getHeroDef();
-    setText(infoEl, `${def.name} · Lv ${FRDebug.heroLv(def.id)} · HP ${fr.hp} / ${fr.p.maxhp}${ally.on ? ` · Warden ${ally.fight.hp}` : ''}`);
+    setText(infoEl, `${def.name} · Lv ${FRDebug.heroLv(def.id)} · HP ${fr.hp} / ${fr.p.maxhp}${ally.on ? ` · ${ally.def().name} ${ally.fight.hp}` : ''}`);
     setText(abilEl, fr.abilityText());
     hpFill.style.width = (100 * fr.hp / fr.p.maxhp) + '%';
     setText(btnMode, 'Enemy: ' + mode);
-    setText(btnAlly, def.id === FRAlly.ID ? 'Companion: none (you are the Warden)' : 'Companion: ' + (allyOn ? 'Warden' : 'none'));
+    setText(btnAlly, 'Companion: ' + (ally.on ? ally.def().name : 'none'));
     btnHit.style.display = mode === 'dummies' ? '' : 'none';
     setText(btnHit, 'Hit back: ' + (fr.hitBack ? 'on' : 'off'));
     btnHit.classList.toggle('on', fr.hitBack);
@@ -777,7 +830,7 @@
     const by = y - Rig.top(def.spr) * sc - 10;
     ctx.fillStyle = 'rgba(18,13,9,0.78)'; ctx.fillRect(x - 33, by - 1, 66, 8);
     ctx.fillStyle = '#6fce6a'; ctx.fillRect(x - 32, by, 64 * f.hp / f.p.maxhp, 6);
-    ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#cfeecb'; ctx.fillText('Warden', x, by - 5);
+    ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#cfeecb'; ctx.fillText(def.name, x, by - 5);
     ctx.restore();
   }
 
@@ -922,6 +975,7 @@
 
     // Arrows, knives, orbs, spear thrusts
     fx.draw(ctx, camX, H);
+    allyFx.draw(ctx, camX, H);
 
     // Smite
     for (const b of bolts) {
@@ -965,8 +1019,9 @@
 
   // a fresh hero and fresh dummies: stats are read from the save every time the screen opens
   function setup() {
+    ctrl = null; aimed = null; swapCd = 0; allyFx.clear(); Object.assign(p, { dashN: 0, dashLocked: false });
     fr.reset(getHeroDef(), targets);
-    ally.on = allyOn && getHeroDef().id !== FRAlly.ID; ally.setup();
+    ally.on = !!allyPick && allyPick !== getHeroDef().id; if (ally.on) ally.id = allyPick; ally.setup();
     slashes.length = floats.length = bolts.length = 0; fx.clear(); FREnemy.clearPress();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     btnSkill.style.display = fr.p.smite ? '' : 'none';
@@ -974,7 +1029,13 @@
     hud();
   }
   btnHit.onclick = () => { fr.hitBack = !fr.hitBack; hud(); };
-  btnAlly.onclick = () => { if (getHeroDef().id !== FRAlly.ID) { allyOn = !allyOn; setup(); } };
+  btnAlly.onclick = () => {
+    ctrl = null;
+    const list = [null, ...FRAlly.IDS.filter(id => id !== getHeroDef().id)];
+    allyPick = list[(list.indexOf(ally.on ? ally.id : null) + 1) % list.length]; setup();
+  };
+  btnSwap.addEventListener('pointerdown', e => { e.preventDefault(); swap(); });
+  for (const b of cmdEl.children) b.addEventListener('pointerdown', e => { e.preventDefault(); ally.command(b.dataset.m); hud(); });
   btnMode.onclick = () => {
     const names = Object.keys(MODES); mode = names[(names.indexOf(mode) + 1) % names.length];
     targets.length = 0; targets.push(...MODES[mode].map(make));
@@ -993,7 +1054,7 @@
       for (let i = targets.length - 1; i >= 0; i--) if (keyOf(targets[i]) === key) { targets[i].dead = true; targets.splice(i, 1); GROUP_DEFS.splice(i, 1); break; }
     }
   }
-  FRDebug.mount({ group: () => mode === 'group', count, add: addFoe, root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
+  FRDebug.mount({ allyId: () => ally.on ? ally.id : null, group: () => mode === 'group', count, add: addFoe, root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
     setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
 
   function open() {
@@ -1082,10 +1143,11 @@
     if (e.code === 'KeyJ' || e.code === 'KeyZ') startAct('attack');
     else if (e.code === 'KeyK' || e.code === 'KeyX') startAct('skill');
     else if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') startAct('dash');
+    else if (e.code === 'KeyQ') swap();
     else if (e.code === 'Escape') close();
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
   window.addEventListener('resize', () => { if (running) resize(); });
 
-  window.FreeRoam = { open, close, _test: { ally, step, fr, fx, targets, pos: p, act: startAct } };
+  window.FreeRoam = { open, close, _test: { swap, ally, step, fr, fx, targets, pos: p, act: startAct } };
 })();
