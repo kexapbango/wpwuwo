@@ -8,7 +8,7 @@
     FIGHT_END: 5,        // seconds without a hit (either way) before the fight counts as over
     COMBO_GAP: 0.18,
     SMITE_ROUNDS: 3, SMITE_RANGE: 560, SPLASH_RANGE: 320,
-    REVIVE: 3,
+    GUARD: 0.5, REVIVE: 3,
   };
   const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -37,7 +37,7 @@
 
     function endFight() { F.attacks = 0; F.opened = false; F.resolve = 0; F.rgnT = 0; }
     function reset(h, targets) {
-      F.h = h; F.p = stats(h); F.hp = F.p.maxhp; F.down = 0; F.idle = 99; F.smiteCd = 0; F.smiteFail = false; F.queue.length = 0; endFight();
+      F.h = h; F.p = stats(h); F.hp = F.p.maxhp; F.down = 0; F.guard = 0; F.idle = 99; F.smiteCd = 0; F.smiteFail = false; F.queue.length = 0; endFight();
       targets.forEach(dress);
     }
     const touch = () => { F.idle = 0; };
@@ -131,7 +131,7 @@
       if (r && F.resolve < r.max) { F.resolve++; view.heroFloat('Resolve x' + F.resolve, '#ffb27f'); }
     }
     function enemyHit(tg) {
-      if (tg.dead || F.down || view.safe()) return;        // a dash cannot be hit
+      if (tg.dead || F.down || F.guard > 0 || view.safe()) return;      // a dash or the moment after a hit cannot be hit
       const p = F.p; touch();
       if (Math.random() < p.dodge) {
         view.heroFloat('Miss!', '#9fe3ff'); view.heroDodge();
@@ -153,6 +153,7 @@
       F.hp = Math.max(0, F.hp - dmg);
       view.heroFloat('-' + dmg + (blocked ? ' Block' : '') + domTag(), blocked ? '#9fd0ff' : DMG_COL[tg.dtype]);
       view.heroHurt(dmg > p.maxhp * .15);
+      F.guard = FRDebug.tune('guard', FR.GUARD);
       stack();
       if (F.hp > 0 && p.swChance && Math.random() < p.swChance) heal(raw * p.swHeal);      // Second Wind
       if (p.thorns) {
@@ -168,6 +169,7 @@
     function update(dt, targets, inReach) {
       if (F.smiteCd > 0) F.smiteCd = Math.max(0, F.smiteCd - dt);
       F.idle += dt;
+      if (F.guard > 0) F.guard = Math.max(0, F.guard - dt);
       if (F.idle >= FR.FIGHT_END && (F.attacks || F.resolve || F.opened)) endFight();
       if (F.down) {
         F.down = Math.max(0, F.down - dt);

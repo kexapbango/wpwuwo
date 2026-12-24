@@ -690,7 +690,12 @@
       if (tg.ai && !tg.dead) [an, t, loop] = FREnemy.pose(tg, name => Rig.has(tg.id, name));
       const w = tg.ai && !tg.dead ? FREnemy.warn(tg) : null;
       if (w) drawWarned(tg, w, an, t, loop, sx, sy, sc);
-      else Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing > 0, sc, tg.flash, null, skinOf(tg) && { skin: skinOf(tg) });      // creature rigs face left
+      else {      // creature rigs face left
+        ctx.save();
+        if (tg.rush && !tg.dead) { ctx.translate(sx, sy); ctx.rotate(tg.facing * 0.09); ctx.translate(-sx, -sy); }      // leans in when all may attack
+        Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing > 0, sc, tg.flash, null, skinOf(tg) && { skin: skinOf(tg) });
+        ctx.restore();
+      }
     } else {
       ctx.fillStyle = tg.flash > 0 ? '#fff' : '#8a5248';
       ctx.fillRect(sx - 20, sy - 68, 40, 68);
@@ -719,6 +724,19 @@
       }
     }
     ctx.restore();
+  }
+
+  // nothing can hurt you: the hero fades to white and back, on the spare canvas like a warning
+  function drawGuarded(id, an, x, y, sc, wp) {
+    const half = 260 * sc, up = 340 * sc, h = up + 60 * sc, pw = Math.ceil(half * 2 * dpr), ph = Math.ceil(h * dpr);
+    if (spare.width < pw || spare.height < ph) { spare.width = Math.max(spare.width, pw); spare.height = Math.max(spare.height, ph); }
+    sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, spare.width, spare.height);
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    Rig.draw(sctx, id, an, p.animT, p.loop, half, up, p.facing < 0, sc, p.hurtT * 3, null, wp);
+    sctx.globalCompositeOperation = 'source-atop'; sctx.globalAlpha = .8 * (.5 - .5 * Math.cos(Math.PI * 8 * fr.guard)); sctx.fillStyle = '#ffffff';
+    sctx.fillRect(0, 0, half * 2, h);
+    sctx.globalCompositeOperation = 'source-over'; sctx.globalAlpha = 1;
+    ctx.drawImage(spare, 0, 0, pw, ph, x - half, y - up, pw / dpr, ph / dpr);
   }
 
   function drawHeroAndGhosts() {
@@ -761,7 +779,8 @@
 
     if (canRig) {
       const an = Rig.has(def.spr, p.anim) ? p.anim : 'idle';
-      Rig.draw(ctx, def.spr, an, p.animT, p.loop, hx, hy - p.z, p.facing < 0, sc, p.hurtT * 3, null, wp);
+      if (fr.guard > 0 && !fr.down) drawGuarded(def.spr, an, hx, hy - p.z, sc, wp);
+      else Rig.draw(ctx, def.spr, an, p.animT, p.loop, hx, hy - p.z, p.facing < 0, sc, p.hurtT * 3, null, wp);
     } else {
       ctx.fillStyle = '#f5d98e';
       ctx.fillRect(hx - 18, hy - 72 - p.z, 36, 72);
@@ -822,7 +841,7 @@
 
     // Y-sorted draw list: props, targets, hero
     const drawList = PROPS.map(pr => ({ y: pr.y, fn: () => drawProp(pr) }));
-    for (const tg of targets) drawList.push({ y: tg.y, fn: () => drawTarget(tg) });
+    for (const tg of targets) drawList.push({ y: tg.st !== 'windup' ? tg.y : tg.y < p.y ? p.y - 1e-4 : tg.y + 1, fn: () => drawTarget(tg) });      // a wind-up is over the other enemies, never over a hero who is in front of it
     drawList.push({ y: p.y, fn: drawHeroAndGhosts });
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.fn();
@@ -903,7 +922,7 @@
   // a fresh hero and fresh dummies: stats are read from the save every time the screen opens
   function setup() {
     fr.reset(getHeroDef(), targets);
-    slashes.length = floats.length = bolts.length = 0; fx.clear();
+    slashes.length = floats.length = bolts.length = 0; fx.clear(); FREnemy.clearPress();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     btnSkill.style.display = fr.p.smite ? '' : 'none';
     combo = 0;

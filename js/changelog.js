@@ -1,6 +1,10 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '9u', lines: [
+    'Free Roam: Goblins press in all around you. Two attack at once, and all of them if you stay in the crowd.',
+    'Free Roam: after a hit you pulse white, and nothing can hurt you for half a second.',
+  ] },
   { v: '9t', lines: [
     'Free Roam: a group of five Goblins. About two attack at once while the others circle and wait.',
     'Free Roam: three new Goblins: a fast yellow one, a hard-hitting purple one and a big blue-grey one.',
