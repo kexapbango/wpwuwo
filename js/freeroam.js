@@ -397,7 +397,9 @@
   }
   const allyFloat = (text, color) => addFloat(ally.x, ally.y - 0.13 - Math.random() * 0.05, text, color);
   const ally = FRAlly.create({
-    targets, leader: () => p, aimed: () => aimed, range: def => isRanged(def) ? { arrow: 600, knife: 380 }[def.proj] || 500 : 0, speedX: MOVE_SPEED_X, speedY: MOVE_SPEED_Y, height: () => Math.max(1, H), top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
+    targets, leader: () => p, aimed: () => aimed, screen: () => ({ l: camX, r: camX + W }),
+    leaderHp: () => fr.hp / fr.p.maxhp, leaderMoving: () => Math.hypot(p.vx, p.vy) > 22 || !!readInput().x,
+    dash: { speed: DASH_SPEED, cd: DASH_CD, dur: () => DASH_DUR, grace: () => FRDebug.tune('grace', DASH_GRACE), tune: (k, d) => FRDebug.tune(k, d) }, range: def => isRanged(def) ? { arrow: 600, knife: 380 }[def.proj] || 500 : 0, speedX: MOVE_SPEED_X, speedY: MOVE_SPEED_Y, height: () => Math.max(1, H), top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
     view: (a, play) => ({
       launch: shot => { const dir = a.facing; fx.later(FRAlly.NEAR.hit, () => {
         if (a.fight.down) return;
@@ -412,7 +414,7 @@
         spawnDust(tg.x, tg.y, 4, '#ffd28a');
       },
       killTarget(tg) { tg.dead = true; tg.deadT = 0; tg.respawnT = 2.2; spawnDust(tg.x, tg.y, 14, '#f5d98e'); },
-      safe: () => false,
+      safe: () => a.safe > 0,
       heroDodge() { spawnDust(a.x, a.y, 5, '#9fe3ff'); },
       heroHurt() { a.hurtT = 0.22; },
       heroDown() { a.act = 0; a.anim = ''; play('die', false); allyFloat('Down!', '#ff9f9f'); },
