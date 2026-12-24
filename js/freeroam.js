@@ -142,7 +142,6 @@
       <div id="frRightHud">
         <div id="frCombo">0 HIT</div>
         <button id="frHitBack" class="frTog" type="button"></button>
-        <button id="frHpMul" class="frTog" type="button"></button>
         <button id="frExit" type="button">Exit</button>
       </div>
     </div>
@@ -172,7 +171,6 @@
   const hpFill = document.getElementById('frHpFill');
   const abilEl = document.getElementById('frAbil');
   const btnHit = document.getElementById('frHitBack');
-  const btnHp = document.getElementById('frHpMul');
   document.getElementById('frExit').onclick = close;
 
   // Background & prop images (reuses current arc art with fallback to assets/scene/)
@@ -276,7 +274,7 @@
   }
 
   function getHeroDef() {
-    const h = hero();
+    const h = FRDebug.pick() || hero();
     return h && h.spr ? h : HEROES[0];
   }
 
@@ -599,8 +597,6 @@
     hpFill.style.width = (100 * fr.hp / fr.p.maxhp) + '%';
     setText(btnHit, 'Hit back: ' + (fr.hitBack ? 'on' : 'off'));
     btnHit.classList.toggle('on', fr.hitBack);
-    setText(btnHp, 'Dummy HP ×' + fr.hpMul);
-    btnHp.classList.toggle('on', fr.hpMul > 1);
   }
 
   function tileLayer(im, y, h, parallax) {
@@ -861,7 +857,7 @@
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
-    step(dt);
+    if (!FRDebug.isOpen()) step(dt);      // the game waits while a panel is open
     draw();
     raf = requestAnimationFrame(loop);
   }
@@ -876,7 +872,8 @@
     hud();
   }
   btnHit.onclick = () => { fr.hitBack = !fr.hitBack; hud(); };
-  btnHp.onclick = () => { fr.hpMul = fr.hpMul > 1 ? 1 : 10; targets.forEach(fr.dress); hud(); };
+  FRDebug.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
+    setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
 
   function open() {
     loadBg();
@@ -890,6 +887,7 @@
 
   function close() {
     running = false;
+    FRDebug.close();
     cancelAnimationFrame(raf);
     root.classList.remove('on');
     joy.id = null; joy.dx = 0; joy.dy = 0;
@@ -956,6 +954,7 @@
   // Keyboard fallback
   window.addEventListener('keydown', e => {
     if (!running) return;
+    if (FRDebug.isOpen()) { if (e.code === 'Escape') FRDebug.close(); return; }
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;

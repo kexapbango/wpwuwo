@@ -13,16 +13,16 @@
   const rand = (a, b) => a + Math.random() * (b - a);
 
   function create(view) {
-    const F = { h: null, p: null, hp: 0, down: 0, attacks: 0, opened: false, resolve: 0, idle: 99, rgnT: 0, smiteCd: 0, smiteFail: false, hitBack: false, hpMul: 1, queue: [] };
+    const F = { h: null, p: null, hp: 0, down: 0, attacks: 0, opened: false, resolve: 0, idle: 99, rgnT: 0, smiteCd: 0, smiteFail: false, hitBack: false, queue: [] };
     const later = (sec, fn) => F.queue.push({ t: sec, fn });
 
     function stats(h) {
-      const p = heroBase(h);
+      const p = FRDebug.withRank(h.id, () => heroBase(h));
       p.maxhp = Math.round(p.maxhp); p.spd = Math.max(10, p.spd); p.aspd = Math.max(.2, p.aspd); p.dom = domsOf(h);
       p.dres = Math.min(DOMR.cap, p.dres); p.steal = Math.min(.2, p.steal); p.vamp = Math.min(.2, p.vamp);
-      return p;
+      return FRDebug.player(h.id, p);
     }
-    const level = () => Math.max(1, Math.min(60, 1 + upOf(F.h.id, 'lv').u));      // dummies match the hero's level, within the three arcs' 1-60
+    const level = () => FRDebug.level(Math.max(1, Math.min(100, 1 + upOf(F.h.id, 'lv').u)));      // dummies match the hero's level unless Debug sets one
 
     // a practice dummy: a normal enemy of its kind at the arc's last day, no role
     function dress(tg) {
@@ -30,8 +30,9 @@
       Object.assign(tg, {
         lv, dom: d.dom || [], atk: E.lvAtk * (lv + 10) / 11, def: (d.def || 0) * k, mdef: (d.mdef == null ? d.def || 0 : d.mdef) * k,
         dtype: d.dtype || 'phys', spd: d.spd || 100, combo: d.combo || 0, resil: d.resil || 0, eres: d.eres || 0,
-        hp: Math.max(1, Math.round(E.lvHp * (lv + 5) / 6)) * F.hpMul,
+        hp: Math.max(1, Math.round(E.lvHp * (lv + 5) / 6)),
       });
+      FRDebug.dummy(tg);
       revive(tg);
     }
     function revive(tg) { Object.assign(tg, { curHp: tg.hp, dead: false, stunT: 0, vulnT: 0, paraT: 0, blindT: 0, swingCd: 0.6, swingT: 0 }); }

@@ -1,6 +1,9 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '9q', lines: [
+    'Free Roam: Hero, Stats and Debug buttons. Switch hero, and set dummy level (up to 100), HP and ATK multipliers, DEF and your own stats.',
+  ] },
   { v: '9p', lines: [
     'Free Roam: arrows arc, knives fly flat and dip, the orb spins. Each has its own range.',
     'Free Roam: the Forest Archer shoots his own arrow, and the Scout throws the dagger he holds.',
