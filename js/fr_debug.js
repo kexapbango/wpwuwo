@@ -144,7 +144,7 @@
     const foes = () => {
       const el = box.querySelector('[data-foes]');
       if (!o.group()) { el.textContent = 'Set Enemy to group to add or remove.'; return; }
-      el.innerHTML = [['', 'Goblin'], ['fast', 'Fast'], ['hard', 'Hard'], ['heavy', 'Heavy']].map(([k, n]) =>
+      el.innerHTML = [['', 'Goblin'], ['fast', 'Fast'], ['hard', 'Hard'], ['heavy', 'Heavy'], ['bow', 'Archer']].map(([k, n]) =>
         `<label>${n}: ${o.count(k)} <span><button type="button" data-n="-1" data-f="${k}">−</button> <button type="button" data-n="1" data-f="${k}">+</button></span></label>`).join('');
       el.querySelectorAll('button').forEach(b => b.onclick = () => { o.add(b.dataset.f, +b.dataset.n); foes(); });
     };

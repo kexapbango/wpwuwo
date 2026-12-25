@@ -239,7 +239,7 @@
   // live enemies (js/fr_enemy.js): a group of five or one; or the still practice dummies. id = rig
   const ENEMY_DEFS = [{ id: 'goblin', name: 'Goblin', x: 900, y: 0.72, sc: 0.85, ai: true }];
   const goblin = (x, y, key) => { const kind = FREnemy.KINDS[key]; return { ...ENEMY_DEFS[0], x, y, ...(kind && { kind, name: kind.name, sc: 0.85 * kind.size }) }; };
-  const GROUP_DEFS = [goblin(900, 0.72), goblin(1020, 0.61), goblin(1080, 0.82, 'fast'), goblin(1180, 0.68, 'hard'), goblin(1260, 0.78, 'heavy')];
+  const GROUP_DEFS = [goblin(900, 0.72), goblin(1020, 0.61), goblin(1080, 0.82, 'fast'), goblin(1180, 0.68, 'hard'), goblin(1260, 0.78, 'heavy'), goblin(1340, 0.66, 'bow')];
   const DUMMY_DEFS = [
     { id: 'goblin', name: 'Goblin', x: 820, y: 0.72, sc: 0.85 },
     { id: 'satyr1', name: 'Satyr', x: 1140, y: 0.65, sc: 0.92 },
@@ -250,7 +250,8 @@
   const MODES = { group: GROUP_DEFS, one: ENEMY_DEFS, dummies: DUMMY_DEFS };
   let mode = 'group';
   const targets = MODES[mode].map(make);      // shared with the shots, the rules and the panels: change it in place
-  const SMITE_FX = { smite: { src: 'assets/fx/smite.png', fw: 376, fh: 352, ax: 188, ay: 296 }, judge: { src: 'assets/fx/smite_judgement.png', fw: 484, fh: 352, ax: 242, ay: 296 } };
+  // 24 fps flipbooks, pivot (ax, ay) on the ground; size = drawn px per cell px, as a share of the screen height
+  const SMITE_FX = { smite: { src: 'assets/fx/smite.webp', fw: 360, fh: 480, cols: 8, n: 56, ax: 180, ay: 408, size: .95 / 480 }, judge: { src: 'assets/fx/smite_judgement.webp', fw: 400, fh: 320, cols: 10, n: 74, ax: 200, ay: 272, size: 1 / 385 } };
   for (const f of Object.values(SMITE_FX)) { f.img = new Image(); f.img.src = f.src + '?v=' + VER; }
 
   // State
@@ -385,7 +386,7 @@
     killTarget(tg) { tg.dead = true; tg.deadT = 0; tg.respawnT = 2.2; spawnDust(tg.x, tg.y, 14, '#f5d98e'); },
     safe: () => p.safeT > 0,
     swing(tg) { tg.atkT = 0; tg.facing = p.x >= tg.x ? 1 : -1; },
-    smiteFx(tg, judge, small) { bolts.push({ tg, kind: judge ? 'judge' : 'smite', small, t: 0 }); },
+    smiteFx(spot, judge) { bolts.push({ x: spot.x, y: spot.y, kind: judge ? 'judge' : 'smite', t: 0 }); },
     heroDodge() { spawnDust(p.x, p.y, 5, '#9fe3ff'); },
     heroHurt(heavy) { p.hurtT = 0.22; combo = 0; doShake(heavy ? 0.18 : 0.08, heavy ? 8 : 3); },
     heroDown() { p.act = null; p.bufAtk = false; p.z = 0; p.vx = p.vy = 0; p.anim = 'die'; p.animT = 0; p.loop = false; fx.clear(); addFloat(p.x, heroY(), 'Down!', '#ff9f9f', true); },
@@ -411,7 +412,7 @@
       counter: (shot, tg) => allyShot(a, shot, tg.x >= a.x ? 1 : -1, tg),
       float: (tg, text, color, big) => addFloat(tg.x, tg.y - 0.09, text, color, big),
       heroFloat: allyFloat,
-      smiteFx(tg, judge, small) { bolts.push({ tg, kind: judge ? 'judge' : 'smite', small, t: 0 }); },
+      smiteFx(spot, judge) { bolts.push({ x: spot.x, y: spot.y, kind: judge ? 'judge' : 'smite', t: 0 }); },
       hurtTarget(tg, dir, big) {
         tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * 9;
         if (tg.ai) FREnemy.hurt(tg, dir ? 'ally' : null); else if (dir) tg.facing = -dir;
@@ -433,7 +434,7 @@
     for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'resolve', 'idle', 'rgnT', 'smiteCd', 'smiteFail', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
     for (const k of ['x', 'y', 'facing']) [p[k], ally[k]] = [ally[k], p[k]];
     const mine = getHeroDef().id; ctrl = ally.def(); ally.id = mine;
-    fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); aimed = null;
+    fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); foeArrows.length = 0; aimed = null;
     const other = id => id === 'you' ? 'ally' : id === 'ally' ? 'you' : id;      // enemies stay on the same hero
     for (const t of targets) { t.tgt = other(t.tgt); t.aim = other(t.aim); if (t.hits) t.hits = Object.fromEntries(Object.entries(t.hits).map(([k, v]) => [other(k), v])); }
     Object.assign(p, { act: null, bufAtk: false, vx: 0, vy: 0, z: 0, hurtT: 0, safeT: 0, anim: fr.down ? 'die' : 'idle', animT: fr.down ? 9 : 0, loop: !fr.down });
@@ -543,7 +544,8 @@
     const heroes = [{ id: 'you', x: p.x, y: p.y, threat: fr.p.threat, down: !!fr.down }];
     if (ally.on) heroes.push(ally.entry());
     FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + W });
-    for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike });
+    for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike, shoot: foeShoot });
+    foeArrowStep(dt, heroes);
     if (p.skillRing > 0) p.skillRing = Math.max(0, p.skillRing - dt);
     if (comboT > 0) { comboT = Math.max(0, comboT - dt); if (comboT === 0) combo = 0; }
 
@@ -641,8 +643,10 @@
       }
     }
     for (let i = bolts.length - 1; i >= 0; i--) {
-      bolts[i].t += dt;
-      if (BOLT_FROM + bolts[i].t * 15 >= 43) bolts.splice(i, 1);
+      const b = bolts[i];
+      b.t += dt;
+      if (b.kind === 'judge' && !b.shook && b.t >= SmiteFX.HIT.judge) { b.shook = true; if (b.x > camX && b.x < camX + W) { shakeT = .25; shakeAmp = 7; } }
+      if (b.t * 24 >= SMITE_FX[b.kind].n) bolts.splice(i, 1);
     }
 
     // Camera look-ahead
@@ -691,7 +695,7 @@
     if (combo > 0) comboEl.textContent = `${combo} HIT`;
   }
 
-  const BOLT_FROM = 0.34 * 43;      // the sheet starts partway, so the bolt lands as the damage does
+
   const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function hud() {
     const def = getHeroDef();
@@ -739,12 +743,52 @@
 
   // an enemy about to strike: drawn alone on a spare canvas so one colour covers his whole body without seams, then leaned back and shaken
   const spare = document.createElement('canvas'), sctx = spare.getContext('2d');
+  // the Goblin Archer holds the bow on the rig's own weapon part, fitted as in the fit screen
+  const bowOf = tg => tg.kind && tg.kind.ranged && weaponSheet('bow').complete ? weaponSpec(tg.id, 'bow', 1, 0, { always: true }) : null;
+
+  // his arrows fly straight along the lane he shot from: step up or down, or dash
+  const FOE_ARROW = { speed: 520, range: 520, wide: 30, lane: .05, high: 55 };
+  const foeArrows = [], arrowPic = Object.assign(new Image(), { src: 'assets/heroes/ranger1/10.png?v=' + VER });
+  function foeShoot(tg) { foeArrows.push({ from: tg, x: tg.x + tg.facing * 30, y: tg.y, dir: tg.facing, d: 0 }); }
+  function foeArrowStep(dt, heroes) {
+    for (let i = foeArrows.length - 1; i >= 0; i--) {
+      const a = foeArrows[i], step = FOE_ARROW.speed * dt;
+      a.x += a.dir * step; a.d += step;
+      const h = heroes.find(h => !h.down && Math.abs(h.x - a.x) <= FOE_ARROW.wide && Math.abs(h.y - a.y) <= FOE_ARROW.lane);
+      if (h) strike(a.from, h);
+      if (h || a.d >= FOE_ARROW.range) foeArrows.splice(i, 1);
+    }
+  }
+  // a red glow marks an enemy arrow, built once from the arrow's own shape; it pulses between medium and bright, never off
+  let arrowGlow = null;
+  function glowOf(im) {
+    if (arrowGlow || !im.complete || !im.naturalWidth) return arrowGlow;
+    const c = Object.assign(document.createElement('canvas'), { width: 400, height: 208 }), g = c.getContext('2d');      // 40 px of room around it
+    g.shadowColor = '#ff2314'; g.shadowBlur = 22; g.shadowOffsetX = 1000;      // only the shadow lands on the canvas
+    for (let i = 0; i < 4; i++) g.drawImage(im, -960, 40, 320, 128);
+    return (arrowGlow = c);
+  }
+  function drawFoeArrows() {
+    for (const a of foeArrows) {
+      const sc = scaleAt(a.y, HERO_SCALE), u = RIGS.ranger1.s * sc;
+      ctx.save(); ctx.translate(a.x - camX, a.y * H - FOE_ARROW.high * sc); ctx.scale(a.dir, 1);
+      const glow = glowOf(arrowPic);
+      if (glow) {
+        ctx.globalAlpha = .8 + .2 * Math.sin(a.d / FOE_ARROW.speed * Math.PI * 10);      // 5 pulses a second
+        ctx.drawImage(glow, -203 * u, -104 * u, 400 * u, 208 * u);
+        ctx.globalAlpha = 1;
+      }
+      if (arrowPic.complete) ctx.drawImage(arrowPic, -163 * u, -64 * u, 320 * u, 128 * u);
+      ctx.restore();
+    }
+  }
+
   function drawWarned(tg, warn, an, t, loop, sx, sy, sc) {
     const half = 260 * sc, up = 340 * sc, h = up + 60 * sc, pw = Math.ceil(half * 2 * dpr), ph = Math.ceil(h * dpr);
     if (spare.width < pw || spare.height < ph) { spare.width = Math.max(spare.width, pw); spare.height = Math.max(spare.height, ph); }
     sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, spare.width, spare.height);
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    Rig.draw(sctx, tg.id, an, t, loop, half, up, tg.facing > 0, sc, tg.flash, null, { hide: ['SlashFX'], skin: skinOf(tg) });      // no swing smear while he holds
+    Rig.draw(sctx, tg.id, an, t, loop, half, up, tg.facing > 0, sc, tg.flash, null, Object.assign({}, bowOf(tg), { hide: ['SlashFX'], skin: skinOf(tg) }));      // no swing smear while he holds
     sctx.globalCompositeOperation = 'source-atop'; sctx.globalAlpha = warn.a; sctx.fillStyle = warn.color;
     sctx.fillRect(0, 0, half * 2, h);
     sctx.globalCompositeOperation = 'source-over'; sctx.globalAlpha = 1;
@@ -755,7 +799,7 @@
     ctx.restore();
   }
 
-  const skinOf = tg => tg.kind ? Rig.tint(tg.id, tg.kind.tint) : null;
+  const skinOf = tg => tg.kind && tg.kind.tint ? Rig.tint(tg.id, tg.kind.tint) : null;
 
   function drawTarget(tg) {
     const sx = tg.x + tg.off - camX;
@@ -784,7 +828,7 @@
       else {      // creature rigs face left
         ctx.save();
         if (tg.rush && !tg.dead) { ctx.translate(sx, sy); ctx.rotate(tg.facing * 0.09); ctx.translate(-sx, -sy); }      // leans in when all may attack
-        Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing > 0, sc, tg.flash, null, skinOf(tg) && { skin: skinOf(tg) });
+        Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing > 0, sc, tg.flash, null, bowOf(tg) || (skinOf(tg) && { skin: skinOf(tg) }));
         ctx.restore();
       }
     } else {
@@ -1016,14 +1060,16 @@
     // Arrows, knives, orbs, spear thrusts
     fx.draw(ctx, camX, H);
     allyFx.draw(ctx, camX, H);
+    drawFoeArrows();
 
     // Smite
     for (const b of bolts) {
       const f = SMITE_FX[b.kind];
       if (!imgOk(f.img)) continue;
-      const i = Math.min(42, Math.floor(BOLT_FROM + b.t * 15));
-      const u = H * 0.62 / f.fh * (b.small ? 0.55 : 1);
-      ctx.drawImage(f.img, (i % 9) * f.fw, Math.floor(i / 9) * f.fh, f.fw, f.fh, b.tg.x - camX - f.ax * u, b.tg.y * H - f.ay * u, f.fw * u, f.fh * u);
+      const i = Math.min(f.n - 1, Math.floor(b.t * 24)), u = H * f.size, x = b.x - camX, y = b.y * H;
+      ctx.drawImage(f.img, (i % f.cols) * f.fw, Math.floor(i / f.cols) * f.fh, f.fw, f.fh, x - f.ax * u, y - f.ay * u, f.fw * u, f.fh * u);
+      // rays and flash only when the strike is in this view (your screen, or the companion's window)
+      if (x > -100 && x < W + 100) SmiteFX.draw(ctx, b.kind === 'judge', b.t - SmiteFX.HIT[b.kind], x, y, W, H);
     }
 
     // Floating damage numbers
@@ -1061,7 +1107,7 @@
     ctrl = null; aimed = null; swapCd = 0; allyFx.clear(); Object.assign(p, { dashN: 0, dashLocked: false });
     fr.reset(getHeroDef(), targets);
     ally.on = !!allyPick && allyPick !== getHeroDef().id; if (ally.on) ally.id = allyPick; ally.setup();
-    slashes.length = floats.length = bolts.length = 0; fx.clear(); FREnemy.clearPress();
+    slashes.length = floats.length = bolts.length = 0; fx.clear(); foeArrows.length = 0; FREnemy.clearPress();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     btnSkill.style.display = fr.p.smite ? '' : 'none';
     combo = 0;

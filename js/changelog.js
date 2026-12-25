@@ -1,6 +1,18 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '10f', lines: [
+    '3rd Oracle: new Smite effects, one great strike with a flash and rays of light.',
+    'In Free Roam the Smite stays where it was cast, so enemies can walk out of it.',
+    'The Smite hits every enemy in its area in full. A Judgement Smite does double damage.',
+    'Skill Damage mastery: the separate Judgement Smite bonus is gone.',
+  ] },
+  { v: '10e', lines: [
+    'Free Roam: enemy arrows now glow red.',
+  ] },
+  { v: '10d', lines: [
+    'Free Roam: a new enemy, the Goblin Archer. He keeps his distance and shoots along your lane: step up or down, or dash.',
+  ] },
   { v: '10c', lines: [
     'Free Roam: Knife Scout and 3rd Oracle can be your companion. The Oracle casts Smite on her own.',
     'Free Roam: the swap button is round again, with your companion\u2019s HP as a ring around it.',

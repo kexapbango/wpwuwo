@@ -55,11 +55,11 @@
     };
     const attack = () => { const an = typeof attackAnim === 'function' ? attackAnim(def()) : 'attack'; a.cd = a.act = f.attackTime(); a.anim = ''; play(an, false); f.attack(); };
 
-    // Smite, when she has it ready: on the enemy her command chose, splashing only onto ones already in the fight
+    // Smite, when she has it ready: on the spot of the enemy her command chose; it hits everyone inside when it lands
     const smite = t => {
       if (!f.smiteReady() || a.act > 0) return false;
       a.facing = t.x >= a.x ? 1 : -1;
-      if (!f.smite(a.x, a.y, a.facing, env.targets.filter(e => e === t || e.tgt))) return false;
+      if (!f.smite(a.x, a.y, a.facing, env.targets.filter(e => e === t || e.tgt), env.targets)) return false;
       a.cd = a.act = .5; a.anim = ''; play(Rig.has(def().spr, 'cast') ? 'cast' : 'attack', false);
       return true;
     };

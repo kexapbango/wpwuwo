@@ -12,8 +12,8 @@ const Scene = (() => {
   const CHAR = {};
   // sprite-sheet effects (made by tools/fx_sheet.py): fw/fh = frame size, ax/ay = anchor (where the effect touches the ground) in the frame, sc = design units per sheet pixel
   const FX = { campfire: { src: 'assets/fx/campfire.png', fw: 202, fh: 204, cols: 9, n: 45, fps: 15, ax: 101, ay: 181, sc: 1.6 },
-    smite: { src: 'assets/fx/smite.png', fw: 376, fh: 352, cols: 9, n: 43, fps: 15, ax: 188, ay: 296, sc: 2.3, hit: .54, shake: { at: .54, t: .15, a: 4 } },                    // one-shots: Scene.fxAt (3rd Oracle's Smite)
-    smite_judgement: { src: 'assets/fx/smite_judgement.png', fw: 484, fh: 352, cols: 9, n: 43, fps: 15, ax: 242, ay: 296, sc: 2.3, hit: .54, shake: { at: .54, t: .2, a: 7 } } }, FXI = {};
+    smite: { src: 'assets/fx/smite.webp', fw: 360, fh: 480, cols: 8, n: 56, fps: 24, ax: 180, ay: 408, sc: 1.9, hit: 21 / 24, shake: { at: 21 / 24, t: .15, a: 4 } },                    // one-shots: Scene.fxAt (3rd Oracle's Smite)
+    smite_judgement: { src: 'assets/fx/smite_judgement.webp', fw: 400, fh: 320, cols: 10, n: 74, fps: 24, ax: 200, ay: 272, sc: 2.6, hit: 39 / 24, shake: { at: 39 / 24, t: .2, a: 7 } } }, FXI = {};
   for (const id in FX) { const i = new Image(); i.src = FX[id].src + '?v=' + VER; FXI[id] = i; }
   const ORBI = new Image(); ORBI.src = 'assets/fx/default_orb.png?v=' + VER;      // the Default Orb: projectile kind 'default_orb' (any ranged hero with proj:'default_orb'), a 64x64 sprite that spins in flight, straight, 0.2 s
   ['idle', 'walk_a', 'walk_b', 'hit'].forEach(f => { const i = new Image(); i.onload = () => charLoaded++; i.src = 'assets/chars/character_beige_' + f + '.png?v=' + VER; CHAR[f] = i; });
@@ -292,7 +292,8 @@ const Scene = (() => {
     // floating numbers / texts
     for (const f of fxs) { const F = FX[f.id], im = FXI[f.id], mn = f.who === 'enemy' ? null : minionOf(f.who); if (!im.complete || !im.naturalWidth || (f.who === 'enemy' ? !enemy : !mn)) continue;      // one-shot effects at an enemy's feet
       const fi = Math.min(F.n - 1, Math.floor(f.t * F.fps)), fs = k * F.sc * f.sc, px = ebx + (mn ? mn.off : 0) * k, py = feet + (mn ? mn.dy || 0 : 0) * k;
-      ctx.drawImage(im, (fi % F.cols) * F.fw, Math.floor(fi / F.cols) * F.fh, F.fw, F.fh, px - F.ax * fs, py - F.ay * fs, F.fw * fs, F.fh * fs); }
+      ctx.drawImage(im, (fi % F.cols) * F.fw, Math.floor(fi / F.cols) * F.fh, F.fw, F.fh, px - F.ax * fs, py - F.ay * fs, F.fw * fs, F.fh * fs);
+      if (f.id.startsWith('smite')) SmiteFX.draw(ctx, f.id === 'smite_judgement', f.t - F.hit, px, py, W, H); }
     ctx.textAlign = 'center'; ctx.lineJoin = 'round';
     const at = who => { const a = allyOf(who), mn = minionOf(who); return who === 'hero' ? [hbx, hTop()] : mn ? [ebx + mn.off * k, Rig.top(mn.fx) * mn.sc - (mn.dy || 0)] : a ? [allyX(a, hbx), Rig.top(a.fx) * a.sc - a.dy] : enemy ? [ebx, eTop(enemy)] : [W * ENEMY_X, 200]; };
     for (const f of floats) {

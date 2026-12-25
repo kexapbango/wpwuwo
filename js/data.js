@@ -116,8 +116,8 @@ const UP_SPECIAL = {
   magicPierce: { name: 'Magic Penetration', max: 10, f: (p, l) => p.mpen += .03 * l, d: l => `ignores ${uv(3 * l + '%')} of enemy Magical DEF` },
   spellDrain:  { name: 'Spellvamp',         max: 10, f: (p, l) => { p.vamp += l * 3 / 1000; p.smvamp = (p.smvamp || 0) + l * 3 / 1000; },      // 3% on every skill + 3% more on the Smite (stat smvamp)
                  d: l => `heals ${uv(l * 3 / 10 + '%')} of your skill damage, ${uv(l * 7 / 10 + '%')} more of your Smite damage` },
-  skillDmg:    { name: 'Skill Damage',      max: 10, f: (p, l) => { p.skdmg = (p.skdmg || 0) + .01 * l; p.smdmg = (p.smdmg || 0) + .02 * l; p.jgdmg = (p.jgdmg || 0) + .03 * l; },     // three layers, each on top of the one below
-                 d: l => `${uv('+' + 2 * l + '%')} Smite damage, ${uv('+' + 3 * l + '%')} Judgement Smite damage, ${uv('+' + l + '%')} damage from all your skills` },
+  skillDmg:    { name: 'Skill Damage',      max: 10, f: (p, l) => { p.skdmg = (p.skdmg || 0) + .01 * l; p.smdmg = (p.smdmg || 0) + .02 * l; },     // two layers: Smite damage sits on top of skill damage
+                 d: l => `${uv('+' + 2 * l + '%')} Smite damage, ${uv('+' + l + '%')} damage from all your skills` },
 };
 
 // hero abilities (Character special): passive triggers, ranks 0 to 5 (rank 0 does nothing). f(p, r) writes the rank's numbers into the stats
@@ -136,8 +136,8 @@ const UP_ABILITY = {
     r5: 'you heal for half of the damage your Thorns deal' },
   smite: { name: 'Smite', max: 5,
     f: (p, r) => { p.smite = { mul: 1.5 + .25 * (r - 1), guar: r >= 5 }; },
-    d: r => `Every ${uv('3')} rounds, strikes the main enemy from the sky for ${uv(150 + 25 * (r - 1) + '%')} Magic Power and stuns it, splashing the others for less. ${uv('30%')} of the strikes are a Judgement Smite, which also Paralyzes, Blinds and Exposes the main enemy`,
-    r5: 'after a strike that is not a Judgement Smite, the next one always is, and a Judgement Smite also Paralyzes, Blinds and Exposes the other enemies for 1 turn' },
+    d: r => `Every ${uv('3')} rounds, calls a great strike from the sky on the main enemy’s spot for ${uv(150 + 25 * (r - 1) + '%')} Magic Power, hitting and stunning every enemy in it. ${uv('30%')} of the strikes are a Judgement Smite, which does twice the damage and also Paralyzes, Blinds and Exposes`,
+    r5: 'after a strike that is not a Judgement Smite, the next one always is' },
 };
 
 
@@ -273,7 +273,6 @@ const STATS = [
   { k: 'swChance', n: '2nd Wind',    f: 'p', spk: 'secondWind', d: 'Chance, when hit, to heal part of the hit.' },
   { k: 'skdmg',    n: 'Skill dmg',   f: 'p', spk: 'skillDmg',   d: 'More damage from every skill you use.' },
   { k: 'smdmg',    n: 'Smite dmg',   f: 'p', spk: 'skillDmg',   add: ['skdmg'],          d: 'Damage bonus on your Smite.' },          // `add`: the sheet shows this stat plus those (the totals)
-  { k: 'jgdmg',    n: 'Judgement dmg', f: 'p', spk: 'skillDmg', add: ['smdmg', 'skdmg'], d: 'Damage bonus on your Judgement Smite.' },
   { k: 'smvamp',   n: 'Smite vamp',  f: 'p', spk: 'spellDrain', add: ['vamp'],           d: 'Spellvamp on your Smite.' },
 ];
 

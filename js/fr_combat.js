@@ -7,7 +7,7 @@
     ATK_TIME: 0.6,       // seconds per basic attack at 100% Attack Speed
     FIGHT_END: 5,        // seconds without a hit (either way) before the fight counts as over
     COMBO_GAP: 0.18,
-    SMITE_ROUNDS: 3, SMITE_RANGE: 560, SPLASH_RANGE: 320,
+    SMITE_ROUNDS: 3, SMITE_RANGE: 560, SMITE_AREA: { r: 115, judge: 175, ry: .09 },      // [DRAFT] half width along the road and depth of the strike, to match the ring on the ground
     GUARD: 0.5, GUARD_CD: 1, REVIVE: 3,
   };
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -89,37 +89,39 @@
 
     // ---- Smite (3rd Oracle) ----
     const smiteReady = () => !!F.p.smite && F.smiteCd <= 0 && !F.down;
-    function smite(x, y, facing, targets) {
+    function smite(x, y, facing, targets, area = targets) {
       if (!smiteReady()) return false;
       const p = F.p;
       const near = targets.filter(t => !t.dead && Math.abs(t.x - x) < FR.SMITE_RANGE)
         .sort((a, b) => (((a.x - x) * facing < 0) - ((b.x - x) * facing < 0)) || Math.abs(a.x - x) - Math.abs(b.x - x));
       const main = near[0];
       if (!main) { view.heroFloat('No target', '#c9c2b0'); return false; }
-      const foes = targets.filter(t => !t.dead && (t === main || Math.abs(t.x - main.x) < FR.SPLASH_RANGE));
-      const splash = 1 - Math.min(.5, .25 * (foes.length - 1));
       const judge = Math.random() < (p.smJudge || .3) || (p.smite.guar && F.smiteFail);
       F.smiteCd = FR.SMITE_ROUNDS * FR.ROUND; F.smiteFail = !judge;
-      for (const t of foes) view.smiteFx(t, judge, t !== main && !judge);
-      later(0.45, () => {
+      // it is cast where he stands now and stays there: whoever is inside when it lands takes it, so it can be walked out of
+      const spot = { x: main.x, y: main.y }, A = FR.SMITE_AREA, r = judge ? A.judge : A.r;
+      view.smiteFx(spot, judge);
+      later(SmiteFX.HIT[judge ? 'judge' : 'smite'], () => {
+        const foes = area.filter(t => !t.dead && Math.abs(t.x - spot.x) <= r && Math.abs(t.y - spot.y) <= A.ry);
+        if (!foes.length) { view.float(spot, 'Missed!', '#c9c2b0'); return; }
         const afflict = (t, sec) => {
           let resisted = 0;
           for (const k of ['vulnT', 'paraT', 'blindT']) { if (Math.random() < t.eres) resisted++; else t[k] = Math.max(t[k], sec); }
           if (resisted) view.float(t, 'Resisted!', '#9fe3ff');
         };
-        if (judge && !main.dead) afflict(main, 2 * FR.ROUND);                     // before the damage, so Exposed raises the Smite
-        if (judge && p.smite.guar) foes.filter(t => t !== main && !t.dead).forEach(t => afflict(t, FR.ROUND));
-        const ign = penOf(p, 'mag'), mul = p.smite.mul * (1 + p.skdmg + p.smdmg + (judge ? p.jgdmg : 0));
+        if (judge) foes.forEach(t => afflict(t, 2 * FR.ROUND));      // before the damage, so Exposed raises the Smite
+        const ign = penOf(p, 'mag'), mul = p.smite.mul * (1 + p.skdmg + p.smdmg) * (judge ? 2 : 1);      // a Judgement is twice a Smite
         for (const t of foes) {
           if (t.dead) continue;
           const dmg = Math.max(1, Math.round(reduceT(Math.max(p.atk, p.mp) * mul * rand(.9, 1.1), t.def * (1 - ign), t.mdef * (1 - ign), 'mag', 0)
-            * domOut(p, t) * (t.vulnT > 0 ? 1.2 : 1) * (t === main ? 1 : splash)));
+            * domOut(p, t) * (t.vulnT > 0 ? 1.2 : 1) ));
           damage(t, dmg, dmg + domTag(), '#fff3a0', true, facing);
           const hv = dmg * (p.vamp + p.smvamp); if (hv) heal(hv);
         }
-        if (!main.dead) {
-          if (Math.random() < main.resil) view.float(main, 'Resisted!', '#9fe3ff');
-          else { main.stunT = FR.ROUND; view.float(main, 'Stunned!', '#fff3a0'); }
+        for (const t of foes) {
+          if (t.dead) continue;
+          if (Math.random() < t.resil) view.float(t, 'Resisted!', '#9fe3ff');
+          else { t.stunT = FR.ROUND; view.float(t, 'Stunned!', '#fff3a0'); }
         }
       });
       return true;
