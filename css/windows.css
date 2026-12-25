@@ -1,0 +1,173 @@
+/* Shop screen (page p-shop): shopkeeper and speech box on the left, empty card slots right (BD2 charge store) */
+#p-shop { overflow:hidden; color:var(--text); background:#1b1f2a; }
+#sRail { position:absolute; left:.8em; top:var(--hbar,.8em); display:flex; flex-direction:column; gap:.8em; z-index:2; }
+#sRail button { display:grid; place-items:center; width:4em; height:4em; padding:0; border:0; border-radius:50%; background:var(--glass); color:var(--text); font:inherit; cursor:pointer; opacity:.65; } #sRail button.on { background:var(--paper); color:#23252c; font-weight:700; opacity:1; }
+#sKeep { position:absolute; left:5.5em; bottom:0; width:40%; height:100%; object-fit:contain; object-position:center bottom; pointer-events:none; }
+#sSpeech { position:absolute; left:6em; bottom:1.6em; width:26%; padding:.6em .8em; background:var(--glass); border:.1em solid #fff2; font-size:.9em; line-height:1.4; z-index:1; }
+#sGrid { position:absolute; left:47%; right:.8em; top:2.8em; bottom:.6em; display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:calc(50% - .3em); gap:.6em; overflow-y:auto; align-content:start; }
+#sGrid .sc { min-width:0; background:#ffffff0a; border:.1em solid #fff1; border-radius:.5em; }
+/* Dark windows (Settings, Glossary): title and round close button on top, content below */
+.ov .box.win { display:flex; flex-direction:column; overflow:hidden; padding:0; text-align:left; background:#2c3342; color:var(--text); border-radius:.6em; }
+.wh { flex:none; display:flex; align-items:center; justify-content:space-between; padding:.55em .7em .55em 1.1em; border-bottom:.1em solid #fff1; }
+.wh h3 { margin:0; font-size:1.15em; font-weight:600; }
+.wx { width:2.2em; height:2.2em; padding:0; border:0; border-radius:50%; background:#fff1; color:var(--text); font:inherit; cursor:pointer; }
+.wb { padding:.3em 1.1em .7em; }
+.trow { display:flex; align-items:center; justify-content:space-between; gap:1em; padding:.75em 0; border-bottom:.1em solid #fff1; cursor:pointer; } .trow:last-child { border-bottom:0; }
+.trow small { display:block; margin-top:.15em; font-size:.8em; opacity:.65; }
+.trow input { -webkit-appearance:none; appearance:none; flex:none; position:relative; width:2.8em; height:1.55em; margin:0; border-radius:1em; background:#fff2; cursor:pointer; transition:background .15s; }
+.trow input::after { content:''; position:absolute; left:.18em; top:.18em; width:1.19em; height:1.19em; border-radius:50%; background:var(--paper); transition:transform .15s; }
+.trow input:checked { background:var(--gold); } .trow input:checked::after { transform:translateX(1.25em); background:#23252c; }
+.trow input:focus-visible, .gt:focus-visible, .wx:focus-visible { outline:.15em solid var(--paper); outline-offset:.15em; }
+.ov .box.glo { width:min(94%,46em); height:min(88%,25em); }
+.glo .wb { flex:1; min-height:0; display:flex; padding:0; }
+#gloList { flex:none; width:38%; overflow-y:auto; padding:.3em 0; border-right:.1em solid #fff1; }
+.gt { display:flex; align-items:center; gap:.6em; width:100%; padding:.55em 1em; border:0; background:none; color:var(--text); font:inherit; font-size:.9em; text-align:left; cursor:pointer; opacity:.7; }
+.gt.on { opacity:1; background:#fff1; box-shadow:inset .25em 0 0 var(--gold); }
+.gt i { flex:none; width:.7em; height:.7em; border-radius:50%; background:var(--c); }
+#gloText { flex:1; overflow-y:auto; padding:1em 1.2em; line-height:1.55; }
+#gloText > b { display:block; margin-bottom:.4em; font-size:1.15em; color:var(--c); } #gloText p { margin:0; font-size:1em; }
+#gloText h4 { display:flex; justify-content:flex-start; text-align:left; align-items:center; gap:.5em; margin:1.1em 0 .3em; padding-bottom:.25em; border-bottom:.08em solid #fff2; font-size:.95em; color:var(--c); } #gloText h4 i { flex:none; width:.55em; height:.55em; border-radius:50%; background:var(--c); } #gloText > b + h4 { margin-top:.5em; }
+#gloText p + p { margin-top:.6em; }
+.c-r { --c:#ff8a80; } .c-b { --c:#7fb6ff; } .c-y { --c:#ffd36a; } .c-m { --c:#c9a0ff; } .c-g { --c:#7fd98a; }
+/* Skills page (page p-skills): arc skill buttons left, hero middle, the picked skill and its variants right */
+#p-skills { overflow:hidden; color:var(--text); background:#1b1f2a; }
+#skRail { position:absolute; left:.8em; top:var(--hbar,.8em); display:flex; flex-direction:column; gap:.8em; z-index:2; }
+#skRail button { width:4em; height:4em; padding:0; border:.2em solid transparent; border-radius:50%; background:var(--glass); color:var(--text); cursor:pointer; opacity:.65; } #skRail button.on { opacity:1; border-color:var(--gold); }
+#skRail svg { display:block; margin:auto; width:55%; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+#skHero { position:absolute; left:5.5em; bottom:0; width:38%; height:100%; object-fit:contain; object-position:center bottom; pointer-events:none; }
+#arcPanel { position:absolute; left:47%; right:.8em; top:.6em; bottom:.6em; display:flex; flex-direction:column; padding:.9em 1.1em; overflow-y:auto; background:var(--glass); border-radius:.6em; }
+.skh { display:flex; align-items:baseline; gap:.7em; } .skh b { font-size:1.2em; }
+.sktag { font-size:.8em; font-weight:700; color:var(--gold); }
+.skd { margin:.5em 0 .6em; line-height:1.5; font-size:.9em; }
+#arcPanel .trow { cursor:pointer; } #arcPanel .trow:last-of-type { border-bottom:0; }
+#arcPanel .trow input[type=radio] { width:1.5em; height:1.5em; border-radius:50%; } #arcPanel .trow input[type=radio]::after { left:.3em; top:.3em; width:.9em; height:.9em; transform:none; opacity:0; } #arcPanel .trow input[type=radio]:checked::after { opacity:1; transform:none; }
+#arcPanel .trow input:disabled { opacity:.45; cursor:default; }
+.skf { display:flex; align-items:center; justify-content:space-between; gap:1em; margin-top:auto; padding-top:.6em; } .skf small { opacity:.65; }
+.skf .cbtn { min-width:7em; padding:.4em 1.4em; font-size:.95em; } .skf .cbtn:disabled { opacity:.45; }
+.skn { margin:auto; text-align:center; line-height:1.6; } .skn b { font-size:1.1em; } .skn p { margin:.3em 0 0; opacity:.7; }
+/* Dark windows, continued: scrolling body, action footer, wide windows, dialogs and the contents of the menu windows */
+.ov .box.win { max-height:94%; } .ov .box.win.wide { width:min(94%,46em); } .ov .box.win.dlg { width:min(80%,26em); }
+.win .wb { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+.win .wb p { margin:.5em 0; font-size:.95em; line-height:1.5; }
+.wf { flex:none; display:flex; justify-content:flex-end; gap:.6em; padding:.6em 1.1em .8em; border-top:.1em solid #fff1; }
+.wf .cbtn { min-width:5.5em; padding:.4em 1.3em; font-size:.95em; } .wf .cbtn.grey { background:#fff1; color:var(--text); } .wf .cbtn.red { background:#d4483c; color:#fff; } .wf .cbtn:disabled { opacity:.45; }
+.wh h3 small { font-size:.7em; font-weight:400; opacity:.65; }
+#bookList { display:grid; grid-template-columns:repeat(3,1fr); gap:.4em; padding:.3em 0; } #bookList h4 { grid-column:1/-1; margin:.5em 0 .1em; font-size:.85em; opacity:.7; }
+.win .ccard { margin:0; background:#1f2430; color:var(--text); border-color:#fff2; border-left-color:var(--rc); } .win .ccard.sel { outline-color:var(--gold); } .win .ccard.lock { opacity:.5; }
+#bagOv #bagGrid, #lootOv #lootGrid { grid-template-columns:repeat(6,1fr); margin:.2em 0; }
+#bagOv #bagGrid .slot, #lootOv #lootGrid .slot { aspect-ratio:1; background:#1f2430; border:.12em solid #fff2; border-radius:.35em; }
+#bagOv #bagGrid .slot.sel, #lootOv #lootGrid .slot.sel { background:#1f2430; border-color:var(--gold); }
+#expBtns { display:flex; flex-direction:column; gap:.5em; margin-top:.6em; } #expBtns .cbtn { background:var(--paper); }
+#expBtns .cbtn:disabled { opacity:.45; }
+#bagOv .wb, #lootOv .wb { display:flex; flex-direction:column; overflow:hidden; }
+#bagOv #bagGrid, #lootOv #lootGrid { grid-template-columns:repeat(6,minmax(0,1fr)); flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; align-content:start; }
+#bagInfo, #lootInfo { flex:none; }
+#bookList h4 { background:none; color:var(--text); text-align:left; padding:0; border-radius:0; }
+/* Stats window (menu): thin rows like the BD2 stats screen, two columns */
+.wt small { display:block; margin-top:.1em; font-size:.8em; opacity:.65; }
+#statOv #stTabs { flex:none; display:flex; justify-content:flex-start; gap:.4em; margin:0; padding:.5em 1.1em 0; }
+#statOv .stab { border:0; background:#fff1; color:var(--text); font-size:.85em; padding:.3em 1em; } #statOv .stab.on { background:var(--paper); color:#23252c; font-weight:700; }
+#statOv #stBody { grid-template-columns:repeat(2,1fr); column-gap:1.6em; row-gap:0; margin:.2em 0; font-size:.9em; }
+#statOv #stBody span[data-k] { display:flex; justify-content:space-between; align-items:center; padding:.5em .2em; border-bottom:.1em solid #fff2; color:var(--text); } #statOv #stBody span b { font-weight:600; } #statOv #stBody span.z { opacity:.5; }
+#statOv #stBody i.sg { margin-top:.7em; padding-bottom:.2em; font-size:.85em; letter-spacing:0; text-transform:none; color:var(--text); opacity:.6; border-bottom-color:#fff2; }
+#stAbil p { margin:.5em 0 0; font-size:.85em; line-height:1.45; }
+#statOv .kw.r, #statOv .uv.r { color:#ff8a80; } #statOv .kw.m, #statOv .uv.m { color:#c9a0ff; } #statOv .kw.b, #statOv .uv.b { color:#7fb6ff; } #statOv .kw.g, #statOv .uv.g { color:#7fd98a; } #statOv .kw.y, #statOv .uv.y { color:#ffd36a; }
+#statOv #stBody span[data-k] { background:none; border-radius:0; padding:.5em .2em; }
+#statOv .stip { background:#171b24; color:var(--text); border:.1em solid #fff2; box-shadow:none; }
+#statOv .stip::before { border-bottom-color:#171b24; } #statOv .stip.up::before { border-top-color:#171b24; border-bottom-color:transparent; }
+/* Debug window and weapon fit screen (tools): dark, landscape-first */
+#dbgOv .dgrid { grid-template-columns:repeat(3,1fr); margin:.2em 0 .4em; } #dbgOv .dcards { grid-template-columns:repeat(3,1fr); margin:.2em 0 .4em; }
+#dbgOv .dgrid button, #dbgOv .dcards button { border:0; border-radius:.4em; background:#fff1; color:var(--text); font-size:.8em; } #dbgOv .dgrid button:disabled { opacity:.35; } #dbgOv .dgrid button.danger { background:#d4483c; color:#fff; }
+#dbgOv .dgrid details { grid-column:1/-1; } #dbgOv .dgrid summary { padding:.55em .7em; border-radius:.4em; background:#fff2; font-weight:700; cursor:pointer; }
+#dbgOv .dg { display:grid; grid-template-columns:repeat(3,1fr); gap:.4em; margin:.4em 0; } #dbgOv .dg button { min-height:2.6em; }
+#dbgOv .dcards button { border-left:.35em solid var(--rc); } #dbgOv .dcards .dh { border-bottom-color:#fff3; background:none; color:var(--text); }
+/* Roster: small cards like the BD2 swap screen (costume name small above the hero name), placeholder heroes greyed out */
+.hc { border-width:.14em; border-radius:.4em; } .hc span { left:.35em; right:.35em; bottom:.3em; }
+.hc span small { font-size:.6em; opacity:.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hc b { font-size:.8em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hc em { font-size:.7em; }
+.hc .el { right:.25em; top:.25em; font-size:.7em; } .hc u { top:1.9em; right:.25em; font-size:.6em; }
+.hc.ph img, .hl.ph i { filter:grayscale(1) brightness(.55); } .hc img[src*="ph_marug"] { object-position:center; } .hl i[style*="ph_marug"] { background-position:center; background-size:cover; }
+/* Costume tab: costume and hero name, tabs Skill / Special / Profile / Line */
+.chd b { display:block; font-size:1.3em; } .chd em { font-style:normal; font-size:.85em; opacity:.65; }
+.cst { display:flex; border-bottom:.1em solid #fff3; } .cst button + button::before { content:""; position:absolute; left:0; top:30%; height:40%; width:.08em; background:#fff4; } .cst button { position:relative; flex:1; padding:.5em 0; border:0; border-bottom:.15em solid transparent; background:none; color:var(--text); font:inherit; opacity:.55; cursor:pointer; } .cst button.on { opacity:1; font-weight:700; border-bottom-color:var(--gold); }
+#hCos section.cbody { background:none; color:var(--text); padding:.2em 0; } #hCos .sk + .sk { margin-top:1em; padding-top:.8em; border-top:.08em solid #fff2; }
+#hCos header em { color:inherit; opacity:.65; }
+.hpf .intro { margin:.3em 0 .8em; line-height:1.45; }
+.hpf p:not(.intro) { display:grid; grid-template-columns:8.6em 1fr; gap:.7em; margin:0 0 .2em; line-height:1.35; }
+.hpf p span { display:flex; align-items:flex-start; gap:.3em; padding:.3em .5em; border-radius:.2em; background:#fff3; font-weight:600; font-size:.92em; } .hpf p b { align-self:center; padding:.2em 0; font-weight:600; }
+.hpf #hWq { flex:none; width:1.35em; height:1.35em; padding:0; border:0; border-radius:50%; background:#d9d7d2; color:#23252c; font:inherit; font-size:.85em; font-weight:700; line-height:1; cursor:pointer; }
+.hln button { display:flex; align-items:center; gap:.7em; width:100%; padding:.65em 0; border:0; border-bottom:.08em solid #fff2; background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+.hln svg { flex:none; width:2em; height:2em; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.6; } .hln .tri { fill:currentColor; stroke:none; } .hln button.on svg { opacity:1; }
+#hCos > * { flex:none; } #p-hero[data-ph="1"] #hCos { bottom:.8em; }
+/* Costume tab: the skill icons are one row of round chips (the card names the skill); the card scrolls on its own and stops above the Upgrade button */
+#hCos { overflow:hidden; bottom:5em; } #p-hero[data-ph="1"] #hCos { bottom:.8em; }
+#hCos > section.cbody { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#fff4 transparent; }
+.chd b { font-size:1.15em; }
+
+/* Costume tab: the costume picker under the hero's feet (same spot for every hero) */
+#hPick { position:absolute; left:16%; width:38%; bottom:.7em; display:flex; flex-direction:column; align-items:center; gap:.25em; pointer-events:none; } #hPick small { font-size:.75em; text-shadow:0 .1em .3em #000; } #hPick div { display:flex; gap:.5em; }
+.cp { pointer-events:auto; flex:none; width:3.2em; height:3.2em; padding:0; border:.15em solid #fff5; border-radius:50%; overflow:hidden; background:var(--ch2); } .cp img { width:100%; height:100%; object-fit:cover; object-position:top center; } .cp.on { border-color:var(--gold); }
+
+/* 6p Growth page: dark thin rows like the Stats page; the Level / special / ability cards are dark; highlights lightened for dark panels */
+#p-upgrade .uprow { background:var(--glass); color:var(--text); }
+#p-upgrade .uprow .un small { color:var(--text); opacity:.65; }
+#p-upgrade .uprow .ub { background:var(--paper); color:#23252c; font-weight:700; } #p-upgrade .uprow .ub:disabled { background:#fff2; color:#fff6; filter:none; }
+#p-upgrade .uprow .ub.qx { background:var(--gold); color:#23252c; }
+#p-upgrade .uprow .ubuy { background:var(--paper); color:#23252c; box-shadow:none; } #p-upgrade .uprow .ubuy:disabled { background:none; color:#fff9; box-shadow:inset 0 0 0 .1em #fff4; filter:none; }
+#upStats { padding:0 .2em; background:none; border-radius:0; column-gap:1.6em; row-gap:0; font-size:.85em; }
+#upStats span[data-k] { display:flex; justify-content:space-between; align-items:center; padding:.45em .2em; border:0; border-bottom:.08em solid #fff2; border-radius:0; background:none; color:var(--text); }
+#upStats span[data-k] b { font-weight:600; color:inherit; font-variant-numeric:tabular-nums; } #upStats span.z { opacity:.5; }
+#upStats i.sg { margin-top:.7em; padding-bottom:.2em; font-size:.85em; letter-spacing:0; text-transform:none; color:var(--text); opacity:.6; border-bottom-color:#fff2; }
+#p-upgrade .stip { background:#171b24; color:var(--text); border:.1em solid #fff2; box-shadow:none; } #p-upgrade .stip::before { border-bottom-color:#171b24; } #p-upgrade .stip.up::before { border-top-color:#171b24; border-bottom-color:transparent; }
+#p-upgrade .kw, #p-upgrade .uv, #hCos .kw, #hCos .uv { color:#ffb36b; }
+#p-upgrade .kw.r, #p-upgrade .uv.r, #hCos .kw.r, #hCos .uv.r { color:#ff8a80; } #p-upgrade .kw.m, #p-upgrade .uv.m, #hCos .kw.m, #hCos .uv.m { color:#c9a0ff; } #p-upgrade .kw.b, #p-upgrade .uv.b, #hCos .kw.b, #hCos .uv.b { color:#7fb6ff; }
+#p-upgrade .kw.g, #p-upgrade .uv.g, #hCos .kw.g, #hCos .uv.g { color:#7fd98a; } #p-upgrade .kw.y, #p-upgrade .uv.y, #hCos .kw.y, #hCos .uv.y { color:#ffd36a; }
+/* 6p Costume tab, Special: the level badge gets a lighter fill and a gold ring, and room so the scroll box does not clip it */
+#hCos section.cbody { padding:.2em .4em .2em .3em; }
+#hCos header i { background:#3b4254; box-shadow:inset 0 0 0 .08em #f2bd4a99; }
+
+/* Growth page, level: the hero in the middle, mushrooms below, MIN - + MAX, the Growth button (BD2 growth screen) */
+#p-upgrade:not([data-g="lv"]) #gFeed, #p-upgrade[data-g="lv"] #gMid { display:none; }
+#gFeed { left:56%; right:.8em; top:3.2em; bottom:.6em; display:flex; flex-direction:column; align-items:center; gap:.3em; }
+#gRig { flex:1; min-height:0; width:100%; }
+#gMush { display:flex; gap:.8em; }
+.gm { display:flex; flex-direction:column; align-items:center; gap:.15em; } .gm span { font-weight:700; font-variant-numeric:tabular-nums; }
+.gm button { position:relative; width:4.4em; height:4.4em; padding:0; border:.12em solid #fff2; border-radius:.35em; background:#2c3342; cursor:pointer; opacity:.75; } .gm.on button { border-color:var(--gold); opacity:1; }
+.gm img { position:absolute; inset:8%; width:84%; height:84%; object-fit:contain; } .gm b { position:absolute; right:.25em; bottom:0; font-size:.75em; text-shadow:0 0 .2em #000; }
+#gQty { display:flex; align-items:center; justify-content:center; gap:.5em; width:100%; }
+.gq { font:inherit; font-weight:700; min-width:3.6em; padding:.45em .9em; border:0; border-radius:2em; background:var(--glass); color:var(--text); cursor:pointer; } .gq.gr { width:2.4em; min-width:0; height:2.4em; padding:0; border-radius:50%; } .gq:disabled { opacity:.35; cursor:default; }
+:is(#gSl,#cfSl) { -webkit-appearance:none; appearance:none; flex:1; min-width:0; height:.4em; margin:0 .3em; border-radius:1em; outline:0; cursor:pointer; background:linear-gradient(90deg, var(--gold) var(--p, 0%), #fff3 var(--p, 0%)); } :is(#gSl,#cfSl):disabled { opacity:.35; cursor:default; }
+:is(#gSl,#cfSl)::-webkit-slider-thumb { -webkit-appearance:none; width:2.4em; height:2.4em; border:0; border-radius:50%; background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12l6-5v10zM21 12l-6-5v10z' fill='%2323252c'/%3E%3C/svg%3E") center / 62% no-repeat; box-shadow:0 .1em .4em #0008; }
+:is(#gSl,#cfSl)::-moz-range-thumb { width:2.4em; height:2.4em; border:0; border-radius:50%; background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12l6-5v10zM21 12l-6-5v10z' fill='%2323252c'/%3E%3C/svg%3E") center / 62% no-repeat; box-shadow:0 .1em .4em #0008; }
+#gPow { display:flex; align-items:center; gap:.4em; font-size:1.1em; font-weight:700; font-variant-numeric:tabular-nums; } #gPow svg { width:1.1em; height:1.1em; fill:currentColor; opacity:.85; } #gPow u { text-decoration:none; color:var(--gold); font-weight:600; }
+#gGo { align-self:stretch; margin:0 1em; padding:.35em 1em; background:var(--paper); color:#23252c; box-shadow:none; } #gGo:disabled { background:none; color:#fff9; box-shadow:inset 0 0 0 .1em #fff4; filter:none; }
+#gLvN em { font-style:normal; font-size:.6em; font-weight:600; color:var(--gold); margin-left:.4em; }
+#upStats u { text-decoration:none; color:var(--gold); font-weight:600; }
+/* Shop goods */
+#sGrid .sc.buy { position:relative; display:flex; flex-direction:column; align-items:stretch; padding:0; overflow:hidden; font:inherit; color:var(--text); background:#232a36; border:0; cursor:pointer; } #sGrid .sc.buy.off { opacity:.55; cursor:default; }
+.shg { position:relative; flex:1 1 0; min-height:0; display:flex; align-items:flex-start; justify-content:center; padding:.6em .5em 0; } .shg > img { height:78%; max-height:5em; object-fit:contain; }
+.shq { position:absolute; left:.45em; bottom:.15em; width:1.9em; height:1.9em; border-radius:50%; background:#3d4759; display:grid; place-items:center; cursor:pointer; } .shq svg { width:70%; height:70%; fill:none; stroke:#fff; stroke-width:2.4; stroke-linecap:round; }
+.shn { position:absolute; right:.5em; bottom:.05em; font-size:1.5em; line-height:1; text-align:right; } #sGrid .sc.buy.out .shn { color:#ff8a7a; }
+.shres { display:block; min-height:1em; margin:.1em .3em 0; text-align:center; font-size:.62em; opacity:.6; } .shname { margin:.15em .3em 0; padding-top:.25em; min-height:2.4em; display:flex; align-items:center; justify-content:center; line-height:1.15; border-top:.08em solid #fff1; text-align:center; font-size:.85em; font-weight:600; }
+.shp { margin:.35em .5em .5em; padding:.25em .4em; border-radius:2em; background:#12161d; display:flex; align-items:center; justify-content:center; gap:.4em; font-weight:700; } .shp img { width:1.3em; height:1.3em; object-fit:contain; } #sGrid .sc.buy.off .shp b { color:#ff8a7a; }
+
+/* Penetration row: Physical Pen red, Magic Pen purple; with both they cross-fade on one clock (js/adventure.js penCell) */
+s.pv { text-decoration:none; } s.pv.pr { color:#ff8a80; } s.pv.pm { color:#c9a0ff; }
+b.cy, em.cy { display:inline-grid; justify-items:end; } .cy > s { grid-area:1/1; }
+.cy > s.pr { animation:penA 3.2s linear infinite; } .cy > s.pm { animation:penB 3.2s linear infinite; }
+@keyframes penA { 0%, 42% { opacity:1; } 50%, 92% { opacity:0; } 100% { opacity:1; } }
+@keyframes penB { 0%, 42% { opacity:0; } 50%, 92% { opacity:1; } 100% { opacity:0; } }
+.sr.pr .si { color:#ff8a80; } .sr.pm .si { color:#c9a0ff; }
+.sr.cy .si { animation:penI 3.2s linear infinite; animation-delay:inherit; }
+@keyframes penI { 0%, 42% { color:#ff8a80; } 50%, 92% { color:#c9a0ff; } 100% { color:#ff8a80; } }
+
+/* no top band: Back and the page title float over the page and every menu page starts at the top edge. A page keeps only its top-LEFT corner (--hbar high) clear of them; the old run screens keep the bar */
+body:not(.run):not(.rest):not(.cut) { --bar:0px; --hbar:3em; }
+body:not(.run):not(.rest):not(.cut) .page:not(#p-adv) { top:0; }
+body:not(.run):not(.rest):not(.cut) #top { height:0; padding:0; background:none; pointer-events:none; z-index:12; }
+body:not(.run):not(.rest):not(.cut) #top .pill { pointer-events:auto; position:absolute; top:.5em; right:.8em; }
+body:not(.run):not(.rest):not(.cut) #title { position:absolute; left:0; top:.5em; margin:0; pointer-events:auto; text-shadow:0 .1em .3em #000c; }
+body:not(.run):not(.rest):not(.cut) #title button { width:3.4em; height:1.8em; border-radius:0 2em 2em 0; background:var(--glass); }
+body[data-page="hstats"] #title span { display:none; }      /* the Stats page has its own centered title */
+.sr > em.cy > s.pv { color:var(--gold); }      /* the gains stay gold while the value cycles */
+.sr > b, .statsheet b { font-variant-numeric:tabular-nums; }
+

@@ -1,0 +1,112 @@
+/* Landscape base and main menu. Loaded after the inline styles in index.html and overrides them. */
+:root { --ch:#1f222a; --ch2:#2c303a; --glass:rgba(22,24,31,.78); --paper:#e9e6df; --text:#f1eee7; --gold:#f2bd4a; --bar:3.4em; --rail:0px; }
+body { background:#14161b; font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#wrap { left:env(safe-area-inset-left,0px); right:env(safe-area-inset-right,0px); transform:none; width:auto; max-width:none; background:var(--ch); }
+/* buttons and windows */
+.btn, .cbtn, .btn.red, .btn.grey { border-image:none; border:0; border-radius:2em; background:var(--paper); color:#23252c; font-weight:700; text-shadow:none; box-shadow:0 .15em 0 #0006; }
+.cbtn:active { box-shadow:none; }
+.cbtn.yellow, .cbtn.green { background:var(--gold); } .cbtn.red { background:#d4483c; color:#fff; } .cbtn.grey { background:#c5c3bd; }
+.btn { padding:.45em 1.1em; }
+.panel, .dark { border-image:none; border:0; border-radius:.8em; background:var(--paper); }
+.ov { background:rgba(10,11,15,.72); }
+.ov .box { background:var(--paper); border:0; box-shadow:0 .5em 2em #0008; width:min(80%, 34em); max-height:94%; overflow-y:auto; }
+.ov .box.cards { width:min(94%, 46em); }
+.ov h3 { font-size:1.2em; }
+.ribbon { font-size:1.2em; }
+#cardList:not(.grid) { flex-direction:row; align-items:stretch; }
+#cardList:not(.grid) .card { flex:1; flex-direction:column; align-items:center; text-align:center; }
+.cwrap { overflow-y:auto; }
+/* title bar */
+#top { height:var(--bar); padding:.4em .7em; background:var(--ch); justify-content:flex-end; }
+#top .pill { flex:none; min-width:6.5em; background:var(--glass); }
+#top .pill.hung { flex:none; width:11em; }
+#top .pill { display:none; } body[data-page="shop"] #top .pill.cn { display:flex; }      /* the main menu has its own currency row; BD2 shows one currency on its store */
+#title { display:flex; align-items:center; gap:.7em; margin-right:auto; color:var(--text); font-size:1.4em; }
+#title button { font:inherit; color:inherit; background:var(--ch2); border:0; border-radius:2em; width:2.6em; height:1.8em; }
+body.run #title { display:none; }
+/* left rail on every page but the main menu */
+#tabs { top:var(--bar); right:auto; width:var(--rail); height:auto; padding:0; flex-direction:column; align-items:stretch; background:var(--ch); border:0; }
+.tab, .tab.mid { flex:1; height:auto; color:#9a9da8; border-radius:0; }
+.tab svg, .tab.mid svg { width:2.4em; height:2.4em; }
+.tab.on { background:var(--ch2); color:#fff; }
+#tabs .tab[data-p="upgrade"] svg rect, #tabs path[fill="#3a2718"] { fill:var(--ch); }
+.page { top:var(--bar); left:var(--rail); bottom:0; }
+body.run .page#p-adv, body.rest .page#p-adv { left:0; }
+body.run #tabs, body.rest #tabs, body.cut #tabs { display:none; }
+/* the road: scene left, log and choices right */
+#effBar { top:var(--bar); right:45%; background:transparent; }
+body.home #effBar, body:not(.run) #effBar, body.cut #effBar { display:none !important; }
+body .page#p-adv.on { top:var(--bar); bottom:0; }
+body.cut .page#p-adv.on { top:0; }
+body.run #cv { width:55%; } body.cut #cv { width:100%; }
+body.run #stageName, body.run #capt { right:45%; }
+body.run #freezeBtn { right:calc(45% + .5em); }
+body.run #skipBtn { right:.6em; }
+#panel { left:55%; top:0 !important; transform:translateX(105%); padding:0 .7em calc(.5em + var(--sb)); background:var(--ch); }
+#statbar { background:var(--ch2); border:0; }
+#log, #talkTx { background:var(--paper); border:0; }
+#talk { min-height:0; max-height:75%; overflow-y:auto; flex:none; }
+#next { width:80%; font-size:1.2em; }
+/* main menu */
+#home { position:absolute; inset:0; z-index:10; display:none; overflow:hidden; color:var(--text);
+  background:radial-gradient(ellipse at 50% 60%, #3b404d 0%, var(--ch) 72%); }      /* the dark backdrop of the selected hero screen, centred on the portrait */
+body.home #home { display:block; }
+body.home .page#p-adv.on { top:0 !important; left:0; }      /* beats the inline body:has(#p-adv.on) rule */
+body.home #top, body.home #menuBtn, body.home #cardsBtn, body.home #fdBtn, body.home #start { display:none; }
+#home button { font:inherit; color:var(--text); border:0; cursor:pointer; }
+#hHall { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+#hArt { position:absolute; left:50%; top:-1%; height:172%; transform:translateX(-50%); filter:drop-shadow(0 .6em .8em #0007); pointer-events:none; }      /* hips-up: the screen's bottom edge crops the standing figure */
+#hArt.full { top:auto; bottom:1.5em; height:94%; }      /* art that is not a standing figure */
+#hProfile { position:absolute; left:.8em; top:.7em; display:flex; align-items:center; gap:.6em; background:var(--glass); border-radius:3em; padding:.3em 1.3em .3em .3em; text-align:left; font-weight:600; }
+#hProfile i { width:3.2em; height:3.2em; border-radius:50%; background:#cfd6da no-repeat top center / 230%; }
+#hProfile b { display:block; } #hProfile small { opacity:.75; }
+#hRound { position:absolute; left:.8em; top:5.2em; display:grid; grid-template-columns:repeat(3, 4.2em); gap:.5em; }
+#hRound button { background:none; font-size:.85em; padding:0; text-shadow:0 .1em .2em #000; white-space:nowrap; }
+#hRound svg { display:block; margin:0 auto .2em; width:3em; height:3em; padding:.65em; border-radius:50%; background:var(--glass); fill:none; stroke:var(--text); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
+#hMoney { position:absolute; right:15.2em; top:.7em; display:flex; gap:.4em; }
+#hMoney span { display:flex; align-items:center; gap:.45em; background:var(--glass); border-radius:2em; padding:.35em .9em .35em .6em; white-space:nowrap; }
+#hMoney svg { width:1.3em; height:1.3em; fill:none; stroke:var(--gold); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
+#hIcons { position:absolute; right:.8em; top:.5em; display:flex; gap:.4em; }
+#hIcons button { padding:0; background:none; }
+#hIcons svg { display:block; width:2.4em; height:2.4em; padding:.55em; border-radius:50%; background:var(--glass); fill:none; stroke:var(--text); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
+#hQuick { position:absolute; right:.8em; top:9.6em; width:12em; display:flex; justify-content:flex-end; }
+#hQuick button { background:none; font-size:.85em; padding:0; text-shadow:0 .1em .2em #000; white-space:nowrap; }
+#hQuick svg { display:block; margin:0 auto .2em; width:3em; height:3em; padding:.65em; border-radius:50%; background:var(--glass); fill:none; stroke:var(--text); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
+body.home #menuDd { left:auto; right:.8em; top:3.6em; }      /* the Menu icon opens it under itself */
+.stub { overflow:hidden; color:var(--text); background:radial-gradient(ellipse at 50% 60%, #3b404d 0%, var(--ch) 72%); }
+.stub .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; margin:0; opacity:.7; }
+#hArc { position:absolute; right:.8em; top:4em; width:12em; background:var(--glass); border-radius:.8em; padding:.7em .9em; }
+#hArc small { color:var(--gold); display:block; } #hArc b { font-size:1.15em; }
+/* the tabs become the main menu's bottom row */
+body.home #tabs { top:auto; left:0; right:0; width:auto; height:5.4em; padding-bottom:.4em; flex-direction:row; justify-content:flex-start; background:linear-gradient(transparent, rgba(10,11,15,.72)); z-index:11; }      /* no bar: the buttons float over a soft fade, as in BD2 */
+body.home .tab { flex:none; width:6.4em; color:var(--text); background:none; }
+body.home .tab[data-p="draw"] { order:1; } body.home .tab[data-p="equip"] { order:2; } body.home .tab[data-p="bag"] { order:3; } body.home .tab[data-p="skills"] { order:4; } body.home .tab[data-p="coll"] { order:5; } body.home .tab[data-p="mission"] { order:6; } body.home .tab[data-p="event"] { order:7; } body.home .tab[data-p="shop"] { order:8; }
+.tab[data-p="notif"], .tab[data-p="mail"], .tab[data-p="etc"], .tab[data-p="music"], .tab[data-p="achv"] { display:none !important; }      /* opened by the round icons at the top right */
+body.home .tab { text-shadow:0 .1em .2em #000; } body.home .tab svg { filter:drop-shadow(0 .1em .15em #0008); }
+.tab[data-p="upgrade"] { display:none !important; }      /* Growth opens from the hero screen; the tab stays only so openGrowth() can show the page */
+body.home .tab.mid { order:9; width:13em; margin-left:auto; flex-direction:row; gap:.6em; background:var(--paper); color:#23252c; border-radius:3em; align-self:center; height:3.6em; margin-right:.8em; font-size:.95em; font-weight:700; }
+body.home .tab.mid svg { width:2em; height:2em; }
+#menuDd { z-index:12; background:var(--paper); border:0; }
+/* phones held upright: the browser could not rotate the game by itself */
+#rotate { display:none; }
+@media (orientation:portrait) and (pointer:coarse) { #rotate { display:flex; position:fixed; inset:0; z-index:100; align-items:center; justify-content:center; padding:2em; text-align:center; background:#14161b; color:#f1eee7; font-size:1.2em; } }
+/* Adventure is off: the main menu button is greyed out */
+body.home.advoff .tab.mid { background:#6d6f76; color:#b5b7bd; box-shadow:none; }
+/* character menu: the selected hero on the left, a card per hero on the right */
+#p-chars { overflow:hidden; color:var(--text); background:radial-gradient(ellipse at 22% 60%, #3b404d 0%, var(--ch) 72%); }
+#cArt { position:absolute; left:0; bottom:0; width:38%; height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 .6em .8em #0007); pointer-events:none; }
+#cInfo { position:absolute; left:.8em; bottom:.8em; width:34%; display:flex; flex-direction:column; gap:.15em; padding:.7em .9em; background:var(--glass); border-radius:.8em; }
+#cInfo small { color:var(--gold); } #cInfo b { font-size:1.5em; } #cInfo span { opacity:.75; margin-bottom:.5em; }
+#cInfo .cbtn { align-self:flex-start; min-width:7em; }
+#cGrid { position:absolute; left:40%; right:.8em; top:4.2em; bottom:.8em; display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); grid-auto-rows:min-content; gap:.4em; overflow-y:auto; align-content:start; }
+.hc { position:relative; aspect-ratio:3/4.2; padding:0; border:.16em solid transparent; border-radius:.6em; overflow:hidden; background:var(--ch2); color:var(--text); font:inherit; cursor:pointer; text-align:left; }
+.hc img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:top center; }
+.hc::after { content:''; position:absolute; inset:45% 0 0; background:linear-gradient(transparent, #000b); }
+.hc span { position:absolute; left:.5em; right:.5em; bottom:.4em; z-index:1; display:flex; flex-direction:column; }
+.hc b { font-size:.95em; } .hc em { font-style:normal; opacity:.75; font-size:.8em; }
+.hc i { position:absolute; left:.4em; top:.4em; z-index:1; font-style:normal; font-size:.7em; background:var(--glass); border-radius:2em; padding:.15em .6em; }
+.hc u { position:absolute; right:.4em; top:.4em; z-index:1; text-decoration:none; font-size:.7em; background:var(--gold); color:#23252c; font-weight:700; border-radius:2em; padding:.15em .6em; }
+.hc.on { border-color:var(--gold); }
+/* no left rail: only the main menu has the button row, every other page has the back arrow */
+body:not(.home) #tabs { display:none; }
+#cInfo em { font-style:normal; font-size:.75em; opacity:.6; }
