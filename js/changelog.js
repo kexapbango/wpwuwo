@@ -1,6 +1,16 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '10h', lines: [
+    'Free Roam: Knife Scout has a Shadow Step button. He hides for up to 3 s; attack to ambush with Shadow Step knives.',
+    'Free Roam: a combo hit now deals half the damage of the hit it follows.',
+  ] },
+  { v: '10g', lines: [
+    'Free Roam: the Judgement Smite has its hard rays of light back.',
+    'Free Roam: enemies around a Smite take half its damage, stun and debuffs.',
+    'Free Roam: Smite cooldown is 7 s. Judgement debuffs last 4.5 s.',
+    'Free Roam: Blinded enemies stumble around and swing where they think you are.',
+  ] },
   { v: '10f', lines: [
     '3rd Oracle: new Smite effects, one great strike with a flash and rays of light.',
     'In Free Roam the Smite stays where it was cast, so enemies can walk out of it.',

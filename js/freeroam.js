@@ -166,7 +166,7 @@
       <button id="frSkill" class="frAct" type="button">SMITE<span class="frCd" id="frSkillCd"></span></button>
       <button id="frAtk" class="frAct" type="button">ATK</button>
     </div>
-    <div id="frHint">Drag left side or WASD · J Attack · K Smite · Space Dash</div>
+    <div id="frHint">Drag left side or WASD · J Attack · K Skill · Space Dash</div>
   `;
   document.body.appendChild(root);
 
@@ -431,7 +431,7 @@
   function swap() {
     const f = ally.fight;
     if (!ally.on || f.down || (swapCd > 0 && !fr.down)) return;
-    for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'resolve', 'idle', 'rgnT', 'smiteCd', 'smiteFail', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
+    for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'resolve', 'idle', 'rgnT', 'smiteCd', 'smiteFail', 'stealth', 'stealthCd', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
     for (const k of ['x', 'y', 'facing']) [p[k], ally[k]] = [ally[k], p[k]];
     const mine = getHeroDef().id; ctrl = ally.def(); ally.id = mine;
     fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); foeArrows.length = 0; aimed = null;
@@ -440,7 +440,6 @@
     Object.assign(p, { act: null, bufAtk: false, vx: 0, vy: 0, z: 0, hurtT: 0, safeT: 0, anim: fr.down ? 'die' : 'idle', animT: fr.down ? 9 : 0, loop: !fr.down });
     Object.assign(ally, { anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, back: 0 }); ally.command(ally.mode);
     swapCd = FRDebug.tune('swap', 5);
-    btnSkill.style.display = fr.p.smite ? '' : 'none';
     hud();
   }
 
@@ -476,6 +475,10 @@
     }
 
     if (kind === 'skill') {
+      if (fr.p.shadow) {      // Shadow Step: instant, no cast
+        if (fr.shadow()) { p.bufAtk = false; spawnDust(p.x, p.y, 12, '#c9a8ff'); }
+        return;
+      }
       if (!fr.smiteReady() || (p.act && p.act.kind === 'dash')) return;
       if (!fr.smite(p.x, p.y, p.facing, targets)) return;
       const spr = getHeroDef().spr;
@@ -542,7 +545,8 @@
     fr.update(dt, targets, inReach);
     if (ally.on) ally.update(dt);
     const heroes = [{ id: 'you', x: p.x, y: p.y, threat: fr.p.threat, down: !!fr.down }];
-    if (ally.on) heroes.push(ally.entry());
+    heroes[0].hidden = fr.stealth > 0;
+    if (ally.on) heroes.push(Object.assign(ally.entry(), { hidden: ally.fight.stealth > 0 }));
     FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + W });
     for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike, shoot: foeShoot });
     foeArrowStep(dt, heroes);
@@ -688,8 +692,11 @@
       btnSwap.setAttribute('aria-label', 'Swap to ' + ally.def().name);
       setText(text, f.down ? 'Down' : cool > 0 ? cool.toFixed(1) : '');
     }
-    btnSkill.classList.toggle('cd', fr.smiteCd > 0);
-    cdSkillEl.textContent = fr.smiteCd > 0 ? fr.smiteCd.toFixed(1) : '';
+    const sh = !!fr.p.shadow, skillCd = sh ? fr.stealthCd : fr.smiteCd, label = sh ? 'SHADOW' : 'SMITE';
+    btnSkill.style.display = sh || fr.p.smite ? '' : 'none';
+    if (btnSkill.firstChild.nodeValue !== label) btnSkill.firstChild.nodeValue = label;
+    btnSkill.classList.toggle('cd', skillCd > 0);
+    cdSkillEl.textContent = skillCd > 0 ? skillCd.toFixed(1) : '';
     hud();
     comboEl.classList.toggle('on', combo > 0);
     if (combo > 0) comboEl.textContent = `${combo} HIT`;
@@ -879,8 +886,10 @@
     const wp = typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null, an = Rig.has(def.spr, ally.anim) ? ally.anim : 'idle';
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.36)'; ctx.beginPath(); ctx.ellipse(x, y, 34 * sc, 11 * sc, 0, 0, Math.PI * 2); ctx.fill();
-    if (f.guard > 0 && !f.down) drawGuarded(def.spr, an, x, y, sc, wp, ally, f);
+    if (f.stealth > 0) ctx.globalAlpha = .3;
+    if (f.guard > 0 && !f.down && !(f.stealth > 0)) drawGuarded(def.spr, an, x, y, sc, wp, ally, f);
     else Rig.draw(ctx, def.spr, an, ally.animT, ally.loop, x, y, ally.facing < 0, sc, ally.hurtT * 3, null, wp);
+    ctx.globalAlpha = 1;
     const by = y - Rig.top(def.spr) * sc - 10;
     ctx.fillStyle = 'rgba(18,13,9,0.78)'; ctx.fillRect(x - 33, by - 1, 66, 8);
     ctx.fillStyle = '#6fce6a'; ctx.fillRect(x - 32, by, 64 * f.hp / f.p.maxhp, 6);
@@ -928,8 +937,11 @@
 
     if (canRig) {
       const an = Rig.has(def.spr, p.anim) ? p.anim : 'idle';
-      if (fr.guard > 0 && !fr.down) drawGuarded(def.spr, an, hx, hy - p.z, sc, wp);
+      ctx.save();
+      if (fr.stealth > 0) ctx.globalAlpha = .3;      // hidden: faint
+      if (fr.guard > 0 && !fr.down && !(fr.stealth > 0)) drawGuarded(def.spr, an, hx, hy - p.z, sc, wp);
       else Rig.draw(ctx, def.spr, an, p.animT, p.loop, hx, hy - p.z, p.facing < 0, sc, p.hurtT * 3, null, wp);
+      ctx.restore();
     } else {
       ctx.fillStyle = '#f5d98e';
       ctx.fillRect(hx - 18, hy - 72 - p.z, 36, 72);
@@ -1068,6 +1080,7 @@
       if (!imgOk(f.img)) continue;
       const i = Math.min(f.n - 1, Math.floor(b.t * 24)), u = H * f.size, x = b.x - camX, y = b.y * H;
       ctx.drawImage(f.img, (i % f.cols) * f.fw, Math.floor(i / f.cols) * f.fh, f.fw, f.fh, x - f.ax * u, y - f.ay * u, f.fw * u, f.fh * u);
+      if (b.kind === 'judge') SmiteFX.shafts(ctx, b.t - SmiteFX.HIT.judge, x, y, u);
       // rays and flash only when the strike is in this view (your screen, or the companion's window)
       if (x > -100 && x < W + 100) SmiteFX.draw(ctx, b.kind === 'judge', b.t - SmiteFX.HIT[b.kind], x, y, W, H);
     }
@@ -1109,7 +1122,6 @@
     ally.on = !!allyPick && allyPick !== getHeroDef().id; if (ally.on) ally.id = allyPick; ally.setup();
     slashes.length = floats.length = bolts.length = 0; fx.clear(); foeArrows.length = 0; FREnemy.clearPress();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
-    btnSkill.style.display = fr.p.smite ? '' : 'none';
     combo = 0;
     hud();
   }

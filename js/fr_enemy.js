@@ -39,7 +39,7 @@
     return { hp: Math.round(atk * HITS_TO_KILL), atk: hp / HITS_TO_DIE / (1 - r.def) };
   }
 
-  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null }); }
+  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null, guess: null, guessT: 0 }); }
 
   const set = (tg, st) => { tg.st = st; tg.stT = 0; };
   // TURN = hits from another hero that turn a fighting enemy (a chasing one turns after 1)
@@ -50,8 +50,8 @@
   // an enemy keeps its target until he is down or out of range; a new one: highest threat among those noticed, then the nearest
   function pick(tg, heroes) {
     const cur = heroes.find(h => h.id === tg.tgt);
-    if (cur && !cur.down && (!rules.giveUp || Math.abs(cur.x - tg.x) <= drop)) return cur;
-    const h = heroes.filter(h => !h.down && Math.abs(h.x - tg.x) <= (tg.angry ? drop : AI.notice))
+    if (cur && !cur.down && !cur.hidden && (!rules.giveUp || Math.abs(cur.x - tg.x) <= drop)) return cur;
+    const h = heroes.filter(h => !h.down && !h.hidden && Math.abs(h.x - tg.x) <= (tg.angry ? drop : AI.notice))
       .sort((a, b) => b.threat - a.threat || Math.abs(a.x - tg.x) - Math.abs(b.x - tg.x))[0] || null;
     retarget(tg, h && h.id);
     return h;
@@ -70,12 +70,12 @@
     for (const a of foes) if (a.tgt) for (const b of foes) if (!b.tgt && Math.abs(a.x - b.x) < GROUP.wake) { b.angry = true; retarget(b, a.tgt); }      // tells the others who he saw
     for (const t of foes) { t.goal = pick(t, heroes); t.spot = null; t.go = t.rush = false; t.wait = t.st === 'windup' ? 0 : t.wait + dt; t.seen = t.tgt === 'ally' || (t.x > view.l + 20 && t.x < view.r - 20); }      // off screen only you are safe
     // archers take no melee slot and no place in the crowd
-    for (const t of foes) if (ranged(t) && t.goal && t.seen && t.st !== 'windup' && t.st !== 'flinch' && !(t.stunT > 0) && t.cool <= 0) {
+    for (const t of foes) if (ranged(t) && !(t.blindT > 0) && t.goal && t.seen && t.st !== 'windup' && t.st !== 'flinch' && !(t.stunT > 0) && t.cool <= 0) {
       const d = Math.abs(t.goal.x - t.x);
       t.go = d >= BOW.close && d <= BOW.range && Math.abs(t.goal.y - t.y) <= BOW.lane;
     }
     for (const h of heroes) {
-      const mine = foes.filter(t => t.goal === h && !ranged(t)), s = press[h.id] || (press[h.id] = { t: 0, out: 0 });
+      const mine = foes.filter(t => t.goal === h && !ranged(t) && !(t.blindT > 0)), s = press[h.id] || (press[h.id] = { t: 0, out: 0 });
       const near = t => Math.abs(h.x - t.x) <= AI.reach && Math.abs(h.y - t.y) <= AI.lane * .8;
       if (!h.down && mine.filter(t => Math.abs(h.x - t.x) <= AI.reach && Math.abs(h.y - t.y) <= AI.lane).length >= GROUP.crowd) { s.t += dt; s.out = 0; }
       else if (h.down || (s.out += dt) >= GROUP.clear) s.t = 0;
@@ -123,6 +123,20 @@
     tg.y += Math.max(-my, Math.min(my, dy));
   }
 
+  // Blinded: he only guesses where his target is, stumbles there and swings or shoots at the guess
+  function grope(tg, h, dt) {
+    if ((tg.guessT -= dt) <= 0 || !tg.guess) {
+      tg.guessT = .5 + Math.random() * .5;
+      tg.guess = { x: h.x + (Math.random() * 2 - 1) * 160, y: Math.max(.56, Math.min(.87, h.y + (Math.random() * 2 - 1) * .1)) };
+    }
+    const g = tg.guess, dist = Math.abs(g.x - tg.x), bow = ranged(tg);
+    if (Math.abs(g.x - tg.x) > 20) tg.facing = g.x > tg.x ? 1 : -1;
+    if (tg.cool <= 0 && dist <= (bow ? BOW.range : AI.reach) && Math.abs(g.y - tg.y) <= (bow ? BOW.lane : AI.lane)) { tg.aim = h.id; set(tg, 'windup'); return; }
+    move(tg, g.x - tg.facing * (bow ? BOW.stand : AI.reach * .8), g.y + Math.sin(tg.stT * 9) * .035, dt);      // weaves
+    tg.x = Math.max(60, Math.min(3740, tg.x)); tg.y = Math.max(.56, Math.min(.87, tg.y));
+    if (tg.st !== 'recover' || tg.cool <= 0) { if (tg.st !== 'idle') set(tg, 'idle'); }
+  }
+
   // env = { heroes, strike(tg, hero), shoot(tg) }
   function update(tg, dt, env) {
     tg.stT += dt; tg.moving = false;
@@ -142,8 +156,11 @@
     if (tg.st === 'flinch') { if (tg.stT < FRDebug.tune('flinch', AI.flinch)) return; set(tg, 'idle'); }
 
     const h = pick(tg, env.heroes);
+    if (!h && tg.angry && env.heroes.some(o => o.hidden && !o.down)) { if (tg.st !== 'idle') set(tg, 'idle'); return; }      // lost sight: waits
     if (!h) { tg.angry = false; set(tg, 'idle'); move(tg, tg.hx, tg.hy, dt); if (tg.moving) tg.facing = tg.hx < tg.x ? -1 : 1; return; }
     tg.angry = true;
+    if (tg.blindT > 0) { grope(tg, h, dt); return; }
+    tg.guess = null;
     tg.facing = h.x >= tg.x ? 1 : -1;
     if (ranged(tg)) {
       if (tg.go && gap <= 0) { gap = GROUP.gap; set(tg, 'windup'); return; }

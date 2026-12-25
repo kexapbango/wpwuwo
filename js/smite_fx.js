@@ -35,6 +35,16 @@
     }
     ctx.restore();
   }
+  // the Judgement's hard shafts (tools/fx_src/judgement_rays.py); u = screen px per flipbook px, a as above
+  let hard = null;
+  function shafts(ctx, a, x, y, u) {
+    if (!hard) { hard = new Image(); hard.src = 'assets/fx/judgement_rays.webp?v=' + VER; }
+    const q = Math.max(0, Math.min(1, (a * .75 - .1) / 1));
+    if (a < 0 || q >= 1 || !hard.complete || !hard.naturalWidth) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5 * (1 - q * q * (3 - 2 * q));
+    ctx.drawImage(hard, x - 300 * u, y - 300 * u, 600 * u, 300 * u);
+    ctx.restore();
+  }
   // seconds from the cast to the hit: frame 21 and frame 39 of the two 24 fps sheets
-  window.SmiteFX = { draw, HIT: { smite: 21 / 24, judge: 39 / 24 } };
+  window.SmiteFX = { draw, shafts, HIT: { smite: 21 / 24, judge: 39 / 24 } };
 })();
