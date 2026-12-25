@@ -1,6 +1,21 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '10l', lines: [
+    'Free Roam: Goblin Archer arrows arc like yours and stick in the ground on a miss.',
+  ] },
+  { v: '10k', lines: [
+    'Free Roam: the 3rd Oracle’s basic attack is a lance of light.',
+    'The 3rd Oracle is 5 stars.',
+  ] },
+  { v: '10j', lines: [
+    'Free Roam: Blade Warden has a Taunt button and the Archer a Rush button.',
+    'Free Roam: Smite cooldown is 8 s.',
+    'Hero skill descriptions now describe Free Roam.',
+  ] },
+  { v: '10i', lines: [
+    'Judgement Smite: the straight orange bar beside the impact is now a jagged crack.',
+  ] },
   { v: '10h', lines: [
     'Free Roam: Knife Scout has a Shadow Step button. He hides for up to 3 s; attack to ambush with Shadow Step knives.',
     'Free Roam: a combo hit now deals half the damage of the hit it follows.',

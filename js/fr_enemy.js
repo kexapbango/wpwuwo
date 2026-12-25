@@ -39,7 +39,7 @@
     return { hp: Math.round(atk * HITS_TO_KILL), atk: hp / HITS_TO_DIE / (1 - r.def) };
   }
 
-  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null, guess: null, guessT: 0 }); }
+  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null, guess: null, guessT: 0, tauntT: 0, taunter: null }); }
 
   const set = (tg, st) => { tg.st = st; tg.stT = 0; };
   // TURN = hits from another hero that turn a fighting enemy (a chasing one turns after 1)
@@ -49,6 +49,10 @@
   const retarget = (tg, id) => { tg.tgt = id; tg.hits = {}; };
   // an enemy keeps its target until he is down or out of range; a new one: highest threat among those noticed, then the nearest
   function pick(tg, heroes) {
+    if (tg.tauntT > 0) {      // taunted: that hero, at any distance
+      const t = heroes.find(h => h.id === tg.taunter && !h.down && !h.hidden);
+      if (t) { if (tg.tgt !== t.id) retarget(tg, t.id); return t; }
+    }
     const cur = heroes.find(h => h.id === tg.tgt);
     if (cur && !cur.down && !cur.hidden && (!rules.giveUp || Math.abs(cur.x - tg.x) <= drop)) return cur;
     const h = heroes.filter(h => !h.down && !h.hidden && Math.abs(h.x - tg.x) <= (tg.angry ? drop : AI.notice))

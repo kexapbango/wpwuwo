@@ -8,7 +8,7 @@
     const a = { on: false, id: IDS[1], mode: 'follow', post: null, back: 0, safe: 0, dashT: 0, gap: 0, dashes: 0, since: 9, crowdT: 0, low: false, help: false, kite: false, way: 0, going: false, x: 0, y: .72, facing: 1, anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, foe: null };
     const def = () => HEROES.find(h => h.id === a.id);
     const range = () => env.range(def());          // 0 = melee
-    const play = (anim, loop) => { if (a.anim !== anim) { a.anim = anim; a.animT = 0; a.loop = loop; } };
+    const play = (anim, loop) => { if (a.anim !== anim) { a.anim = anim; a.animT = 0; a.loop = loop; a.rate = 1; } };
     const f = a.fight = FRFight.create(env.view(a, play));
 
     a.setup = () => {
@@ -48,12 +48,15 @@
     // away from an enemy; toward the other side when the world ends there
     const away = t => { const d = a.x >= t.x ? 1 : -1; return (d > 0 ? a.x > env.len - 200 : a.x < 200) ? -d : d; };
     const move = (gx, gy, dt, mul = 1) => {
-      const k = f.p.spd / 100 * mul, mx = env.speedX * k * dt, my = env.speedY * k * dt / env.height();
+      const k = f.p.spd / 100 * f.haste() * mul, mx = env.speedX * k * dt, my = env.speedY * k * dt / env.height();
       const dx = Math.max(-mx, Math.min(mx, gx - a.x)), dy = Math.max(-my, Math.min(my, gy - a.y));
       a.x = Math.max(60, Math.min(env.len - 60, a.x + dx)); a.y = Math.max(env.top, Math.min(env.bot, a.y + dy));
       return Math.abs(dx) > .3 || Math.abs(dy) > .0005;
     };
-    const attack = () => { const an = typeof attackAnim === 'function' ? attackAnim(def()) : 'attack'; a.cd = a.act = f.attackTime(); a.anim = ''; play(an, false); f.attack(); };
+    const attack = () => { const an = typeof attackAnim === 'function' ? attackAnim(def()) : 'attack'; a.cd = a.act = f.attackTime(); a.anim = ''; play(an, false);
+      // the lance: the animation speeds up to fit the attack time, as the player's does
+      if (def().lance && Rig.has(def().spr, an)) a.rate = Math.max(1, Rig.dur(def().spr, an) / f.attackTime());
+      f.attack(); };
 
     // Smite, when she has it ready: on the spot of the enemy her command chose; it hits everyone inside when it lands
     const smite = t => {
@@ -65,7 +68,7 @@
     };
     a.update = dt => {
       f.update(dt, [], null);                  // his timers only: protection, ability, getting up
-      a.animT += dt; a.hurtT = Math.max(0, a.hurtT - dt); a.cd -= dt; a.back -= dt; a.gap -= dt; a.safe = Math.max(0, a.safe - dt);
+      a.animT += dt * (a.rate || 1); a.hurtT = Math.max(0, a.hurtT - dt); a.cd -= dt; a.back -= dt; a.gap -= dt; a.safe = Math.max(0, a.safe - dt);
       if ((a.since += dt) >= env.dash.tune('dashReset', 1.5)) a.dashes = 0;
       if (f.down) { a.dashT = 0; return; }
       if (a.dashT > 0) {

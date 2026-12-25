@@ -1,7 +1,9 @@
 // Free Roam flight and effects (GAME_DESIGN 15): arrow, knife, orb and the spear thrust flipbook. Distances are screen px along the road, heights are px above the lane.
 // freeroam.js calls create(), then later / fire / thrust / update / draw / clear. Damage is applied through `land`. Loaded before js/freeroam.js.
 (function () {
-  const KIND = { arrow: { range: 600, speed: 900 }, knife: { range: 380, speed: 900 }, default_orb: { range: 500, speed: 650 } };
+  const KIND = { arrow: { range: 600, speed: 900 }, knife: { range: 380, speed: 900 }, default_orb: { range: 500, speed: 650 }, lance: { range: 500, speed: 650 } };
+  // the 3rd Oracle's light lance: 256 px frames facing right, its center and hit point at (160, 128)
+  const LANCE = { forming: { n: 8, cols: 4, fps: 32 }, flight: { n: 12, cols: 4, fps: 24 }, impact: { n: 10, cols: 5, fps: 32 } }, LANCE_SCALE = 0.8;
   const HAND = 70;           // launch height (the hands), rig design units
   const SPEAR_H = 45;        // height of the Warden's spear, rig design units
   const ARC = 100;           // arrow rise at full range, rig design units
@@ -33,7 +35,17 @@
   // o = { targets, land(shot, tg, dir), dust(x, yNorm) }
   function create(o) {
     const ARROW = load('assets/heroes/ranger1/10.png'), ORB = load('assets/fx/default_orb.png'), SPEAR = load('assets/fx/spear_thrust.png');
-    const shots = [], stuck = [], thrusts = [], queue = [];
+    const shots = [], stuck = [], thrusts = [], queue = [], flashes = [];      // flashes: lances forming and striking
+    const LIMG = {}; for (const k in LANCE) LIMG[k] = load(`assets/fx/lance_${k}.png`);
+    function lanceFrame(ctx, kind, i, x, y, dir, sc) {
+      const f = LANCE[kind], im = LIMG[kind], u = LANCE_SCALE * sc;
+      if (!ok(im)) return;
+      ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+      ctx.drawImage(im, (i % f.cols) * 256, Math.floor(i / f.cols) * 256, 256, 256, -160 * u, -128 * u, 256 * u, 256 * u);
+      ctx.restore();
+    }
+    // the lance takes shape in front of `who` during the wind-up of `sec` seconds
+    const charge = (who, dir, sc, sec) => { if (sec > 0) flashes.push({ kind: 'forming', who, dir, sc, t: 0, dur: sec }); };
     let gold = null;
 
     const later = (sec, fn) => sec > 0 ? queue.push({ t: sec, fn }) : fn();
@@ -55,13 +67,13 @@
 
     function height(pr, d) {
       const R = pr.range, h = pr.h0;
-      if (pr.kind === 'default_orb' || pr.homing) return h;
+      if (pr.kind === 'default_orb' || pr.kind === 'lance' || pr.homing) return h;
       if (pr.kind === 'knife') { const u = (d - DIP * R) / ((1 - DIP) * R); return u > 0 ? h * (1 - u * u) : h; }
       if (!pr.aim) { const u = d / R; return h * (1 - u * u) + 4 * pr.rise * u * (1 - u); }
       const D = pr.aim;
       if (d <= D) { const u = d / D; return h + 4 * pr.rise * u * (1 - u); }
       const e = d - D, m = 4 * pr.rise / D, rem = Math.max(40, R - D);       // the target is gone: fall on, into the ground by full range
-      return h - m * e - Math.max(0, h - m * rem) / (rem * rem) * e * e;
+      return h - m * e - (pr.full ? h - m * rem : Math.max(0, h - m * rem)) / (rem * rem) * e * e;
     }
     const angle = pr => Math.atan2(height(pr, pr.d - 4) - height(pr, pr.d + 4), 8 * pr.dir);
 
@@ -79,14 +91,17 @@
         if (!pr.homing && Math.abs(pr.y - tg.y) >= LANE) continue;
         if (!hit || Math.abs(tg.x - prev) < Math.abs(hit.x - prev)) hit = tg;
       }
-      if (hit) { o.land(pr.shot, hit, pr.dir); return true; }
-      if (pr.z <= 0 && pr.kind !== 'default_orb') {   // a miss sticks in the ground
+      if (hit) {
+        if (pr.kind === 'lance') flashes.push({ kind: 'impact', x: hit.x - pr.dir * 14, y: pr.y, z: pr.z, dir: pr.dir, sc: pr.sc, t: 0, dur: LANCE.impact.n / LANCE.impact.fps });
+        o.land(pr.shot, hit, pr.dir); return true;
+      }
+      if (pr.z <= 0 && pr.kind !== 'default_orb' && pr.kind !== 'lance') {   // a miss sticks in the ground
         const down = pr.kind === 'knife' ? 1.0 : Math.max(0.35, Math.abs(Math.atan(Math.tan(angle(pr)))));
         stuck.push({ kind: pr.kind, th: pr.th, sc: pr.sc, x: pr.x, y: pr.y, ang: pr.dir > 0 ? down : Math.PI - down, t: 0, dur: 0.9 });
         o.dust(pr.x, pr.y);
         return true;
       }
-      return pr.d >= pr.range && (pr.kind === 'default_orb' || !!pr.homing);
+      return pr.d >= pr.range && (pr.kind === 'default_orb' || pr.kind === 'lance' || !!pr.homing);
     }
 
     // the Warden's thrust: the flipbook follows `who` (x, y, z); hit() runs on the hit frame
@@ -101,7 +116,7 @@
         queue.splice(i, 1); q.fn();
       }
       for (let i = shots.length - 1; i >= 0; i--) if (shots[i] && move(shots[i], dt)) shots.splice(i, 1);
-      for (const list of [stuck, thrusts]) for (let i = list.length - 1; i >= 0; i--) {
+      for (const list of [stuck, thrusts, flashes]) for (let i = list.length - 1; i >= 0; i--) {
         list[i].t += dt;
         if (list[i].t >= (list[i].dur || THRUST.n / THRUST.fps)) list.splice(i, 1);
       }
@@ -141,7 +156,10 @@
         const sx = pr.x - camX, sy = pr.y * H - pr.z;
         ctx.save();
         ctx.translate(sx, sy);
-        if (pr.kind === 'default_orb') {
+        if (pr.kind === 'lance') {
+          ctx.globalAlpha = Math.max(0, Math.min(1, (pr.range - pr.d) / (pr.range * 0.15)));
+          lanceFrame(ctx, 'flight', Math.floor(pr.t * LANCE.flight.fps) % LANCE.flight.n, 0, 0, pr.dir, pr.sc);
+        } else if (pr.kind === 'default_orb') {
           ctx.globalAlpha = Math.max(0, Math.min(1, (pr.range - pr.d) / (pr.range * 0.15)));
           ctx.rotate(pr.t * 14 * pr.dir);
           if (ok(ORB)) ctx.drawImage(ORB, -22, -22, 44, 44);
@@ -162,6 +180,11 @@
         }
         ctx.restore();
       }
+      for (const f of flashes) {
+        const n = LANCE[f.kind].n, i = Math.min(n - 1, Math.floor(f.t / f.dur * n)), w = f.who;
+        if (w) lanceFrame(ctx, f.kind, i, w.x + f.dir * MUZZLE - camX, w.y * H - (w.z || 0) - HAND * f.sc, f.dir, f.sc);      // follows the hands
+        else lanceFrame(ctx, f.kind, i, f.x - camX, f.y * H - f.z, f.dir, f.sc);
+      }
       for (const t of thrusts) {
         const i = Math.floor(t.t * THRUST.fps), img = t.crit ? golden() : SPEAR;
         if (i >= THRUST.n || !img || !ok(SPEAR)) continue;
@@ -175,9 +198,12 @@
       }
     }
 
-    const clear = () => { shots.length = stuck.length = thrusts.length = queue.length = 0; };
+    const clear = () => { shots.length = stuck.length = thrusts.length = queue.length = flashes.length = 0; };
 
-    return { later, fire, thrust, update, draw, clear, shots, stuck, thrusts };
+    // an enemy arrow flies the hero's arrow path: h0 = bow height, aim = distance to the hero ahead (0 = none)
+    const loft = (h0, aim, range, sc) => { const u = (aim || KIND.arrow.range) / KIND.arrow.range; return { kind: 'arrow', h0, aim, range, rise: aim ? ARC * sc * u * u : 0, full: true }; };
+
+    return { loft, height, later, charge, fire, thrust, update, draw, clear, shots, stuck, thrusts };
   }
 
   window.FRShots = { create, KIND };

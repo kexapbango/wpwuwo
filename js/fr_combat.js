@@ -7,10 +7,12 @@
     ATK_TIME: 0.6,       // seconds per basic attack at 100% Attack Speed
     FIGHT_END: 5,        // seconds without a hit (either way) before the fight counts as over
     COMBO_GAP: 0.18,
-    SMITE_CD: 7, SMITE_STUN: 1.5, SMITE_DEBUFF: 4.5, SMITE_RANGE: 560,
+    SMITE_CD: 8, SMITE_STUN: 1.5, SMITE_DEBUFF: 4.5, SMITE_RANGE: 560,
     // [DRAFT] half width along the road and depth. Inside r / judge: all of it. Out to the outer size: half damage, stun and debuffs
     SMITE_AREA: { r: 115, judge: 175, ry: .09, outer: 200, outerJudge: 300, outerRy: .14 },
     GUARD: 0.5, GUARD_CD: 1, REVIVE: 3,
+    TAUNT_CD: 12, TAUNT_TIME: 4, TAUNT_HITS: 3, TAUNT_GAP: .2,      // Blade Warden: each hit is 100% ATK
+    RUSH_CD: 7, RUSH_TIME: 4, RUSH: .3,                             // Archer: attack and movement speed
     COMBO_MUL: 0.5,                                      // a combo hit: this share of the hit it follows
     SHADOW_TIME: 3, SHADOW_CD: 3, SHADOW_CUT: 1,         // active Shadow Step [DRAFT time]; CUT: each counter during the cooldown
   };
@@ -41,7 +43,7 @@
 
     function endFight() { F.attacks = 0; F.opened = false; F.resolve = 0; F.rgnT = 0; }
     function reset(h, targets) {
-      F.h = h; F.p = stats(h); F.hp = F.p.maxhp; F.down = 0; F.guard = F.guardCd = 0; F.idle = 99; F.smiteCd = 0; F.smiteFail = false; F.stealth = F.stealthCd = 0; F.queue.length = 0; endFight();
+      F.h = h; F.p = stats(h); F.hp = F.p.maxhp; F.down = 0; F.guard = F.guardCd = 0; F.idle = 99; F.smiteCd = 0; F.smiteFail = false; F.stealth = F.stealthCd = 0; F.skillCd = F.rushT = 0; F.queue.length = 0; endFight();
       targets.forEach(dress);
     }
     const touch = () => { F.idle = 0; };
@@ -107,6 +109,26 @@
       view.heroFloat('Shadow Step!', '#c9a8ff');
       for (let i = 0, n = knives(); i < n; i++) later(i * 0.12, () => view.launch(shot({ mul: F.p.shadow.mul })));
     }
+
+    // ---- Taunt (Blade Warden) and Rush (Archer); cooldowns start on the press ----
+    const tauntReady = () => !!F.p.resolve && !(F.skillCd > 0) && !F.down;
+    // foes = the enemies on screen; by = the hero's id as enemies know him
+    function taunt(foes, x, by) {
+      if (!tauntReady()) return false;
+      F.skillCd = FR.TAUNT_CD; touch();
+      const list = foes.filter(t => !t.dead);
+      list.forEach(t => Object.assign(t, { tauntT: FR.TAUNT_TIME, taunter: by, angry: true }));
+      view.heroFloat('Taunt!', '#ffb27f');
+      for (let i = 0; i < FR.TAUNT_HITS; i++) later(i * FR.TAUNT_GAP, () => list.forEach(t => land(shot({ mul: 1 }), t, t.x >= x ? 1 : -1)));
+      return true;
+    }
+    const rushReady = () => !!F.p.eagle && !(F.skillCd > 0) && !F.down;
+    function rush() {
+      if (!rushReady()) return false;
+      F.skillCd = FR.RUSH_CD; F.rushT = FR.RUSH_TIME; view.heroFloat('Rush!', '#9dffb0');
+      return true;
+    }
+    const haste = () => F.rushT > 0 ? 1 + FR.RUSH : 1;
 
     // ---- Smite (3rd Oracle) ----
     const smiteReady = () => !!F.p.smite && F.smiteCd <= 0 && !F.down;
@@ -197,6 +219,8 @@
     function update(dt, targets, inReach) {
       if (F.smiteCd > 0) F.smiteCd = Math.max(0, F.smiteCd - dt);
       F.idle += dt;
+      if (F.skillCd > 0) F.skillCd = Math.max(0, F.skillCd - dt);
+      if (F.rushT > 0) F.rushT = Math.max(0, F.rushT - dt);
       if (F.stealth > 0) { if ((F.stealth -= dt) <= 0) endStealth(); } else if (F.stealthCd > 0) F.stealthCd = Math.max(0, F.stealthCd - dt);
       if (F.guard > 0) F.guard = Math.max(0, F.guard - dt);
       if (F.guardCd > 0) F.guardCd -= dt;
@@ -211,7 +235,7 @@
       }
       for (const tg of targets) {
         if (tg.dead) continue;
-        for (const k of ['stunT', 'vulnT', 'paraT', 'blindT']) if (tg[k] > 0) tg[k] = Math.max(0, tg[k] - dt);
+        for (const k of ['stunT', 'vulnT', 'paraT', 'blindT', 'tauntT']) if (tg[k] > 0) tg[k] = Math.max(0, tg[k] - dt);
         if (tg.swingCd > 0) tg.swingCd -= dt * (tg.paraT > 0 ? .8 : 1);
         if (tg.ai || !F.hitBack || F.down || tg.stunT > 0 || tg.swingCd > 0 || F.stealth > 0 || !inReach(tg)) continue;
         tg.swingCd = FR.ROUND * 100 / tg.spd;
@@ -238,9 +262,9 @@
       if (p.smite) return F.smiteCd > 0 ? `Smite: ${F.smiteCd.toFixed(1)} s` : 'Smite: ready';
       return F.h.ab ? UP_ABILITY[F.h.ab].name + ': rank 0' : '';
     }
-    const attackTime = () => FR.ATK_TIME / F.p.aspd;
+    const attackTime = () => FR.ATK_TIME / (F.p.aspd * haste());
 
-    return Object.assign(F, { reset, dress, revive, attack, land, enemyHit, smite, smiteReady, shadow, shadowReady, update, abilityText, attackTime, level });
+    return Object.assign(F, { reset, dress, revive, attack, land, enemyHit, smite, smiteReady, shadow, shadowReady, taunt, tauntReady, rush, rushReady, haste, update, abilityText, attackTime, level });
   }
 
   window.FRFight = { create, FR };

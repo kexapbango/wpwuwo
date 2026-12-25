@@ -125,18 +125,18 @@ const abilPic = (ab, rank) => `assets/ui/abil_${ab}${rank >= 5 ? '_5' : ''}.png?
 const UP_ABILITY = {
   // r5 = the extra the top rank adds, shown on every hero's ability row (Step 4d-4a). Rank 0 does nothing.
   eagleEye: { name: 'Eagle Eye', max: 5, f: (p, r) => p.eagle = { n: r >= 5 ? 2 : 3, mul: .10 * r },
-    d: r => `Every ${uv(r >= 5 ? '2nd' : '3rd')} shot is a charged arrow that always crits, ${uv('+' + 10 * r + '%')} damage`,
+    d: r => `Every ${uv(r >= 5 ? '2nd' : '3rd')} attack is a charged arrow that always crits, ${uv('+' + 10 * r + '%')} damage. RUSH button: ${uv('+30%')} attack and movement speed for ${uv('4')} s (cooldown ${uv('7')} s)`,
     r5: 'every 2nd shot is a charged arrow instead of every 3rd' },
   shadowStep: { name: 'Shadow Step', max: 5, f: (p, r) => { p.shadow = { lo: r >= 5 ? 2 : 1, hi: r >= 5 ? 4 : 2, mul: .45 + .10 * (r - 1) }; },
-    d: r => `After every dodge, counter with ${uv((r >= 5 ? '2-4' : '1-2'))} knives at ${uv(45 + 10 * (r - 1) + '%')} ATK each`,
+    d: r => `After every dodge, counter with ${uv((r >= 5 ? '2-4' : '1-2'))} knives at ${uv(45 + 10 * (r - 1) + '%')} ATK each. SHADOW button: hide for up to ${uv('3')} s; attacking throws those knives, being hit is evaded and countered (cooldown ${uv('3')} s after, ${uv('1')} s less per counter)`,
     r5: '2-4 knives per counter instead of 1-2' },
   // Iron Resolve (C1): each hit taken or dodged adds rank% hybrid DEF this fight, up to 10 stacks (50% at rank 5). Thorns 10% per rank (50% at rank 5, adds to Thorns cards). Rank 5: heal 50% of the damage Thorns deals. No DEF-to-ATK conversion any more.
   ironResolve: { name: 'Iron Resolve', max: 5, f: (p, r) => { p.resolve = { def: .01 * r, max: 10, heal: r >= 5 ? .5 : 0 }; p.thorns += .1 * r; },
-    d: r => `Each hit taken or dodged adds ${uv(r + '%')} hybrid DEF this fight, up to 10 stacks. Reflects ${uv(10 * r + '%')} of the damage you take`,
+    d: r => `Each hit taken or dodged adds ${uv(r + '%')} hybrid DEF this fight, up to 10 stacks. Reflects ${uv(10 * r + '%')} of the damage you take. TAUNT button: hit every enemy on screen ${uv('3')} times for ${uv('100%')} ATK and draw their attacks for ${uv('4')} s (cooldown ${uv('12')} s)`,
     r5: 'you heal for half of the damage your Thorns deal' },
   smite: { name: 'Smite', max: 5,
     f: (p, r) => { p.smite = { mul: 1.5 + .25 * (r - 1), guar: r >= 5 }; },
-    d: r => `Every ${uv('3')} rounds, calls a great strike from the sky on the main enemy’s spot for ${uv(150 + 25 * (r - 1) + '%')} Magic Power, hitting and stunning every enemy in it. ${uv('30%')} of the strikes are a Judgement Smite, which does twice the damage and also Paralyzes, Blinds and Exposes`,
+    d: r => `SMITE button (cooldown ${uv('8')} s): a strike on the nearest enemy’s spot for ${uv(150 + 25 * (r - 1) + '%')} Magic Power that stuns; enemies around it take half. ${uv('30%')} are a Judgement Smite: twice the damage, wider, and it Paralyzes, Blinds and Exposes`,
     r5: 'after a strike that is not a Judgement Smite, the next one always is' },
 };
 
@@ -282,7 +282,7 @@ const HEROES = [
   { id:'ranger3',  role:'tank',     name:'Blade Warden',  spr:'ranger3', dom:['matter'], camp:'ranger', ranged:false, shield:false,   info:'Melee · spear',           fams:['spear'], base:{ critDmg:1.5, maxhp:294, atk:9.9, def:15, mdef:15, block:.1, threat:2.5, guard:.3 }, sp:['block', 'lastStand', 'secondWind'], ab:'ironResolve', cards:['unbreakable'] },
   {
     id: 'dark_oracle3', role: 'mage', name: '3rd Oracle', spr: 'dark_oracle3', dom: ['em'], camp: 'ranger',
-    atkAnim: 'attack', ranged: true, proj: 'default_orb', info: 'Ranged · staff', fams: ['staff'],
+    atkAnim: 'attack', ranged: true, proj: 'default_orb', lance: true, info: 'Ranged · staff', fams: ['staff'],
     base: { mp:32, critDmg: 1.75, maxhp:88.17 }, sp: ['magicPierce', 'spellDrain', 'skillDmg'], ab: 'smite', cards: ['verdict'],
   },
   { id:'wanderer', name:'Old Wanderer',  legacy:true,                    ranged:false,                info:'Melee · legacy hero',     base:{} },

@@ -354,8 +354,10 @@
     const dir = homing ? (homing.x >= p.x ? 1 : -1) : p.facing;
     if (isRanged(def)) {
       // a counter knife has no throw animation, so it leaves at once
-      fx.later(homing ? 0 : releaseTime(def), () => fx.fire({
-        kind: def.proj, shot, homing, dir, x: p.x, y: p.y, sc: scaleAt(p.y),
+      const wait = homing ? 0 : releaseTime(def);
+      if (def.lance) fx.charge(p, dir, scaleAt(p.y), wait);
+      fx.later(wait, () => fx.fire({
+        kind: def.lance ? 'lance' : def.proj, shot, homing, dir, x: p.x, y: p.y, sc: scaleAt(p.y),
         th: def.proj === 'knife' && typeof heroThrown === 'function' ? heroThrown(def) : null,
       }));
       return;
@@ -397,7 +399,11 @@
   const allyFx = FRShots.create({ targets, land: (shot, tg, dir) => ally.fight.land(shot, tg, dir), dust: (x, y) => spawnDust(x, y, 4, '#d8c49a') });
   function allyShot(a, shot, dir, homing) {
     const def = a.def();
-    allyFx.fire({ kind: def.proj, shot, homing, dir, x: a.x, y: a.y, sc: scaleAt(a.y), th: def.proj === 'knife' && typeof heroThrown === 'function' ? heroThrown(def) : null });
+    // like the player's: the lance leaves a third into the attack animation, sooner with more Attack Speed
+    const an = typeof attackAnim === 'function' ? attackAnim(def) : 'attack';
+    const wait = def.lance && !homing && Rig.has(def.spr, an) ? Math.min(Rig.dur(def.spr, an), ally.fight.attackTime()) * 0.33 : 0;
+    if (wait) allyFx.charge(a, dir, scaleAt(a.y), wait);
+    allyFx.later(wait, () => !ally.fight.down && allyFx.fire({ kind: def.lance ? 'lance' : def.proj, shot, homing, dir, x: a.x, y: a.y, sc: scaleAt(a.y), th: def.proj === 'knife' && typeof heroThrown === 'function' ? heroThrown(def) : null }));
   }
   const allyFloat = (text, color) => addFloat(ally.x, ally.y - 0.13 - Math.random() * 0.05, text, color);
   const ally = FRAlly.create({
@@ -431,12 +437,12 @@
   function swap() {
     const f = ally.fight;
     if (!ally.on || f.down || (swapCd > 0 && !fr.down)) return;
-    for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'resolve', 'idle', 'rgnT', 'smiteCd', 'smiteFail', 'stealth', 'stealthCd', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
+    for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'resolve', 'idle', 'rgnT', 'smiteCd', 'smiteFail', 'stealth', 'stealthCd', 'skillCd', 'rushT', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
     for (const k of ['x', 'y', 'facing']) [p[k], ally[k]] = [ally[k], p[k]];
     const mine = getHeroDef().id; ctrl = ally.def(); ally.id = mine;
     fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); foeArrows.length = 0; aimed = null;
     const other = id => id === 'you' ? 'ally' : id === 'ally' ? 'you' : id;      // enemies stay on the same hero
-    for (const t of targets) { t.tgt = other(t.tgt); t.aim = other(t.aim); if (t.hits) t.hits = Object.fromEntries(Object.entries(t.hits).map(([k, v]) => [other(k), v])); }
+    for (const t of targets) { t.tgt = other(t.tgt); t.aim = other(t.aim); t.taunter = other(t.taunter); if (t.hits) t.hits = Object.fromEntries(Object.entries(t.hits).map(([k, v]) => [other(k), v])); }
     Object.assign(p, { act: null, bufAtk: false, vx: 0, vy: 0, z: 0, hurtT: 0, safeT: 0, anim: fr.down ? 'die' : 'idle', animT: fr.down ? 9 : 0, loop: !fr.down });
     Object.assign(ally, { anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, back: 0 }); ally.command(ally.mode);
     swapCd = FRDebug.tune('swap', 5);
@@ -479,8 +485,13 @@
         if (fr.shadow()) { p.bufAtk = false; spawnDust(p.x, p.y, 12, '#c9a8ff'); }
         return;
       }
-      if (!fr.smiteReady() || (p.act && p.act.kind === 'dash')) return;
-      if (!fr.smite(p.x, p.y, p.facing, targets)) return;
+      if (fr.p.eagle) {      // Rush: instant, no cast
+        if (fr.rush()) spawnDust(p.x, p.y, 12, '#9dffb0');
+        return;
+      }
+      if (p.act && p.act.kind === 'dash') return;
+      if (fr.p.resolve) { if (!fr.taunt(targets.filter(t => t.x >= camX && t.x <= camX + W), p.x, 'you')) return; }
+      else if (!fr.smiteReady() || !fr.smite(p.x, p.y, p.facing, targets)) return;
       const spr = getHeroDef().spr;
       const hasRig = typeof Rig !== 'undefined';
       const an = hasRig && Rig.has(spr, 'cast') ? 'cast' : 'attack';
@@ -530,7 +541,7 @@
     return target;
   }
 
-  const moveMul = () => fr.p.spd / 100;      // Movement Speed: 100 = the pace above
+  const moveMul = () => fr.p.spd / 100 * fr.haste();      // Movement Speed: 100 = the pace above
 
   function step(dt) {
     if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
@@ -692,8 +703,9 @@
       btnSwap.setAttribute('aria-label', 'Swap to ' + ally.def().name);
       setText(text, f.down ? 'Down' : cool > 0 ? cool.toFixed(1) : '');
     }
-    const sh = !!fr.p.shadow, skillCd = sh ? fr.stealthCd : fr.smiteCd, label = sh ? 'SHADOW' : 'SMITE';
-    btnSkill.style.display = sh || fr.p.smite ? '' : 'none';
+    const P = fr.p, label = P.shadow ? 'SHADOW' : P.smite ? 'SMITE' : P.resolve ? 'TAUNT' : P.eagle ? 'RUSH' : '';
+    const skillCd = P.shadow ? fr.stealthCd : P.smite ? fr.smiteCd : fr.skillCd;
+    btnSkill.style.display = label ? '' : 'none';
     if (btnSkill.firstChild.nodeValue !== label) btnSkill.firstChild.nodeValue = label;
     btnSkill.classList.toggle('cd', skillCd > 0);
     cdSkillEl.textContent = skillCd > 0 ? skillCd.toFixed(1) : '';
@@ -753,16 +765,30 @@
   // the Goblin Archer holds the bow on the rig's own weapon part, fitted as in the fit screen
   const bowOf = tg => tg.kind && tg.kind.ranged && weaponSheet('bow').complete ? weaponSpec(tg.id, 'bow', 1, 0, { always: true }) : null;
 
-  // his arrows fly straight along the lane he shot from: step up or down, or dash
+  // his arrows arc like the Archer's but stay in the lane he shot from: step up or down, or dash
   const FOE_ARROW = { speed: 520, range: 520, wide: 30, lane: .05, high: 55 };
   const foeArrows = [], arrowPic = Object.assign(new Image(), { src: 'assets/heroes/ranger1/10.png?v=' + VER });
-  function foeShoot(tg) { foeArrows.push({ from: tg, x: tg.x + tg.facing * 30, y: tg.y, dir: tg.facing, d: 0 }); }
+  function foeShoot(tg) {
+    const x = tg.x + tg.facing * 30, sc = scaleAt(tg.y, HERO_SCALE);
+    let aim = 0;      // the nearest hero ahead in the lane as the arrow leaves: it sets the arc only, no homing
+    for (const h of [fr.down ? null : p, ally.on && !ally.fight.down ? ally : null]) {
+      const d = h ? (h.x - x) * tg.facing : 0;
+      if (d > 0 && d <= FOE_ARROW.range && Math.abs(h.y - tg.y) <= FOE_ARROW.lane && (!aim || d < aim)) aim = d;
+    }
+    foeArrows.push({ from: tg, x, y: tg.y, dir: tg.facing, d: 0, sc, path: fx.loft(FOE_ARROW.high * sc, aim, FOE_ARROW.range, sc) });
+  }
+  const foeAngle = a => Math.atan2(fx.height(a.path, a.d - 4) - fx.height(a.path, a.d + 4), 8);      // nose along the arc, facing right
   function foeArrowStep(dt, heroes) {
     for (let i = foeArrows.length - 1; i >= 0; i--) {
       const a = foeArrows[i], step = FOE_ARROW.speed * dt;
       a.x += a.dir * step; a.d += step;
       const h = heroes.find(h => !h.down && Math.abs(h.x - a.x) <= FOE_ARROW.wide && Math.abs(h.y - a.y) <= FOE_ARROW.lane);
       if (h) strike(a.from, h);
+      else if (a.d >= FOE_ARROW.range) {      // a miss sticks in the ground
+        const down = Math.max(.35, Math.abs(foeAngle(a)));
+        fx.stuck.push({ kind: 'arrow', sc: a.sc, x: a.x, y: a.y, ang: a.dir > 0 ? down : Math.PI - down, t: 0, dur: .9 });
+        spawnDust(a.x, a.y, 4, '#d8c49a');
+      }
       if (h || a.d >= FOE_ARROW.range) foeArrows.splice(i, 1);
     }
   }
@@ -778,7 +804,7 @@
   function drawFoeArrows() {
     for (const a of foeArrows) {
       const sc = scaleAt(a.y, HERO_SCALE), u = RIGS.ranger1.s * sc;
-      ctx.save(); ctx.translate(a.x - camX, a.y * H - FOE_ARROW.high * sc); ctx.scale(a.dir, 1);
+      ctx.save(); ctx.translate(a.x - camX, a.y * H - Math.max(0, fx.height(a.path, a.d))); ctx.scale(a.dir, 1); ctx.rotate(foeAngle(a));
       const glow = glowOf(arrowPic);
       if (glow) {
         ctx.globalAlpha = .8 + .2 * Math.sin(a.d / FOE_ARROW.speed * Math.PI * 10);      // 5 pulses a second
