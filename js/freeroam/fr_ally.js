@@ -58,12 +58,14 @@
       if (def().lance && Rig.has(def().spr, an)) a.rate = Math.max(1, Rig.dur(def().spr, an) / f.attackTime());
       f.attack(); };
 
-    // Smite, when she has it ready: on the spot of the enemy her command chose; it hits everyone inside when it lands
-    const smite = t => {
-      if (!f.smiteReady() || a.act > 0) return false;
+    // a kit with `ally` (FRSkills), when it is ready: aimed at the enemy the command chose; its area can hit everyone
+    const useSkill = t => {
+      const sk = f.kit() && f.kit().skill;
+      if (!sk || !sk.ally || !f.skillReady() || a.act > 0) return false;
       a.facing = t.x >= a.x ? 1 : -1;
-      if (!f.smite(a.x, a.y, a.facing, env.targets.filter(e => e === t || e.tgt), env.targets)) return false;
-      a.cd = a.act = .5; a.anim = ''; play(Rig.has(def().spr, 'cast') ? 'cast' : 'attack', false);
+      const aimed = env.targets.filter(e => e === t || e.tgt);
+      if (!f.cast({ foes: aimed, targets: aimed, area: env.targets, x: a.x, y: a.y, facing: a.facing, by: 'ally' })) return false;
+      a.cd = a.act = sk.ally.busy; a.anim = ''; play(Rig.has(def().spr, 'cast') ? 'cast' : 'attack', false);
       return true;
     };
     a.update = dt => {
@@ -112,7 +114,7 @@
       else if (a.kite) {
         // keeps moving around the screen, shooting whoever is in his lane
         const shot = chasers.find(e => Math.abs(e.x - a.x) <= R * .75 && Math.abs(e.y - a.y) <= .05);
-        if (shot && smite(shot)) return;
+        if (shot && useSkill(shot)) return;
         if (shot && a.cd <= 0) { a.facing = shot.x >= a.x ? 1 : -1; attack(); return; }
         // Follow circles your screen; Attack circles where the chase began, so he can stay away from you
         const s = env.screen(), half = (s.r - s.l) / 2, c = Math.max(half, Math.min(env.len - half, a.home));
@@ -127,7 +129,7 @@
         if (t) {
           a.facing = t.x >= a.x ? 1 : -1;
           const dist = Math.abs(t.x - a.x), reach = R ? R * .75 : NEAR.swing, stand = R ? R * .6 : NEAR.swing * .8;
-          if (dist <= reach && smite(t)) return;
+          if (dist <= reach && useSkill(t)) return;
           if (dist <= reach && Math.abs(t.y - a.y) <= (R ? .04 : NEAR.lane)) {      // holds his place
             if (a.cd <= 0) attack(); else play('idle', true);
             return;

@@ -36,7 +36,7 @@
     const out = [];
     allHeroes().forEach((h, hi) => costumesOf(h).forEach((c, i) => { if (!owns(h, i)) return;
       const stars = Math.min(5, window.costumeStars ? costumeStars(c) : 3), pl = !h.ph, n = pl && h.ab ? upOf(h.id, 'ab').u : 0;
-      out.push({ h, c, stars, n, name: c.n, cat: 'Costume', ord: pl ? hi : 100 + (S.own || []).indexOf(h.id + ':' + c.id), art: `<img class="cp" src="${portrait(h.ph ? 'ph_' + c.id : h.spr)}" alt="">` }); }));
+      out.push({ h, c, stars, n, name: c.n, cat: 'Costume', ord: pl ? hi : 100 + (S.own || []).indexOf(h.id + ':' + c.id), art: `<img class="cp" src="${portrait(cosArt(h, c))}" alt="">` }); }));
     return out;
   };
   const skillText = x => {

@@ -38,6 +38,9 @@ function mstBuy(h, k) {                                                 // the n
     lastStand: 'M4 2h2.4v20H4zM8 3h12l-3 5 3 5H8z',
     secondWind: 'M12 21C5 16 2 12.5 2 8.5 2 5.5 4.4 3.5 7 3.5c2 0 3.8 1.1 5 3 1.2-1.9 3-3 5-3 2.6 0 5 2 5 5 0 4-3 7.5-10 12.5zM11 7.5v3H8v2h3v3h2v-3h3v-2h-3v-3z',
     spellDrain: 'M12 2c4 6 7 9.5 7 13a7 7 0 0 1-14 0c0-3.5 3-7 7-13z',
+    searVoid: 'M12 2c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 1.500-5 3-6 0 2 1 3 2 3.500C9 8 10 5 12 2z',
+    devour: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 2v6l4 2 1-2-3-1.500V7z',
+    prey: 'M12 5c5 0 9 4 11 7-2 3-6 7-11 7S3 15 1 12c2-3 6-7 11-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
     skillDmg: 'M12 1l2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5z',
   };
   const icon = k => PATH[k] ? `<svg class="poti" viewBox="0 0 24 24"><path fill-rule="evenodd" d="${PATH[k]}"/></svg>` : potSvg(k === 'magicPierce' ? 'matk' : k);      // crit and critDmg share Potential's icons

@@ -4,17 +4,17 @@
 // A draw: pick the cost (cookies first, then Scrap), the wish window (skippable), the pull, then the result screen.
 (function () {
   const RATE = { 5: .05, 4: .25, 3: .70 }, PITY = 50, COST = 200, LOG = 200;      // [DRAFT] placeholders
-  const STAR = { gmd: 5, ronin: 5, fox3: 5, gmd2: 4, blood2: 4, ronin2: 4, fox2: 4, robot2: 5, alch2: 4, dark_oracle3: 5 };      // costume id -> stars, the rest are 3 [DRAFT]
+  const STAR = { raven: 5, gmd: 5, ronin: 5, fox3: 5, gmd2: 4, blood2: 4, ronin2: 4, fox2: 4, robot2: 5, alch2: 4, dark_oracle3: 5 };      // costume id -> stars, the rest are 3 [DRAFT]
   const FORTUNA = [      // [DRAFT] what Fortuna says before a 5-star
     'Ah, there you are. I have been waiting for this one.', 'The cookie cracked, and the fortune was kind. Take it.', 'Some wishes are answered late. This one was worth the wait.',
     'My, my... even I did not see this coming.', 'Keep it close. A fortune like this does not come twice.', 'The stars did say you would be lucky today.'];
   window.costumeStars = c => STAR[c.id] || 3;      // the Character menu shows the same stars
   const POOL = [];
-  PLACEHOLDERS.forEach(h => h.costumes.forEach((c, i) => POOL.push({ h, i, c, r: STAR[c.id] || 3 })));
+  drawPool().forEach(e => POOL.push(Object.assign(e, { r: STAR[e.c.id] || 3 })));
   S.own = S.own || []; S.pity = S.pity || 0; S.soul = S.soul || 0; S.cookie = S.cookie || 0; S.drawLog = S.drawLog || [];
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const art = e => portrait('ph_' + e.c.id), key = e => e.h.id + ':' + e.c.id;
+  const art = e => portrait(cosArt(e.h, e.c)), key = e => e.h.id + ':' + e.c.id;
   const pic = f => `<img src="assets/items/${f}?v=${VER}" alt="">`;
   const stars = n => '★'.repeat(n);
   const num = n => n.toLocaleString('en-US');

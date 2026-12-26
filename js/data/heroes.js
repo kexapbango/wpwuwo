@@ -39,6 +39,9 @@ const STATS = [
   { k: 'opening',  n: 'Opening',     f: 'p', spk: 'opening',    d: 'Bonus damage on the first shot of a fight.' },
   { k: 'lastStand', n: 'Last Stand', f: 'p', spk: 'lastStand',  d: 'Less damage taken below half HP.' },
   { k: 'swChance', n: '2nd Wind',    f: 'p', spk: 'secondWind', d: 'Chance, when hit, to heal part of the hit.' },
+  { k: 'sear',     n: 'Burn dmg',    f: 'p', spk: 'searVoid',   d: 'More damage from your burn and its bursts.' },
+  { k: 'devour',   n: 'Devour',      f: 'r', spk: 'devour',     d: 'Seconds each burst takes off your skill cooldown.' },
+  { k: 'prey',     n: 'Prey',        f: 'p', spk: 'prey',       d: 'More damage to burning enemies.' },
   { k: 'skdmg',    n: 'Skill dmg',   f: 'p', spk: 'skillDmg',   d: 'More damage from every skill you use.' },
   { k: 'smdmg',    n: 'Smite dmg',   f: 'p', spk: 'skillDmg',   add: ['skdmg'],          d: 'Damage bonus on your Smite.' },          // `add`: the sheet shows this stat plus those (the totals)
   { k: 'smvamp',   n: 'Smite vamp',  f: 'p', spk: 'spellDrain', add: ['vamp'],           d: 'Spellvamp on your Smite.' },
@@ -52,6 +55,12 @@ const HEROES = [
     id: 'dark_oracle3', role: 'mage', name: '3rd Oracle', spr: 'dark_oracle3', dom: ['em'], camp: 'ranger',
     atkAnim: 'attack', ranged: true, proj: 'default_orb', lance: true, info: 'Ranged · staff', fams: ['staff'],
     base: { mp:32, critDmg: 1.75, maxhp:88.17 }, sp: ['magicPierce', 'spellDrain', 'skillDmg'], ab: 'smite', cards: ['verdict'],
+  },
+  {      // Corvin (GAME_DESIGN 2): the first costume is owned from the start, `draw` costumes come from the Draw; `art` = the portrait of a costume
+    id: 'ph_raven', role: 'assassin', name: 'Carrion Cloak', spr: 'ph_raven', dom: ['bio'], camp: 'ranger',
+    ranged: false, info: 'Melee · sword', fams: ['sword'], slashFx: 'void', ab: 'voidPillar', enhSword: 'assets/fx/sword_void_enhanced.png',
+    costumes: [{ id: 'raven', n: 'Carrion Cloak', art: 'ph_raven' }, { id: 'raven2', n: 'Night Auditor', art: 'ph_raven2', draw: true }],
+    base: { atk: 23, critDmg: 1.75 }, sp: ['searVoid', 'devour', 'prey'], cards: [],
   },
   { id:'wanderer', name:'Old Wanderer',  legacy:true,                    ranged:false,                info:'Melee · legacy hero',     base:{} },
 ];

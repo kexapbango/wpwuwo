@@ -1,6 +1,50 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '11c', lines: [
+    'Corvin: crow pecks and bursts now add a burn stack.',
+    'Skill descriptions rewritten: the button skill first, then its passives.',
+  ] },
+  { v: '11b', lines: [
+    'Corvin: at Void Pillar rank 5, slain enemies may rise as his crows.',
+  ] },
+  { v: '11a', lines: [
+    'Corvin: Potential and Attunement are open.',
+  ] },
+  { v: '10z', lines: [
+    'Corvin: Void Pillar ranks can be bought, with new icons. Rank 1 must be bought once.',
+    'Corvin: Mastery (Searing Void, Devour, Prey).',
+    'Corvin: 5 burn stacks now stay on an enemy; the next hit bursts them.',
+  ] },
+  { v: '10y', lines: [
+    'Corvin: Void Pillar and his pink slashes now burn. 5 stacks burst, also hitting enemies close by.',
+  ] },
+  { v: '10x', lines: [
+    'Behind the scenes: Void Pillar is rebuilt. It should play as before.',
+  ] },
+  { v: '10w', lines: [
+    'Behind the scenes: Smite is rebuilt. It should play as before.',
+  ] },
+  { v: '10v', lines: [
+    'Behind the scenes: Shadow Step is rebuilt. It should play as before.',
+  ] },
+  { v: '10u', lines: [
+    'Behind the scenes: Rush and Taunt are rebuilt. They should play as before.',
+  ] },
+  { v: '10t', lines: [
+    'Void Pillar no longer holds enemies: it drags them in, then slows them. Your pink attacks slow too.',
+  ] },
+  { v: '10s', lines: [
+    'Corvin has his skill, Void Pillar: it pulls enemies in, holds them and hits 10 times.',
+    'For 5 s after casting, his sword and slash turn pink.',
+  ] },
+  { v: '10r', lines: [
+    'Corvin has a longer sword. His dark slash now sweeps with the blade, from over his head down to his feet.',
+  ] },
+  { v: '10q', lines: [
+    'Corvin is playable: a 5-star assassin with a sword and a dark slash. You have him from the start. His skill is not in yet.',
+    'Night Auditor, his other costume, still comes from the Draw.',
+  ] },
   { v: '10p', lines: [
     'Debug menu: buttons are grouped and give much more.',
   ] },

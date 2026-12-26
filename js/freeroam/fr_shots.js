@@ -1,5 +1,5 @@
-// Free Roam flight and effects (FREEROAM 4): arrow, knife, orb and the spear thrust flipbook. Distances are screen px along the road, heights are px above the lane.
-// freeroam.js calls create(), then later / fire / thrust / update / draw / clear. Damage is applied through `land`. Loaded before js/freeroam/freeroam.js.
+// Free Roam flight and effects (FREEROAM 4): arrow, knife, orb and the spear thrust and sword slash flipbooks. Distances are screen px along the road, heights are px above the lane.
+// freeroam.js calls create(), then later / fire / thrust / slash / update / draw / clear. Damage is applied through `land`. Loaded before js/freeroam/freeroam.js.
 (function () {
   const KIND = { arrow: { range: 600, speed: 900 }, knife: { range: 380, speed: 900 }, default_orb: { range: 500, speed: 650 }, lance: { range: 500, speed: 650 } };
   // the 3rd Oracle's light lance: 256 px frames facing right, its center and hit point at (160, 128)
@@ -9,6 +9,9 @@
   const ARC = 100;           // arrow rise at full range, rig design units
   const DIP = 0.7;           // the knife flies level up to this share of its range
   const LANE = 0.085, TOUCH = 42, MUZZLE = 42;
+  // sword slash flipbooks (HEROES[].slashFx): frames in a grid; x, y = the top-left corner from the feet, w, h, ang = its box (design units, degrees ccw), sized around the swing of the rig's own sword; delay = seconds before it shows, so it leads the blade slightly; hit = seconds to the hit
+  const SLASH = { void: { src: 'assets/fx/slash_void.png', fw: 256, fh: 256, cols: 4, n: 16, fps: 60, hit: .1, delay: .033, x: -53, y: 314, w: 227, h: 428, ang: 26 } };
+  SLASH.void_enh = Object.assign({}, SLASH.void, { src: 'assets/fx/slash_void_enhanced.png' });      // after Corvin's skill
   const THRUST = { fw: 512, fh: 256, cols: 5, n: 9, fps: 30, hit: 3, px: 51, tip: 359, back: 40, thick: 2.2 };      // tip = px from the pivot to the point on the hit frame
 
   const load = src => Object.assign(new Image(), { src: src + '?v=' + VER });
@@ -35,7 +38,8 @@
   // o = { targets, land(shot, tg, dir), dust(x, yNorm) }
   function create(o) {
     const ARROW = load('assets/heroes/ranger1/10.png'), ORB = load('assets/fx/default_orb.png'), SPEAR = load('assets/fx/spear_thrust.png');
-    const shots = [], stuck = [], thrusts = [], queue = [], flashes = [];      // flashes: lances forming and striking
+    const BLADE = Object.fromEntries(Object.entries(SLASH).map(([k, f]) => [k, load(f.src)]));
+    const shots = [], stuck = [], thrusts = [], slashes = [], queue = [], flashes = [];      // flashes: lances forming and striking
     const LIMG = {}; for (const k in LANCE) LIMG[k] = load(`assets/fx/lance_${k}.png`);
     function lanceFrame(ctx, kind, i, x, y, dir, sc) {
       const f = LANCE[kind], im = LIMG[kind], u = LANCE_SCALE * sc;
@@ -110,13 +114,19 @@
       later(THRUST.hit / THRUST.fps, hit);
     }
 
+    // a sword slash: the flipbook follows `who`; hit() runs after the kind's `hit` seconds. rate = speed of the attack animation
+    function slash(who, dir, sc, kind, hit, rate) {
+      const f = SLASH[kind];
+      slashes.push({ who, dir, sc, kind, t: -(f.delay || 0) / (rate || 1), dur: f.n / f.fps });
+      later(f.hit, hit);
+    }
     function update(dt) {
       for (let i = queue.length - 1; i >= 0; i--) {
         const q = queue[i]; if (!q || (q.t -= dt) > 0) continue;
         queue.splice(i, 1); q.fn();
       }
       for (let i = shots.length - 1; i >= 0; i--) if (shots[i] && move(shots[i], dt)) shots.splice(i, 1);
-      for (const list of [stuck, thrusts, flashes]) for (let i = list.length - 1; i >= 0; i--) {
+      for (const list of [stuck, thrusts, slashes, flashes]) for (let i = list.length - 1; i >= 0; i--) {
         list[i].t += dt;
         if (list[i].t >= (list[i].dur || THRUST.n / THRUST.fps)) list.splice(i, 1);
       }
@@ -185,6 +195,16 @@
         if (w) lanceFrame(ctx, f.kind, i, w.x + f.dir * MUZZLE - camX, w.y * H - (w.z || 0) - HAND * f.sc, f.dir, f.sc);      // follows the hands
         else lanceFrame(ctx, f.kind, i, f.x - camX, f.y * H - f.z, f.dir, f.sc);
       }
+      for (const s of slashes) {
+        const f = SLASH[s.kind], img = BLADE[s.kind], i = Math.floor(s.t * f.fps);
+        if (i < 0 || i >= f.n || !ok(img)) continue;
+        ctx.save();
+        ctx.translate(s.who.x - camX, s.who.y * H - s.who.z);
+        ctx.scale(s.dir * s.sc, s.sc);
+        ctx.translate(f.x, -f.y); ctx.rotate(-f.ang * Math.PI / 180);
+        ctx.drawImage(img, (i % f.cols) * f.fw, Math.floor(i / f.cols) * f.fh, f.fw, f.fh, 0, 0, f.w, f.h);
+        ctx.restore();
+      }
       for (const t of thrusts) {
         const i = Math.floor(t.t * THRUST.fps), img = t.crit ? golden() : SPEAR;
         if (i >= THRUST.n || !img || !ok(SPEAR)) continue;
@@ -198,12 +218,12 @@
       }
     }
 
-    const clear = () => { shots.length = stuck.length = thrusts.length = queue.length = flashes.length = 0; };
+    const clear = () => { shots.length = stuck.length = thrusts.length = slashes.length = queue.length = flashes.length = 0; };
 
     // an enemy arrow flies the hero's arrow path: h0 = bow height, aim = distance to the hero ahead (0 = none)
     const loft = (h0, aim, range, sc) => { const u = (aim || KIND.arrow.range) / KIND.arrow.range; return { kind: 'arrow', h0, aim, range, rise: aim ? ARC * sc * u * u : 0, full: true }; };
 
-    return { loft, height, later, charge, fire, thrust, update, draw, clear, shots, stuck, thrusts };
+    return { loft, height, later, charge, fire, thrust, slash, update, draw, clear, shots, stuck, thrusts };
   }
 
   window.FRShots = { create, KIND };

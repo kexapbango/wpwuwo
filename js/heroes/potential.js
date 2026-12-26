@@ -9,7 +9,10 @@ const POT = {
   ranger2: [['atk', 3, 5], ['critDmg', 2, 3], ['ddmg', 1, 2]],
   ranger3: [['maxhp', 4, 7], ['def', 2, 3]],
   dark_oracle3: [['atk', 4, 7], ['ddmg', 2, 3]],
+  raven: [['atk', 3, 5], ['ddmg', 2, 3], ['crit', 1, 2]],
 };
+// the hero's first costume: the one he is attuned to from the start, whose first stat is his permanent stat (its id is not always the hero's)
+const potBase = h => h.costumes ? h.costumes[0].id : h.spr;
 const POT_LINK = { p0: '', p1: '', p2: '', p3: '', s0: 'p0', s1: 's0', s2: 'p1', s3: 's2', s4: 'p1', s5: 'p2', s6: 's5', s7: 'p2', s8: 'p3', s9: 'p3', g0: 's1', g1: 's4', g2: 's8' };      // node: the one before it ('' = the hero)
 const POT_PN = ['p0', 'p1', 'p2', 'p3'], POT_SN = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'];
 const POT_COST = { p0: 375, p1: 375, p2: 375, p3: 375, s0: 1500, s1: 2500, s2: 1500, s3: 2500, s4: 1500, s5: 1500, s6: 2500, s7: 1500, s8: 1500, s9: 1500 };      // coins [DRAFT]
@@ -18,18 +21,19 @@ function potNodes(cid) {                                              // the 10 
   while (out.length < POT_SN.length) POT[cid].forEach(([k, u, n], j) => { if (left[j]-- > 0) out.push([k, POTV[k] * u / n]); });
   return out;
 }
-const potNode = (h, cid, n) => n[0] === 's' ? potNodes(cid)[+n.slice(1)] : [POT[h.id][0][0], POTV[POT[h.id][0][0]] * POT_PERM];
+const potNode = (h, cid, n) => n[0] === 's' ? potNodes(cid)[+n.slice(1)] : [POT[potBase(h)][0][0], POTV[POT[potBase(h)][0][0]] * POT_PERM];
 const potHas = (h, cid, n) => !!(S.pot && (n[0] === 's' ? (S.pot.c[cid] || {})[n] : (S.pot.h[h.id] || {})[n]));
-const bondOf = h => (S.bond && S.bond[h.id]) || h.spr;
+const bondOf = h => (S.bond && S.bond[h.id]) || potBase(h);
 // the totals of a costume (or the permanent nodes): owned, or all of them with max
 function potSum(h, cid, perm, max) {
   const t = {};
+  if (!perm && !POT[cid]) return t;                                    // a costume with no stats yet
   for (const n of perm ? POT_PN : POT_SN) { const [k, v] = potNode(h, cid, n); t[k] = (t[k] || 0) + (max || potHas(h, cid, n) ? v : 0); }
   return t;
 }
 function potStats(h) {                                                  // permanent + bound costume, for gearApply
-  if (!POT[h.id]) return {};
-  const t = potSum(h, h.id, true), b = potSum(h, bondOf(h), false);
+  if (!POT[potBase(h)]) return {};
+  const t = potSum(h, potBase(h), true), b = potSum(h, bondOf(h), false);
   for (const k in b) t[k] = (t[k] || 0) + b[k];
   return t;
 }
@@ -143,16 +147,16 @@ function potPath(a, b, k, line) {
     const cid = bondOf(h);
     if (!POT[cid]) return '';
     const c = costumesOf(h).find(x => x.id === cid) || costumesOf(h)[0], s = potSum(h, cid, false);
-    return `<div id="attE"><span>${domIcons(h)}</span><i></i><button id="attB" aria-label="Costume Attunement"><img src="${portrait(c.id)}" alt=""></button></div><h4>Attuned Stat</h4>`
+    return `<div id="attE"><span>${domIcons(h)}</span><i></i><button id="attB" aria-label="Costume Attunement"><img src="${portrait(cosArt(h, c))}" alt=""></button></div><h4>Attuned Stat</h4>`
       + Object.keys(s).map(k => `<p>${statIcon(k)}<span>${name(h, k)}</span><b>${pct(s[k])}</b></p>`).join('');
   };
   window.attOpen = (h, cid = bondOf(h)) => {
     let ov = $('bondOv');
     if (!ov) { ov = document.createElement('div'); ov.id = 'bondOv'; document.body.append(ov); }
     const list = costumesOf(h), c = list.find(x => x.id === cid) || list[0], s = potSum(h, c.id, false), bound = bondOf(h) === c.id;
-    ov.innerHTML = `<div><button id="bondX" aria-label="Close">✕</button><section><h3>${c.n}</h3><h4>Attuned Stat</h4><p class="dim">These stats apply only while the hero is attuned to this costume.</p>${rows(h, s, s)}</section>
-      <aside><nav>${list.map(x => `<button data-c="${x.id}" class="${x.id === c.id ? 'on' : ''}" title="${x.n}"><img src="${portrait(x.id)}" alt=""></button>`).join('')}</nav>
-      <button class="cbtn" id="bondGo"${bound || run ? ' disabled' : ''}>${bound ? 'Attuned' : 'Attune'}</button></aside></div>`;
+    ov.innerHTML = `<div><button id="bondX" aria-label="Close">✕</button><section><h3>${c.n}</h3><h4>Attuned Stat</h4><p class="dim">${POT[c.id] ? 'These stats apply only while the hero is attuned to this costume.' : 'This costume has no Attuned Stat yet.'}</p>${rows(h, s, s)}</section>
+      <aside><nav>${list.map(x => `<button data-c="${x.id}" class="${x.id === c.id ? 'on' : ''}" title="${x.n}"><img src="${portrait(cosArt(h, x))}" alt=""></button>`).join('')}</nav>
+      <button class="cbtn" id="bondGo"${bound || run || !POT[c.id] ? ' disabled' : ''}>${bound ? 'Attuned' : 'Attune'}</button></aside></div>`;
     ov.hidden = false;
     $('bondX').onclick = () => { ov.hidden = true; SFX('back_001'); };
     ov.querySelectorAll('[data-c]').forEach(b => b.onclick = () => attOpen(h, b.dataset.c));

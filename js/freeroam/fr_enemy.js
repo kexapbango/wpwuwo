@@ -120,7 +120,7 @@
   }
 
   function move(tg, x, y, dt) {
-    const k = tg.spd / 100 * (tg.paraT > 0 ? .8 : 1);
+    const k = tg.spd / 100 * (tg.paraT > 0 ? .8 : 1) * (1 - (tg.slow || 0));
     const dx = x - tg.x, dy = y - tg.y, mx = AI.speed * k * dt, my = AI.depth * k * dt;
     tg.moving = Math.abs(dx) > 4 || Math.abs(dy) > .006;
     tg.x += Math.max(-mx, Math.min(mx, dx));
@@ -144,7 +144,7 @@
   // env = { heroes, strike(tg, hero), shoot(tg) }
   function update(tg, dt, env) {
     tg.stT += dt; tg.moving = false;
-    if (tg.cool > 0) tg.cool -= dt * (tg.paraT > 0 ? .8 : 1);
+    if (tg.cool > 0) tg.cool -= dt * (tg.paraT > 0 ? .8 : 1) * (1 - (tg.slow || 0));
     if (tg.stunT > 0) { set(tg, 'idle'); tg.aim = null; return; }      // Smite's stun breaks a wind-up
 
     if (tg.st === 'windup') {

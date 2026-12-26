@@ -31,7 +31,7 @@
     $('hList').innerHTML = heroes().map(x => `<button class="hl${x.id === h.id ? ' on' : ''}${x.id === cur.id ? ' act' : ''}${x.ph ? ' ph' : ''}" data-id="${x.id}"><i style="background-image:url(${art(x)})"></i><span>${heroNm(x)}</span></button>`).join('');
     { const on = $('hList').querySelector('.hl.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
     $('hList').querySelectorAll('.hl').forEach(b => b.onclick = () => { vid = b.dataset.id; SFX('click_001'); render(); });
-    const an = h.ph ? 'ph_' + costumeOf(h).id : h.spr; tapShow($('hsArt'), an); $('hsArt').classList.toggle('cg', CG_ART.includes(an));
+    const an = cosArt(h, costumeOf(h)); tapShow($('hsArt'), an); $('hsArt').classList.toggle('cg', CG_ART.includes(an));
     brief(h); head(h); arc(h); $('hCP').textContent = (h.ph ? h.cp : combatPower(h)).toLocaleString('en-US'); $('hQ').style.visibility = h.ph ? 'hidden' : '';
     document.querySelector('#title span').textContent = heroTitle();
     pg.dataset.tab = tab; pg.dataset.ph = h.ph ? '1' : ''; pageBg(pg, h, tab === 'gear' ? null : .35);
@@ -106,7 +106,7 @@
     const cos = costumesOf(h), ci = costumeIx(h), c = cos[ci], tabs = [['skill', 'Skill'], ...(h.sp && h.sp.length ? [['special', 'Mastery']] : []), ['profile', 'Profile'], ['line', 'Line']];
     if (!tabs.some(([k]) => k === ct)) ct = 'skill';
     cs = ct === 'special' ? 'mst' : 'pot';                 // what the Upgrade button opens on the Growth page
-    $('hPick').innerHTML = '<small>Select Costume</small><div>' + cos.map((x, i) => `<button class="cp${i === ci ? ' on' : ''}${owns(h, i) ? '' : ' lock'}" data-co="${i}" title="${x.n}"><img src="${portrait(h.ph ? 'ph_' + x.id : h.spr)}" alt=""></button>`).join('') + '</div>';
+    $('hPick').innerHTML = '<small>Select Costume</small><div>' + cos.map((x, i) => `<button class="cp${i === ci ? ' on' : ''}${owns(h, i) ? '' : ' lock'}" data-co="${i}" title="${x.n}"><img src="${portrait(cosArt(h, x))}" alt=""></button>`).join('') + '</div>';
     $('hCos').innerHTML = `<div class="chd"><b>${c.n}</b><em>${heroNm(h)} · ${(ROLES[h.role] || {}).n || ''}</em></div>`
       + `<nav class="cst">${tabs.map(([k, n]) => `<button data-ct="${k}" class="${ct === k ? 'on' : ''}">${n}</button>`).join('')}</nav>`
       + (ct === 'profile' ? profileBody(c) : ct === 'line' ? lineBody(c) : ct === 'special' ? specialBody(h) : skillBody(h, c));

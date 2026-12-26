@@ -28,26 +28,32 @@ const UP_SPECIAL = {
                  d: l => `heals ${uv(l * 3 / 10 + '%')} of your skill damage, ${uv(l * 7 / 10 + '%')} more of your Smite damage` },
   skillDmg:    { name: 'Skill Damage',      max: 10, f: (p, l) => { p.skdmg = (p.skdmg || 0) + .01 * l; p.smdmg = (p.smdmg || 0) + .02 * l; },     // two layers: Smite damage sits on top of skill damage
                  d: l => `${uv('+' + 2 * l + '%')} Smite damage, ${uv('+' + l + '%')} damage from all your skills` },
+  searVoid:    { name: 'Searing Void', max: 10, f: (p, l) => p.sear = .05 * l,   d: l => `${uv('+' + 5 * l + '%')} burn damage, bursts included` },
+  devour:      { name: 'Devour',       max: 10, f: (p, l) => p.devour = .05 * l, d: l => `each burst takes ${uv(l * 5 / 100 + ' s')} off the Void Pillar cooldown` },
+  prey:        { name: 'Prey',         max: 10, f: (p, l) => p.prey = .01 * l,   d: l => `${uv('+' + l + '%')} damage to burning enemies` },
 };
 
-// hero abilities (Character special): passive triggers, ranks 0 to 5 (rank 0 does nothing). f(p, r) writes the rank's numbers into the stats
+// hero abilities (Character special): a button skill plus passives (d: button first, then `Passive:` lines), ranks 0 to 5 (rank 0 does nothing). f(p, r) writes the rank's numbers into the stats
 const abilPic = (ab, rank) => `assets/ui/abil_${ab}${rank >= 5 ? '_5' : ''}.png?v=${VER}`;      // a hero ability's icon; rank 5 (the top) has its own art
 const UP_ABILITY = {
   // r5 = the extra the top rank adds, shown on every hero's ability row (Step 4d-4a). Rank 0 does nothing.
   eagleEye: { name: 'Eagle Eye', max: 5, f: (p, r) => p.eagle = { n: r >= 5 ? 2 : 3, mul: .10 * r },
-    d: r => `Every ${uv(r >= 5 ? '2nd' : '3rd')} attack is a charged arrow that always crits, ${uv('+' + 10 * r + '%')} damage. RUSH button: ${uv('+30%')} attack and movement speed for ${uv('4')} s (cooldown ${uv('7')} s)`,
-    r5: 'every 2nd shot is a charged arrow instead of every 3rd' },
+    d: r => `RUSH (cooldown ${uv('7')} s): ${uv('+30%')} attack and movement speed for ${uv('4')} s.<br>Passive: every ${uv(r >= 5 ? '2nd' : '3rd')} attack is a charged arrow that always crits and deals ${uv('+' + 10 * r + '%')} damage.`,
+    r5: 'Passive: the charged arrow comes every 2nd attack.' },
   shadowStep: { name: 'Shadow Step', max: 5, f: (p, r) => { p.shadow = { lo: r >= 5 ? 2 : 1, hi: r >= 5 ? 4 : 2, mul: .45 + .10 * (r - 1) }; },
-    d: r => `After every dodge, counter with ${uv((r >= 5 ? '2-4' : '1-2'))} knives at ${uv(45 + 10 * (r - 1) + '%')} ATK each. SHADOW button: hide for up to ${uv('3')} s; attacking throws those knives, being hit is evaded and countered (cooldown ${uv('3')} s after, ${uv('1')} s less per counter)`,
-    r5: '2-4 knives per counter instead of 1-2' },
+    d: r => `SHADOW (cooldown ${uv('3')} s, starting when you reappear): hide for up to ${uv('3')} s. Attacking from hiding throws ${uv(r >= 5 ? '2-4' : '1-2')} knives at ${uv(45 + 10 * (r - 1) + '%')} ATK each. An attack on you is evaded and countered with the same knives.<br>Passive: dodging an attack counters with those knives and takes ${uv('1')} s off the cooldown.`,
+    r5: 'Passive: each volley is 2-4 knives.' },
   // Iron Resolve (C1): each hit taken or dodged adds rank% hybrid DEF this fight, up to 10 stacks (50% at rank 5). Thorns 10% per rank (50% at rank 5, adds to Thorns cards). Rank 5: heal 50% of the damage Thorns deals. No DEF-to-ATK conversion any more.
   ironResolve: { name: 'Iron Resolve', max: 5, f: (p, r) => { p.resolve = { def: .01 * r, max: 10, heal: r >= 5 ? .5 : 0 }; p.thorns += .1 * r; },
-    d: r => `Each hit taken or dodged adds ${uv(r + '%')} hybrid DEF this fight, up to 10 stacks. Reflects ${uv(10 * r + '%')} of the damage you take. TAUNT button: hit every enemy on screen ${uv('3')} times for ${uv('100%')} ATK and draw their attacks for ${uv('4')} s (cooldown ${uv('12')} s)`,
-    r5: 'you heal for half of the damage your Thorns deal' },
+    d: r => `TAUNT (cooldown ${uv('12')} s): hits every enemy on screen ${uv('3')} times for ${uv('100%')} ATK and draws their attacks for ${uv('4')} s.<br>Passive: each hit you take or dodge adds ${uv(r + '%')} DEF and Magical DEF until the fight ends, up to ${uv('10')} stacks.<br>Passive: reflects ${uv(10 * r + '%')} of the damage you take.`,
+    r5: 'Passive: you heal for half of the reflected damage.' },
   smite: { name: 'Smite', max: 5,
     f: (p, r) => { p.smite = { mul: 1.5 + .25 * (r - 1), guar: r >= 5 }; },
-    d: r => `SMITE button (cooldown ${uv('8')} s): a strike on the nearest enemy’s spot for ${uv(150 + 25 * (r - 1) + '%')} Magic Power that stuns; enemies around it take half. ${uv('30%')} are a Judgement Smite: twice the damage, wider, and it Paralyzes, Blinds and Exposes`,
-    r5: 'after a strike that is not a Judgement Smite, the next one always is' },
+    d: r => `SMITE (cooldown ${uv('8')} s): strikes where the nearest enemy stands for ${uv(150 + 25 * (r - 1) + '%')} Magic Power and stuns for ${uv('1.5')} s. Enemies at the edge take half damage and stun.<br>Passive: ${uv('30%')} of casts are a Judgement Smite: twice the damage, a wider area, and for ${uv('4.5')} s the enemies are slowed (Paralyzed), miss more (Blinded) and take more skill damage (Exposed).`,
+    r5: 'Passive: the cast after a normal Smite is always a Judgement Smite.' },
+  voidPillar: { name: 'Void Pillar', max: 5, f: (p, r) => (p.pillar = [.18, .23, .3, .34, .38][r - 1], p.servant = r >= 5),      // share of ATK per pillar hit
+    d: r => `PILLAR (cooldown ${uv('12')} s): a void pillar drags enemies in, hits them ${uv('10')} times for ${uv([18, 23, 30, 34, 38][r - 1] + '%')} ATK each and slows them. Your sword turns void for ${uv('5')} s: its slashes slow too.<br>Passive: pillar hits and void slashes add a burn stack: ${uv('6%')} ATK a second for ${uv('4')} s each.<br>Passive: hitting an enemy that has ${uv('5')} stacks bursts them for ${uv('120%')} ATK, and ${uv('24%')} to enemies close by.`,
+    r5: 'Passive: a slain enemy has a 50% chance to rise as a crow with 15% of your HP, ATK and DEF for 8 s, up to 3. Its pecks add a burn stack. When it falls or its time ends it bursts for a full burn and adds a stack.' },
 };
 
 

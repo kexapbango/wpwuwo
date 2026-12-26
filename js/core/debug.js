@@ -25,7 +25,7 @@ const DEBUG = [
   // --- Heroes
   ['Max all heroes', false, () => { S.up = {}; for (const h of HEROES) { const c = LV_MAX - 1, u = S.up[h.id] = { lv: { b: c, u: c } }; for (const k of h.sp || []) u[k] = { b: UP_SPECIAL[k].max, u: UP_SPECIAL[k].max }; if (h.ab) u.ab = { b: UP_ABILITY[h.ab].max, u: UP_ABILITY[h.ab].max }; } renderUp(); log('[debug] Every hero is maxed (level 100).', 'muted'); }, '', 'Heroes'],
   ['All heroes back to level 1', false, () => { S.up = {}; renderUp(); log('[debug] Every hero is back to level 1.', 'muted'); }, '', 'Heroes'],
-  ['Own every hero and costume', false, () => { S.own = PLACEHOLDERS.flatMap(h => h.costumes.map(c => h.id + ':' + c.id)); }, '', 'Heroes'],
+  ['Own every hero and costume', false, () => { S.own = drawPool().map(e => e.h.id + ':' + e.c.id); }, '', 'Heroes'],
   ['Keep only the starter four', false, () => { S.own = []; S.lobby = null; S.hs = null; window.COS = {}; }, '', 'Heroes'],
   ['Preview all constellations', false, () => { potPreviewOpen(); }, '', 'Heroes'],
   ['Reset Potential and Attunement', false, () => { delete S.pot; delete S.bond; save(); renderUp(); log('[debug] Potential reset.', 'muted'); }, '', 'Heroes'],

@@ -34,6 +34,7 @@ const GLOSSARY = [      // [umbrella, colour, [[section, text, colour], ...]]: r
   ]],
   ['Damage over time', 'm', [
     ['Burning', 'Takes a percent of its max HP every round. Up to 5 stacks, half on bosses.', 'r'],
+    ['Corvin’s burn', 'Each stack takes 6% of his ATK as magic damage every second for 4 s; a new stack restarts the time. Up to 5 stacks; a hit on 5 stacks bursts them: the whole burn at once, and 20% of it on enemies close by.', 'r'],
     ['Poisoned', 'Takes a percent of its max HP every round. Up to 5 stacks, half on bosses.', 'g'],
     ['Damage rules', 'Magic DEF reduces it, Magic Penetration applies, it never crits.', 'm'],
   ]],

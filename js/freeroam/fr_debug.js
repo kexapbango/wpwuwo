@@ -41,7 +41,7 @@
       for (const k of h.sp || []) if (t > 1) u[k] = all(UP_SPECIAL[k].max); else delete u[k];
       if (h.ab) if (t > 1) u.ab = all(UP_ABILITY[h.ab].max); else delete u.ab;
       const on = ids => Object.fromEntries(ids.map(k => [k, 1])), nodes = Object.keys(POT_COST);
-      S.pot = t > 1 ? { v: 2, h: { [id]: on(nodes) }, c: { [h.spr]: on(nodes) } } : null;
+      S.pot = t > 1 ? { v: 2, h: { [id]: on(nodes) }, c: { [potBase(h)]: on(nodes) } } : null;
       S.bond = {};
       S.awk = t > 1 ? { [id]: { hp: 10, atk: 10, def: 10, c: 1 } } : null;
       S.gear = { bag: [], eq: { [id]: t > 2 ? stdGear(h) : {} } };

@@ -6,7 +6,7 @@
   const FULL = ['ph_marug', 'ph_gmd2', 'ph_rain2', 'ph_robot2'];      // art that is not a standing figure: shown whole instead of cropped hips-up
   const REGION = { ranger1: 'village', ranger2: 'village', ranger3: 'village', dark_oracle3: 'academy', ph_astro: 'academy', ph_blood: 'academy', ph_gmd: 'desert', ph_debala: 'highcliff', ph_carni: 'grove', ph_ronin: 'thunder', ph_fox: 'shrine', ph_raven: 'castle', ph_hollow: 'castle', ph_marug: 'cave', ph_scholar: 'academy', ph_rain: 'grove', ph_alch: 'academy', ph_nun: 'village', ph_sister: 'village', ph_robot: 'highcliff', ph_hare: 'village' };      // hero id -> region backdrop name (assets/ui/region_<name>); a hero not listed keeps the hall
   const find = id => allHeroes().find(h => h.id === id);
-  const artAt = (h, c) => portrait(h.ph ? 'ph_' + costumesOf(h)[Math.min(c || 0, costumesOf(h).length - 1)].id : h.spr);
+  const artAt = (h, c) => portrait(cosArt(h, costumesOf(h)[Math.min(c || 0, costumesOf(h).length - 1)]));
   const spec = v => { const h = v && find(v.h); return h && owns(h, v.c || 0) ? { h, c: v.c || 0 } : null; };
   const same = (a, b) => a && b && a.h.id === b.h.id && a.c === b.c;
   const WEBP = ['village', 'academy', 'desert', 'highcliff', 'grove', 'thunder', 'shrine', 'castle', 'cave'];      // regions with the user's own region_<name>.webp in assets/ui: it is used instead of the drawn .svg

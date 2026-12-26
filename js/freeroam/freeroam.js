@@ -341,6 +341,28 @@
   };
   const fx = FRShots.create({ targets, land: (shot, tg, dir) => fr.land(shot, tg, dir), dust: (x, y) => spawnDust(x, y, 4, '#d8c49a') });
 
+  const pillars = FRPillar.create(targets);
+  const bursts = FRBurn.bursts();
+  // Corvin's servants (rank 5): raised by whichever of you has the ability
+  const crowOwner = () => fr.p && fr.p.servant ? { fight: fr, x: p.x, y: p.y, facing: p.facing } : ally.on && ally.fight.p && ally.fight.p.servant ? { fight: ally.fight, x: ally.x, y: ally.y, facing: ally.facing } : null;
+  const crows = FRCrow.create({
+    targets, owner: crowOwner,
+    float: (c, text, color) => addFloat(c.x, c.y - 0.13, text, color),
+    hurt(c, tg, dmg) {
+      tg.flash = 0.9; tg.hurtT = 0.28;
+      if (tg.ai) FREnemy.hurt(tg, c.id);
+      tg.curHp = Math.max(0, tg.curHp - dmg); addFloat(tg.x, tg.y - 0.09, String(dmg), '#ff9fd0');
+      if (tg.curHp <= 0) fell(tg);
+      else (crowOwner() || { fight: fr }).fight.kindle(tg, c.p);
+    },
+    blast(spot, build) {
+      bursts.add(spot);
+      const f = (crowOwner() || { fight: fr }).fight;
+      for (const t of targets) if (!t.dead && FRBurn.near(spot, t)) { f.sear(t, FRBurn.amount(build, t, FRBurn.full(), !!t.burn), true); f.kindle(t, build); }
+    },
+  });
+  function fell(tg) { tg.dead = true; tg.deadT = 0; tg.respawnT = 2.2; spawnDust(tg.x, tg.y, 14, '#f5d98e'); crows.slain(tg); }
+
   // seconds from the press until the shot leaves the hand (a third into the attack animation)
   function releaseTime(def) {
     if (typeof Rig === 'undefined' || def.legacy) return 0;
@@ -366,12 +388,18 @@
       fx.thrust(p, dir, scaleAt(p.y), MELEE_REACH, shot.crit, () => swingAt(shot, dir, homing));
       return;
     }
+    if (def.slashFx) {
+      fx.slash(p, dir, scaleAt(p.y), fr.enhT > 0 ? def.slashFx + '_enh' : def.slashFx, () => swingAt(shot, dir, homing), p.act && p.act.kind === 'attack' ? p.act.rate : 1);
+      return;
+    }
     slashes.push({ x: p.x + p.facing * 32, y: p.y, dir: p.facing, radius: MELEE_REACH, skill: shot.charged, t: 0, dur: 0.18 });
     swingAt(shot, dir, homing);
   }
 
   // what the combat rules show on screen
   const fr = FRFight.create({
+    targets,
+    burstFx: bursts.add,
     launch,
     counter: launch,
     float: (tg, text, color, big) => addFloat(tg.x, tg.y - 0.09, text, color, big),
@@ -385,10 +413,11 @@
       spawnDust(tg.x, tg.y, big ? 8 : 4, big ? '#7cc4ff' : '#ffd28a');
       combo += 1; comboT = 2.6;
     },
-    killTarget(tg) { tg.dead = true; tg.deadT = 0; tg.respawnT = 2.2; spawnDust(tg.x, tg.y, 14, '#f5d98e'); },
+    killTarget: fell,
     safe: () => p.safeT > 0,
     swing(tg) { tg.atkT = 0; tg.facing = p.x >= tg.x ? 1 : -1; },
     smiteFx(spot, judge) { bolts.push({ x: spot.x, y: spot.y, kind: judge ? 'judge' : 'smite', t: 0 }); },
+    pillarFx(spot, onHit) { if (spot.x !== p.x) p.facing = spot.x > p.x ? 1 : -1; pillars.cast(spot, onHit); },
     heroDodge() { spawnDust(p.x, p.y, 5, '#9fe3ff'); },
     heroHurt(heavy) { p.hurtT = 0.22; combo = 0; doShake(heavy ? 0.18 : 0.08, heavy ? 8 : 3); },
     heroDown() { p.act = null; p.bufAtk = false; p.z = 0; p.vx = p.vy = 0; p.anim = 'die'; p.animT = 0; p.loop = false; fx.clear(); addFloat(p.x, heroY(), 'Down!', '#ff9f9f', true); },
@@ -411,6 +440,8 @@
     leaderHp: () => fr.hp / fr.p.maxhp, leaderMoving: () => Math.hypot(p.vx, p.vy) > 22 || !!readInput().x,
     dash: { speed: DASH_SPEED, cd: DASH_CD, dur: () => DASH_DUR, grace: () => FRDebug.tune('grace', DASH_GRACE), tune: (k, d) => FRDebug.tune(k, d) }, range: def => isRanged(def) ? { arrow: 600, knife: 380 }[def.proj] || 500 : 0, speedX: MOVE_SPEED_X, speedY: MOVE_SPEED_Y, height: () => Math.max(1, H), top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
     view: (a, play) => ({
+      targets,
+      burstFx: bursts.add,
       launch: shot => { const dir = a.facing; fx.later(FRAlly.NEAR.hit, () => {
         if (a.fight.down) return;
         if (isRanged(a.def())) allyShot(a, shot, dir); else fx.thrust(a, dir, scaleAt(a.y), MELEE_REACH, shot.crit, () => a.swing(MELEE_REACH, dir, shot));
@@ -424,7 +455,7 @@
         if (tg.ai) FREnemy.hurt(tg, dir ? 'ally' : null); else if (dir) tg.facing = -dir;
         spawnDust(tg.x, tg.y, 4, '#ffd28a');
       },
-      killTarget(tg) { tg.dead = true; tg.deadT = 0; tg.respawnT = 2.2; spawnDust(tg.x, tg.y, 14, '#f5d98e'); },
+      killTarget: fell,
       safe: () => a.safe > 0,
       heroDodge() { spawnDust(a.x, a.y, 5, '#9fe3ff'); },
       heroHurt() { a.hurtT = 0.22; },
@@ -437,10 +468,10 @@
   function swap() {
     const f = ally.fight;
     if (!ally.on || f.down || (swapCd > 0 && !fr.down)) return;
-    for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'resolve', 'idle', 'rgnT', 'smiteCd', 'smiteFail', 'stealth', 'stealthCd', 'skillCd', 'rushT', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
+    for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'k', 'idle', 'rgnT', 'stealth', 'skillCd', 'enhT', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
     for (const k of ['x', 'y', 'facing']) [p[k], ally[k]] = [ally[k], p[k]];
     const mine = getHeroDef().id; ctrl = ally.def(); ally.id = mine;
-    fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); foeArrows.length = 0; aimed = null;
+    fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); pillars.clear(); bursts.clear(); foeArrows.length = 0; aimed = null;
     const other = id => id === 'you' ? 'ally' : id === 'ally' ? 'you' : id;      // enemies stay on the same hero
     for (const t of targets) { t.tgt = other(t.tgt); t.aim = other(t.aim); t.taunter = other(t.taunter); if (t.hits) t.hits = Object.fromEntries(Object.entries(t.hits).map(([k, v]) => [other(k), v])); }
     Object.assign(p, { act: null, bufAtk: false, vx: 0, vy: 0, z: 0, hurtT: 0, safeT: 0, anim: fr.down ? 'die' : 'idle', animT: fr.down ? 9 : 0, loop: !fr.down });
@@ -452,6 +483,7 @@
   // an enemy's blow connects
   function strike(tg, h) {
     if (tg.blindT > 0 && Math.random() < T.BLIND_MISS) addFloat(tg.x, tg.y - 0.09, 'Blinded!', '#e8e8f0');
+    else if (h.id.startsWith('crow')) crows.hit(h.id, tg);
     else (h.id === 'ally' ? ally.fight : fr).enemyHit(tg);
   }
 
@@ -481,17 +513,11 @@
     }
 
     if (kind === 'skill') {
-      if (fr.p.shadow) {      // Shadow Step: instant, no cast
-        if (fr.shadow()) { p.bufAtk = false; spawnDust(p.x, p.y, 12, '#c9a8ff'); }
-        return;
-      }
-      if (fr.p.eagle) {      // Rush: instant, no cast
-        if (fr.rush()) spawnDust(p.x, p.y, 12, '#9dffb0');
-        return;
-      }
-      if (p.act && p.act.kind === 'dash') return;
-      if (fr.p.resolve) { if (!fr.taunt(targets.filter(t => t.x >= camX && t.x <= camX + W), p.x, 'you')) return; }
-      else if (!fr.smiteReady() || !fr.smite(p.x, p.y, p.facing, targets)) return;
+      const kit = fr.kit(), instant = kit && kit.skill.instant;
+      if (!instant && p.act && p.act.kind === 'dash') return;
+      if (!kit || !fr.cast({ foes: targets.filter(t => t.x >= camX && t.x <= camX + W), targets, x: p.x, y: p.y, facing: p.facing, by: 'you' })) return;
+      if (kit.skill.dropBuffered) p.bufAtk = false;
+      if (instant) { spawnDust(p.x, p.y, 12, instant); return; }      // no cast animation
       const spr = getHeroDef().spr;
       const hasRig = typeof Rig !== 'undefined';
       const an = hasRig && Rig.has(spr, 'cast') ? 'cast' : 'attack';
@@ -554,10 +580,14 @@
     if (swapCd > 0) swapCd = Math.max(0, swapCd - dt);
     if (p.safeT > 0) p.safeT = Math.max(0, p.safeT - dt);
     fr.update(dt, targets, inReach);
+    pillars.update(dt);
+    bursts.update(dt);
     if (ally.on) ally.update(dt);
     const heroes = [{ id: 'you', x: p.x, y: p.y, threat: fr.p.threat, down: !!fr.down }];
     heroes[0].hidden = fr.stealth > 0;
     if (ally.on) heroes.push(Object.assign(ally.entry(), { hidden: ally.fight.stealth > 0 }));
+    crows.update(dt);
+    heroes.push(...crows.heroes());
     FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + W });
     for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike, shoot: foeShoot });
     foeArrowStep(dt, heroes);
@@ -703,8 +733,8 @@
       btnSwap.setAttribute('aria-label', 'Swap to ' + ally.def().name);
       setText(text, f.down ? 'Down' : cool > 0 ? cool.toFixed(1) : '');
     }
-    const P = fr.p, label = P.shadow ? 'SHADOW' : P.smite ? 'SMITE' : P.resolve ? 'TAUNT' : P.eagle ? 'RUSH' : '';
-    const skillCd = P.shadow ? fr.stealthCd : P.smite ? fr.smiteCd : fr.skillCd;
+    const P = fr.p, kit = fr.kit(), label = kit ? kit.skill.label : '';
+    const skillCd = fr.skillCd;
     btnSkill.style.display = label ? '' : 'none';
     if (btnSkill.firstChild.nodeValue !== label) btnSkill.firstChild.nodeValue = label;
     btnSkill.classList.toggle('cd', skillCd > 0);
@@ -871,6 +901,7 @@
 
     // HP bar, level and status effects
     if (!tg.dead) {
+      FRBurn.flames(ctx, tg, sx, sy, canRig ? Rig.top(tg.id) * sc : 68, tg.animT);
       const bw = 64;
       const bh = 6;
       const bx = sx - bw / 2;
@@ -883,7 +914,7 @@
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(18,13,9,0.85)';
-      const state = [['stunT', 'Stunned'], ['vulnT', 'Exposed'], ['paraT', 'Paralyzed'], ['blindT', 'Blinded']].filter(([k]) => tg[k] > 0).map(x => x[1]).join(' ');
+      const state = [['stunT', 'Stunned'], ['vulnT', 'Exposed'], ['paraT', 'Paralyzed'], ['blindT', 'Blinded']].filter(([k]) => tg[k] > 0).map(x => x[1]).concat(tg.burn ? `Burning x${tg.burn.n}` : []).join(' ');
       for (const [text, y, color] of [[`Lv ${tg.lv} ${tg.name} · T${tg.tier}`, by - 5, '#f6e7c1'], [state, by + 18, '#fff3a0']]) {
         if (!text) continue;
         ctx.strokeText(text, sx, y);
@@ -926,7 +957,11 @@
   function drawHeroAndGhosts() {
     const def = getHeroDef();
     const canRig = typeof Rig !== 'undefined' && !def.legacy && typeof RIGS !== 'undefined' && RIGS[def.spr];
-    const wp = canRig && typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null;
+    let wp = canRig && typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null;
+    if (wp && wp.swap && def.enhSword && fr.enhT > 0 && !heroHeld(def).it) {      // his own sword turns pink after the skill
+      const im = wgImg(def.enhSword);
+      if (im.complete && im.naturalWidth) wp = Object.assign({}, wp, { img: im });
+    }
 
     if (canRig) {
       for (const g of ghosts) {
@@ -1062,6 +1097,7 @@
     for (const tg of targets) drawList.push({ y: tg.st !== 'windup' ? tg.y : Math.min(tg.y + 1, ...front.filter(y => y > tg.y).map(y => y - 1e-4)), fn: () => drawTarget(tg) });      // a wind-up is over the other enemies, never over a hero who is in front of it
     drawList.push({ y: p.y, fn: drawHeroAndGhosts });
     if (ally.on) drawList.push({ y: ally.y, fn: drawAlly });
+    drawList.push(...pillars.items(ctx, camX, H), ...bursts.items(ctx, camX, H), ...crows.items(ctx, camX, H, scaleAt));
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.fn();
 
@@ -1146,7 +1182,7 @@
     ctrl = null; aimed = null; swapCd = 0; allyFx.clear(); Object.assign(p, { dashN: 0, dashLocked: false });
     fr.reset(getHeroDef(), targets);
     ally.on = !!allyPick && allyPick !== getHeroDef().id; if (ally.on) ally.id = allyPick; ally.setup();
-    slashes.length = floats.length = bolts.length = 0; fx.clear(); foeArrows.length = 0; FREnemy.clearPress();
+    slashes.length = floats.length = bolts.length = 0; fx.clear(); pillars.clear(); bursts.clear(); crows.clear(); foeArrows.length = 0; FREnemy.clearPress();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     combo = 0;
     hud();
@@ -1272,5 +1308,5 @@
   window.addEventListener('keyup', e => keys.delete(e.code));
   window.addEventListener('resize', () => { if (running) resize(); });
 
-  window.FreeRoam = { open, close, _test: { swap, ally, step, fr, fx, targets, pos: p, act: startAct } };
+  window.FreeRoam = { open, close, _test: { swap, ally, crows, step, fr, fx, targets, pos: p, act: startAct } };
 })();

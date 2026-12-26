@@ -44,7 +44,7 @@
       $('gpCt').innerHTML = arrows('+' + rank, rank <= 0, rank >= def.max);
     }
     const cos = costumesOf(h), ci = costumeIx(h);
-    body += '<small class="gph">Costume in possession</small><div class="gpcs">' + cos.map((x, i) => owns(h, i) ? `<button class="gpc${i === ci ? ' on' : ''}" data-co="${i}" title="${x.n}"><img src="${portrait(h.ph ? 'ph_' + x.id : h.spr)}" alt=""></button>` : '').join('') + '</div>';
+    body += '<small class="gph">Costume in possession</small><div class="gpcs">' + cos.map((x, i) => owns(h, i) ? `<button class="gpc${i === ci ? ' on' : ''}" data-co="${i}" title="${x.n}"><img src="${portrait(cosArt(h, x))}" alt=""></button>` : '').join('') + '</div>';
     $('gpCo').innerHTML = body; if (!h.ab) $('gpCt').innerHTML = '';
   }
   function special(h) {

@@ -43,7 +43,7 @@
   const hasCos = (c, h, x) => c.cos[h.id + ':' + x.id + ':0'];
   const cosBlock = (c, h, x) => {
     const bar = l => `<span class="${c.cos[h.id + ':' + x.id + ':' + l] ? '' : 'no'}">+${l} Upgrade <b>${stat(collHeroStat(h))}${pct(COLL_COS[l])}</b></span>`;
-    return `<div class="cos">${cell(hasCos(c, h, x), stat(collHeroStat(h)) + pct(COLL_COS[0]), `<img class="face" src="${portrait(x.id)}" alt="${x.n}">`)}<div>${[1, 3, 5].map(bar).join('')}</div></div>`;
+    return `<div class="cos">${cell(hasCos(c, h, x), stat(collHeroStat(h)) + pct(COLL_COS[0]), `<img class="face" src="${portrait(cosArt(h, x))}" alt="${x.n}">`)}<div>${[1, 3, 5].map(bar).join('')}</div></div>`;
   };
   const cosBook = c => {
     const tier = h => collCos(h).filter(x => costumeStars(x) === star);

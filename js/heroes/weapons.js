@@ -95,6 +95,7 @@ const WGHOST = {
   ranger1: { fam: 'bow', own: true },                                          // his own bow (the arrow is a rig part)
   ranger2: { fam: 'dagger' },                                                  // the plainest dagger
   ranger3: { fam: 'spear', pic: 'assets/weapons/ghost_spear.png' },            // his own spear, the shaft lengthened to the 470 px of the spear designs (tools/ghost_spear.py)
+  ph_raven: { fam: 'sword', own: true },                                       // his own sword
 };
 const WGIMG = {};
 const wgImg = src => WGIMG[src] || (WGIMG[src] = Object.assign(new Image(), { src: src + '?v=' + VER }));
