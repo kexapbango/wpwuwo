@@ -1,6 +1,9 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '11d', lines: [
+    'Smite and Void Pillar descriptions now list their slow values, and how the burn burst is worked out.',
+  ] },
   { v: '11c', lines: [
     'Corvin: crow pecks and bursts now add a burn stack.',
     'Skill descriptions rewritten: the button skill first, then its passives.',
