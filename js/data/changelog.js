@@ -1,6 +1,13 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '11h', lines: [
+    'Free Roam: new 2P button. Sign in with Google, create or join a room and see the ping. Your friend does not see the game yet.',
+  ] },
+  { v: '11g', lines: [
+    'Free Roam: Corvin (Carrion Cloak) can be your companion, with his slash, Void Pillar and burn.',
+    'Free Roam: the spear thrust of a Blade Warden companion now shows in the right place.',
+  ] },
   { v: '11f', lines: [
     'Knife Scout: new Shadow Step. Hide, blink behind an enemy and stab, then hop back.',
     'Forest Archer, Knife Scout and Blade Warden now have 3-star HP and ATK.',

@@ -1,11 +1,11 @@
 // Free Roam companion (FREEROAM 3): his own combat state and behaviour. freeroam.js draws him. Loaded before js/freeroam/freeroam.js.
 (function () {
-  const IDS = ['ranger1', 'ranger2', 'ranger3', 'dark_oracle3'];          // heroes offered as companion
+  const IDS = ['ranger1', 'ranger2', 'ranger3', 'dark_oracle3', 'ph_raven'];          // heroes offered as companion
   const NEAR = { behind: 90, leash: 380, swing: 120, lane: .06, hit: .2, hold: 170, close: 110, back: .35, backWait: 1.2,
     side: .09, guard: 160, crowd: 3, crowdT: 4, low: .3, ok: .5, kite: 3, kiteEnd: 2 };
   // env = { view, targets, leader, speedX, speedY, top, bot, len }
   function create(env) {
-    const a = { on: false, id: IDS[1], mode: 'follow', post: null, back: 0, safe: 0, dashT: 0, gap: 0, dashes: 0, since: 9, crowdT: 0, low: false, help: false, kite: false, way: 0, going: false, x: 0, y: .72, facing: 1, anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, foe: null };
+    const a = { on: false, id: IDS[1], mode: 'follow', post: null, back: 0, safe: 0, dashT: 0, gap: 0, dashes: 0, since: 9, crowdT: 0, low: false, help: false, kite: false, way: 0, going: false, x: 0, y: .72, z: 0, facing: 1, anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, foe: null };
     const def = () => HEROES.find(h => h.id === a.id);
     const range = () => env.range(def());          // 0 = melee
     const play = (anim, loop) => { if (a.anim !== anim) { a.anim = anim; a.animT = 0; a.loop = loop; a.rate = 1; } };
@@ -54,8 +54,8 @@
       return Math.abs(dx) > .3 || Math.abs(dy) > .0005;
     };
     const attack = () => { const an = typeof attackAnim === 'function' ? attackAnim(def()) : 'attack'; a.cd = a.act = f.attackTime(); a.anim = ''; play(an, false);
-      // the lance: the animation speeds up to fit the attack time, as the player's does
-      if (def().lance && Rig.has(def().spr, an)) a.rate = Math.max(1, Rig.dur(def().spr, an) / f.attackTime());
+      // the lance and a slash flipbook: the animation speeds up to fit the attack time, as the player's does
+      if ((def().lance || def().slashFx) && Rig.has(def().spr, an)) a.rate = Math.max(1, Rig.dur(def().spr, an) / f.attackTime());
       f.attack(); };
 
     // a kit with `ally` (FRSkills), when it is ready: aimed at the enemy the command chose; its area can hit everyone

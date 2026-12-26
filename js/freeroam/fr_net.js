@@ -1,0 +1,181 @@
+// Free Roam co-op, step 1: Google sign-in, a two-player room and the ping. Nothing of the game is sent yet.
+// The Firebase SDK is loaded only when the panel is first opened, so solo play stays offline.
+// Database: rooms/CODE = { host, ver, guest, ping: { q, a, ms } }. The guest writes q, the host copies it to a.
+(function () {
+  const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
+  const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';      // no O/0, I/1
+  const LEN = 6, EVERY = 1000, LOST = 3500;
+
+  const st = document.createElement('style');
+  st.textContent = `
+    #frNet { position: absolute; inset: 0; z-index: 30; display: none; justify-content: center; align-items: flex-start; padding-top: 12px; background: rgba(8,6,4,.6); }
+    #frNet.on { display: flex; }
+    #frNetBox { width: min(380px, 86%); max-height: calc(100% - 24px); overflow: auto; padding: 14px 16px; border-radius: 14px; background: #1b140d; border: 1px solid #d4a84f; color: #f6e7c1; font-size: 13px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+    #frNetBox b.code { font-size: 26px; letter-spacing: .2em; user-select: text; -webkit-user-select: text; }
+    #frNetBox input { width: 9em; font: 700 18px system-ui; letter-spacing: .15em; text-transform: uppercase; text-align: center; padding: 6px; border-radius: 8px; border: 1px solid #d4a84f; background: #120d09; color: #fff6de; user-select: text; -webkit-user-select: text; touch-action: auto; }
+    #frNetBox .row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+    #frNetBox .frTog:disabled { opacity: .45; }
+    #frNetBtn { white-space: nowrap; }
+    #frNetErr { color: #ff9a84; }
+  `;
+  document.head.appendChild(st);
+
+  let root = null, btn = null, box = null;
+  let ready = null, db = null, auth = null, user = null;
+  let room = null;          // { code, host, ref, offs: [], timer, peer, ms, heard, sent: Map, n }
+  let msg = '', err = '', busy = false, typed = '';
+
+  const script = name => new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = SDK + name; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('Could not load Firebase. Check your internet.')); };
+    document.head.appendChild(s);
+  });
+  function load() {
+    if (ready) return ready;
+    ready = (async () => {
+      if (!window.firebase) { await script('firebase-app-compat.js'); await Promise.all([script('firebase-auth-compat.js'), script('firebase-database-compat.js')]); }
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      auth = firebase.auth(); db = firebase.database();
+      await new Promise(ok => auth.onAuthStateChanged(u => { user = u; ok(); paint(); }));
+    })().catch(e => { ready = null; throw e; });
+    return ready;
+  }
+
+  const why = e => /permission.denied/i.test(e.code || e.message) ? 'Refused by the database rules.'
+    : e.code === 'auth/unauthorized-domain' ? 'This web address is not in Firebase’s Authorized domains.'
+    : e.code === 'auth/popup-blocked' ? 'The sign-in window was blocked. Tap again.'
+    : e.message || String(e);
+
+  // one action at a time, with its error shown in the panel
+  async function run(fn) {
+    if (busy) return;
+    busy = true; err = ''; paint();
+    try { await fn(); } catch (e) { err = why(e); }
+    busy = false; paint();
+  }
+
+  const signIn = () => run(() => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()));
+
+  function enter(code, host) {
+    const ref = db.ref('rooms/' + code);
+    const r = room = { code, host, ref, offs: [], timer: 0, peer: false, ms: null, heard: 0, sent: new Map(), n: 0 };
+    const on = (path, fn) => { const at = path.startsWith('.') ? db.ref(path) : ref.child(path), cb = at.on('value', s => { if (room === r) fn(s.val()); }, e => { err = why(e); paint(); }); r.offs.push(() => at.off('value', cb)); };
+    // Firebase drops our entry when the connection is lost (the app was in the background): write it again on every connect
+    on('.info/connected', async up => {
+      if (!up) { msg = 'Connection lost, reconnecting…'; paint(); return; }
+      msg = '';
+      try {
+        if (host) { await ref.update({ host: user.uid, ver: VER }); if (room === r) await ref.onDisconnect().remove(); }      // the rules want the room to exist first
+        else { await claim(ref); if (room === r) await ref.child('guest').onDisconnect().remove(); }
+      } catch (e) { if (room === r) { leave(); err = why(e); } }
+      paint();
+    });
+    if (host) {
+      on('guest', g => { r.peer = !!g; if (!g) r.ms = null; paint(); });
+      on('ping/q', n => { if (n != null && r.peer) ref.child('ping/a').set(n).catch(() => {}); });
+      on('ping/ms', ms => { r.ms = ms; paint(); });
+    } else {
+      on('host', h => { if (h) { r.peer = true; paint(); } else if (r.peer) { leave(); err = 'The host left the room.'; paint(); } });
+      on('ping/a', n => {
+        const t = r.sent.get(n);
+        if (t === undefined) return;
+        r.sent.delete(n); r.heard = performance.now(); r.ms = Math.round(r.heard - t);
+        ref.child('ping/ms').set(r.ms).catch(() => {});
+        paint();
+      });
+      r.heard = performance.now();
+      r.timer = setInterval(() => {
+        const now = performance.now(), n = Date.now();      // a new number even after rejoining
+        r.sent.set(n, now);
+        for (const [k, t] of r.sent) if (now - t > 10000) r.sent.delete(k);
+        ref.child('ping/q').set(n).catch(() => {});
+        if (now - r.heard > LOST && r.ms !== null) { r.ms = null; paint(); }
+      }, EVERY);
+    }
+    paint();
+  }
+
+  // take the one guest place, or keep it if it is already ours
+  async function claim(ref) {
+    const res = await ref.child('guest').transaction(g => (g === null || g === user.uid ? user.uid : undefined), undefined, false);
+    if (!res.committed) throw new Error('This room already has two players.');
+  }
+
+  const create = () => run(async () => {
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(LEN)), b => CHARS[b % CHARS.length]).join('');
+    await db.ref('rooms/' + code).set({ host: user.uid, ver: VER });
+    enter(code, true);
+  });
+
+  const join = () => run(async () => {
+    const code = typed.trim().toUpperCase();
+    if (code.length !== LEN || [...code].some(c => !CHARS.includes(c))) throw new Error(`A room code is ${LEN} letters and numbers.`);
+    const ref = db.ref('rooms/' + code), d = (await ref.get()).val();
+    if (!d || !d.host) throw new Error('No room with that code.');
+    if (d.ver !== VER) throw new Error(`Different builds: host ${d.ver}, you ${VER}. Reload both.`);
+    await claim(ref);
+    enter(code, false);
+  });
+
+  function leave() {
+    const r = room;
+    if (!r) return;
+    room = null; msg = '';
+    clearInterval(r.timer); r.offs.forEach(f => f());
+    const mine = r.host ? r.ref : r.ref.child('guest');
+    mine.onDisconnect().cancel().catch(() => {});
+    mine.remove().catch(() => {});
+    paint();
+  }
+
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+  const button = (text, fn, off) => { const b = el('button', text, 'frTog'); b.type = 'button'; b.disabled = !!off; b.onclick = fn; return b; };
+  const line = (...kids) => { const d = el('div', '', 'row'); d.append(...kids); return d; };
+
+  function paint() {
+    if (!root) return;
+    const ping = room && room.peer && room.ms !== null ? room.ms + ' ms' : '';
+    btn.textContent = ping || (room ? '2P …' : '2P');
+    btn.classList.toggle('on', !!room);
+    if (!isOpen()) return;
+    const kids = [el('b', 'Two players')];
+    if (typeof FIREBASE_CONFIG === 'undefined' || !FIREBASE_CONFIG) kids.push(el('div', 'Firebase is not set up yet (js/data/firebase_config.js).'));
+    else if (!db) kids.push(el('div', err ? '' : 'Loading…'), line(button('Try again', open)));
+    else if (!user) kids.push(el('div', 'Both players sign in once.'), line(button('Sign in with Google', signIn, busy)));
+    else if (!room) {
+      const input = el('input'); input.maxLength = LEN; input.placeholder = 'CODE'; input.value = typed; input.autocomplete = 'off';
+      input.oninput = () => { typed = input.value; };
+      kids.push(el('div', 'Signed in as ' + (user.displayName || user.email)), line(button('Create room', create, busy)), line(input, button('Join', join, busy)));
+    } else {
+      if (room.host) kids.push(el('div', 'Send this code to your friend'), el('b', room.code, 'code'), el('div', room.peer ? 'Friend joined.' : 'Waiting for your friend…'));
+      else kids.push(el('div', 'Joined room ' + room.code));
+      if (room.peer) kids.push(el('div', ping ? 'Ping ' + ping : 'No answer yet (is the other game on screen?)'));
+      kids.push(line(button('Leave room', leave)));
+    }
+    if (msg) kids.push(el('div', msg));
+    if (err) { const e = el('div', err); e.id = 'frNetErr'; kids.push(e); }
+    kids.push(line(button('Close', close)));
+    // keep the code field's focus when only the text around it changes
+    const had = box.querySelector('input'), focus = had && document.activeElement === had;
+    box.replaceChildren(...kids);
+    if (focus) box.querySelector('input')?.focus();
+  }
+
+  const isOpen = () => !!root && root.classList.contains('on');
+  function open() {
+    root.classList.add('on'); err = ''; paint();
+    if (typeof FIREBASE_CONFIG !== 'undefined' && FIREBASE_CONFIG) load().then(paint, e => { err = why(e); paint(); });
+  }
+  function close() { if (root) root.classList.remove('on'); }
+
+  // o = { root: the Free Roam screen, bar: its top-right HUD, before: the button it goes before }
+  function mount(o) {
+    btn = el('button', '2P', 'frTog'); btn.type = 'button'; btn.id = 'frNetBtn'; btn.onclick = open;
+    o.bar.insertBefore(btn, o.before);
+    root = el('div'); root.id = 'frNet';
+    box = el('div'); box.id = 'frNetBox';
+    root.appendChild(box); o.root.appendChild(root);
+  }
+
+  window.FRNet = { mount, open, close, isOpen, leave };
+})();

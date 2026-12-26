@@ -143,6 +143,7 @@
       stat: 'pillar',
       skill: {
         label: 'PILLAR', cd: 12, enh: 5, range: 560, slow: { hit: .05, basic: .1 },      // enh = seconds of pink sword and slash
+        ally: { busy: .32 },      // a companion casts it too, when an enemy his command chose is in reach (s = the cast time)
         // cast on the nearest enemy, the one you face first; the hits count as skill
         cast(c) {
           const { F, x, facing } = c;

@@ -455,14 +455,20 @@
     view: (a, play) => ({
       targets,
       burstFx: bursts.add,
-      launch: shot => { const dir = a.facing; fx.later(FRAlly.NEAR.hit, () => {
-        if (a.fight.down) return;
-        if (isRanged(a.def())) allyShot(a, shot, dir); else fx.thrust(a, dir, scaleAt(a.y), MELEE_REACH, shot.crit, () => a.swing(MELEE_REACH, dir, shot));
-      }); },
+      launch: shot => {
+        const dir = a.facing, def = a.def(), hit = () => a.swing(MELEE_REACH, dir, shot);
+        // a sword slash starts with the swing, so it follows the blade like the player's
+        if (def.slashFx) { allyFx.slash(a, dir, scaleAt(a.y), a.fight.enhT > 0 ? def.slashFx + '_enh' : def.slashFx, hit, a.rate); return; }
+        fx.later(FRAlly.NEAR.hit, () => {
+          if (a.fight.down) return;
+          if (isRanged(def)) allyShot(a, shot, dir); else fx.thrust(a, dir, scaleAt(a.y), MELEE_REACH, shot.crit, hit);
+        });
+      },
       counter: (shot, tg) => allyShot(a, shot, tg.x >= a.x ? 1 : -1, tg),
       float: (tg, text, color, big) => addFloat(tg.x, tg.y - 0.09, text, color, big),
       heroFloat: allyFloat,
       smiteFx(spot, judge) { bolts.push({ x: spot.x, y: spot.y, kind: judge ? 'judge' : 'smite', t: 0 }); },
+      pillarFx(spot, onHit) { if (spot.x !== a.x) a.facing = spot.x > a.x ? 1 : -1; pillars.cast(spot, onHit); },
       hurtTarget(tg, dir, big) {
         tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * 9;
         if (tg.ai) FREnemy.hurt(tg, dir ? 'ally' : null); else if (dir && !(tg.stunT > 0)) tg.facing = -dir;
@@ -955,9 +961,16 @@
     ctx.drawImage(spare, 0, 0, pw, ph, x - half, y - up, pw / dpr, ph / dpr);
   }
 
+  // a hero's own sword turns pink after his skill
+  function enhWeapon(def, wp, f) {
+    if (!(wp && wp.swap && def.enhSword && f.enhT > 0) || heroHeld(def).it) return wp;
+    const im = wgImg(def.enhSword);
+    return im.complete && im.naturalWidth ? Object.assign({}, wp, { img: im }) : wp;
+  }
+
   function drawAlly() {
     const def = ally.def(), x = ally.x - camX, y = ally.y * H, sc = scaleAt(ally.y), f = ally.fight;
-    const wp = typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null, an = Rig.has(def.spr, ally.anim) ? ally.anim : 'idle';
+    const wp = enhWeapon(def, typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null, f), an = Rig.has(def.spr, ally.anim) ? ally.anim : 'idle';
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.36)'; ctx.beginPath(); ctx.ellipse(x, y, 34 * sc, 11 * sc, 0, 0, Math.PI * 2); ctx.fill();
     if (f.stealth > 0) ctx.globalAlpha = .3;
@@ -974,11 +987,7 @@
   function drawHeroAndGhosts() {
     const def = getHeroDef();
     const canRig = typeof Rig !== 'undefined' && !def.legacy && typeof RIGS !== 'undefined' && RIGS[def.spr];
-    let wp = canRig && typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null;
-    if (wp && wp.swap && def.enhSword && fr.enhT > 0 && !heroHeld(def).it) {      // his own sword turns pink after the skill
-      const im = wgImg(def.enhSword);
-      if (im.complete && im.naturalWidth) wp = Object.assign({}, wp, { img: im });
-    }
+    const wp = enhWeapon(def, canRig && typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null, fr);
 
     if (canRig) {
       for (const g of ghosts) {
@@ -1189,7 +1198,7 @@
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
-    if (!FRDebug.isOpen() && !Loading.busy()) step(dt);      // the game waits while a panel or the loading screen is open
+    if (!FRDebug.isOpen() && !FRNet.isOpen() && !Loading.busy()) step(dt);      // the game waits while a panel or the loading screen is open
     draw();
     raf = requestAnimationFrame(loop);
   }
@@ -1241,6 +1250,8 @@
   FRDebug.mount({ allyId: () => ally.on ? ally.id : null, group: () => mode === 'group', count, add: addFoe, root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
     setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
 
+  FRNet.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit') });
+
   function open() {
     loadBg();
     resize();
@@ -1254,6 +1265,7 @@
   function close() {
     running = false;
     FRDebug.close();
+    FRNet.close(); FRNet.leave();
     Sheets.keep([]);
     cancelAnimationFrame(raf);
     root.classList.remove('on');
@@ -1322,6 +1334,7 @@
   window.addEventListener('keydown', e => {
     if (!running) return;
     if (FRDebug.isOpen()) { if (e.code === 'Escape') FRDebug.close(); return; }
+    if (FRNet.isOpen()) { if (e.code === 'Escape') FRNet.close(); return; }      // typing the room code is not playing
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
