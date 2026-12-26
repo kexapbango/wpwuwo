@@ -407,7 +407,7 @@
     hurtTarget(tg, dir, big) {
       tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * (big ? 16 : 9);
       if (dir) aimed = tg;
-      if (tg.ai) FREnemy.hurt(tg, dir ? 'you' : null); else if (dir) tg.facing = -dir;
+      if (tg.ai) FREnemy.hurt(tg, dir ? 'you' : null); else if (dir && !(tg.stunT > 0)) tg.facing = -dir;
       hitStop = Math.max(hitStop, big ? 0.042 : 0.024);
       doShake(big ? 0.16 : 0.09, big ? 7 : 3.5);
       spawnDust(tg.x, tg.y, big ? 8 : 4, big ? '#7cc4ff' : '#ffd28a');
@@ -418,6 +418,19 @@
     swing(tg) { tg.atkT = 0; tg.facing = p.x >= tg.x ? 1 : -1; },
     smiteFx(spot, judge) { bolts.push({ x: spot.x, y: spot.y, kind: judge ? 'judge' : 'smite', t: 0 }); },
     pillarFx(spot, onHit) { if (spot.x !== p.x) p.facing = spot.x > p.x ? 1 : -1; pillars.cast(spot, onHit); },
+    // Shadow Step: appear behind the nearest enemy in range, stab, then hop back. Returns him, or null when nobody is near
+    blink(range) {
+      const far = t => Math.abs(t.x - p.x) + 600 * Math.abs(t.y - p.y);
+      const tg = targets.filter(t => !t.dead && far(t) <= range).sort((a, b) => far(a) - far(b))[0];
+      if (!tg) return null;
+      spawnDust(p.x, p.y, 10, '#c9a8ff');
+      Object.assign(p, { x: Math.max(60, Math.min(WORLD_LEN - 60, tg.x - tg.facing * 60)), y: tg.y, facing: tg.facing, vx: 0, vy: 0 });
+      const spr = getHeroDef().spr, an = Rig.has(spr, 'slash') ? 'slash' : 'attack';
+      p.act = { kind: 'stab', anim: an, t: 0, dur: .22, rate: Math.max(1, Rig.dur(spr, an) / .22), dx: 0, dy: 0, hop: -tg.facing };
+      p.anim = an; p.animT = 0; p.loop = false; p.bufAtk = false;
+      spawnDust(p.x, p.y, 10, '#c9a8ff');
+      return tg;
+    },
     heroDodge() { spawnDust(p.x, p.y, 5, '#9fe3ff'); },
     heroHurt(heavy) { p.hurtT = 0.22; combo = 0; doShake(heavy ? 0.18 : 0.08, heavy ? 8 : 3); },
     heroDown() { p.act = null; p.bufAtk = false; p.z = 0; p.vx = p.vy = 0; p.anim = 'die'; p.animT = 0; p.loop = false; fx.clear(); addFloat(p.x, heroY(), 'Down!', '#ff9f9f', true); },
@@ -452,7 +465,7 @@
       smiteFx(spot, judge) { bolts.push({ x: spot.x, y: spot.y, kind: judge ? 'judge' : 'smite', t: 0 }); },
       hurtTarget(tg, dir, big) {
         tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * 9;
-        if (tg.ai) FREnemy.hurt(tg, dir ? 'ally' : null); else if (dir) tg.facing = -dir;
+        if (tg.ai) FREnemy.hurt(tg, dir ? 'ally' : null); else if (dir && !(tg.stunT > 0)) tg.facing = -dir;
         spawnDust(tg.x, tg.y, 4, '#ffd28a');
       },
       killTarget: fell,
@@ -631,7 +644,11 @@
       }
       p.anim = p.act.anim;
       p.animT += dt * (p.act.rate || 1);
-      if (p.act.t >= p.act.dur) {
+      if (p.act.t >= p.act.dur && p.act.hop) {      // after the stab: a hop back, still facing the enemy
+        const spr = getHeroDef().spr, an = Rig.has(spr, 'jump') ? 'jump' : 'run';
+        p.act = { kind: 'dash', anim: an, t: 0, dur: .22, dx: p.act.hop * 640, dy: 0 };
+        p.anim = an; p.animT = 0; p.loop = an === 'run'; p.afterT = 0;
+      } else if (p.act.t >= p.act.dur) {
         const chainAtk = p.bufAtk;
         p.bufAtk = false;
         p.act = null;
@@ -1141,7 +1158,7 @@
       const f = SMITE_FX[b.kind];
       if (!imgOk(f.img)) continue;
       const i = Math.min(f.n - 1, Math.floor(b.t * 24)), u = H * f.size, x = b.x - camX, y = b.y * H;
-      ctx.drawImage(f.img, (i % f.cols) * f.fw, Math.floor(i / f.cols) * f.fh, f.fw, f.fh, x - f.ax * u, y - f.ay * u, f.fw * u, f.fh * u);
+      ctx.drawImage(Sheets.pic(f.img), (i % f.cols) * f.fw, Math.floor(i / f.cols) * f.fh, f.fw, f.fh, x - f.ax * u, y - f.ay * u, f.fw * u, f.fh * u);
       if (b.kind === 'judge') SmiteFX.shafts(ctx, b.t - SmiteFX.HIT.judge, x, y, u);
       // rays and flash only when the strike is in this view (your screen, or the companion's window)
       if (x > -100 && x < W + 100) SmiteFX.draw(ctx, b.kind === 'judge', b.t - SmiteFX.HIT[b.kind], x, y, W, H);
@@ -1172,9 +1189,16 @@
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
-    if (!FRDebug.isOpen()) step(dt);      // the game waits while a panel is open
+    if (!FRDebug.isOpen() && !Loading.busy()) step(dt);      // the game waits while a panel or the loading screen is open
     draw();
     raf = requestAnimationFrame(loop);
+  }
+
+  // unpack the big sheets this team casts, before the fight
+  function readySheets() {
+    const kits = [fr.p, ally.on && ally.fight.p].map(s => s && FRSkills.of(s));
+    const has = stat => kits.some(k => k && k.stat === stat);
+    Sheets.keep([...(has('smite') ? Object.values(SMITE_FX).map(f => f.img) : []), ...(has('pillar') ? Object.values(pillars.sheets) : [])], ctx);
   }
 
   // a fresh hero and fresh dummies: stats are read from the save every time the screen opens
@@ -1182,6 +1206,7 @@
     ctrl = null; aimed = null; swapCd = 0; allyFx.clear(); Object.assign(p, { dashN: 0, dashLocked: false });
     fr.reset(getHeroDef(), targets);
     ally.on = !!allyPick && allyPick !== getHeroDef().id; if (ally.on) ally.id = allyPick; ally.setup();
+    readySheets();
     slashes.length = floats.length = bolts.length = 0; fx.clear(); pillars.clear(); bursts.clear(); crows.clear(); foeArrows.length = 0; FREnemy.clearPress();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     combo = 0;
@@ -1229,6 +1254,7 @@
   function close() {
     running = false;
     FRDebug.close();
+    Sheets.keep([]);
     cancelAnimationFrame(raf);
     root.classList.remove('on');
     joy.id = null; joy.dx = 0; joy.dy = 0;

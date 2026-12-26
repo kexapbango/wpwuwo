@@ -92,7 +92,7 @@
       const p = F.p;
       let atk = s.atk * (s.crit ? p.critDmg : 1);
       if (s.opening) atk *= 1 + s.opening;
-      let dmg = Math.max(1, Math.round(reduceT(atk * s.roll, tg.def, tg.mdef, p.atype, s.pen) * domOut(p, tg) * (s.skill && tg.vulnT > 0 ? 1.2 : 1) * (tg.burn ? 1 + (p.prey || 0) : 1)));
+      let dmg = Math.max(1, Math.round(reduceT(atk * s.roll, tg.def, tg.mdef, p.atype, s.pen) * domOut(p, tg) * (p.shadow && (s.back || tg.facing === dir) ? 1 + p.shadow.back + (s.stab || 0) : 1) * (s.skill && tg.vulnT > 0 ? 1.2 : 1) * (tg.burn ? 1 + (p.prey || 0) : 1)));
       if (s.echo) dmg = Math.max(1, Math.round(dmg * FR.COMBO_MUL));
       if (!s.free && !s.echo) F.opened = true;
       damage(tg, dmg, dmg + (s.crit ? '!' : '') + domTag(), s.crit ? '#ffd23f' : '#ffffff', s.crit, dir);
@@ -117,7 +117,7 @@
     }
 
     // ---- hero kit (js/freeroam/fr_skills.js): its skill button and passive hooks ----
-    const c = { F, later, touch, heal, shot, land, launch: s => view.launch(s), counter: (s, tg) => view.counter(s, tg), damage, smiteFx: (spot, judge) => view.smiteFx(spot, judge), pillarFx: (spot, onHit) => view.pillarFx(spot, onHit), floatOn: (tg, text, color) => view.float(tg, text, color), float: (text, color) => view.heroFloat(text, color) };
+    const c = { F, later, touch, heal, shot, land, launch: s => view.launch(s), counter: (s, tg) => view.counter(s, tg), damage, smiteFx: (spot, judge) => view.smiteFx(spot, judge), pillarFx: (spot, onHit) => view.pillarFx(spot, onHit), all: allTargets, blink: range => view.blink ? view.blink(range) : null, floatOn: (tg, text, color) => view.float(tg, text, color), float: (text, color) => view.heroFloat(text, color) };
     const kit = () => FRSkills.of(F.p);
     const hook = (name, ...a) => { const k = kit(); return k && k[name] ? k[name](c, ...a) : undefined; };
     const skillReady = () => { const k = kit(); return !!k && !(F.skillCd > 0) && !F.down && (!k.skill.ready || k.skill.ready(c)); };

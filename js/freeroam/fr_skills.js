@@ -5,7 +5,7 @@
 // dropBuffered (the press drops a buffered attack), ready(c), ally (a companion uses it), cast(c) (false: nothing
 // to cast on, no cooldown).
 // Optional hooks: onAttack(c) (true: replaces the attack), evades(c) (true: sure dodge), onDodge(c, tg, sure), onShot(c, s), defUp(c), onHit(c) (hit or dodge), onThorns(c, dmg), haste(c), tick(c, dt), endFight(c), text(c).
-// c = { F (fight state; c.F.k is the kit's own state, cleared on reset and swapped with the hero), float, heal, later, touch, shot, land, launch, counter, damage, smiteFx, pillarFx, floatOn } and, in cast, the press: { foes (on screen), targets, area, x, y, facing, by }.
+// c = { F (fight state; c.F.k is the kit's own state, cleared on reset and swapped with the hero), float, heal, later, touch, shot, land, launch, counter, blink (null for a companion), all (every enemy), damage, smiteFx, pillarFx, floatOn } and, in cast, the press: { foes (on screen), targets, area, x, y, facing, by }.
 (function () {
   const stack = c => {
     const r = c.F.p.resolve;
@@ -13,8 +13,6 @@
   };
 
   // Knife Scout: c.F.stealth > 0 = hidden (freeroam.js draws it faint and enemies can't target him)
-  const knives = c => { const s = c.F.p.shadow; return s.lo + Math.floor(Math.random() * (s.hi - s.lo + 1)); };
-  const knife = c => c.shot({ mul: c.F.p.shadow.mul });
 
   const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -53,31 +51,43 @@
       endFight(c) { c.F.k.stacks = 0; },
       text(c) { return `Iron Resolve: ${c.F.k.stacks || 0} / ${c.F.p.resolve.max}`; },
     },
-    {   // Knife Scout
+    {   // Knife Scout: hide, then blink behind an enemy and stab
       stat: 'shadow',
       skill: {
-        label: 'SHADOW', cd: 3, cdAfter: true, instant: '#c9a8ff', dropBuffered: true, time: 3,      // [DRAFT time]; the cooldown starts when he reappears
-        cut: 1,      // each dodge during the cooldown takes this off it
+        label: 'SHADOW', cd: 5, cdAfter: true, instant: '#c9a8ff', dropBuffered: true, time: 3,      // the cooldown starts when he reappears
+        cut: 2,                                  // each dodge during the cooldown takes this off it
+        range: 300, stun: 3, near: 1.5,          // [DRAFT range]; stun = the stabbed enemy, near = those close to a kill (rank 5)
         ready(c) { return !(c.F.stealth > 0); },
         cast(c) { c.F.stealth = this.time; c.float('Hidden', '#c9a8ff'); },
       },
       reveal(c) { c.F.stealth = 0; c.F.skillCd = this.skill.cd; },
-      // an attack out of hiding is only the knives
+      // an attack out of hiding blinks behind the nearest enemy and stabs; with nobody in range it is a normal attack
       onAttack(c) {
         if (!(c.F.stealth > 0)) return false;
         this.reveal(c);
-        c.float('Shadow Step!', '#c9a8ff');
-        for (let i = 0, n = knives(c); i < n; i++) c.later(i * 0.12, () => c.launch(knife(c)));
+        const tg = c.blink(this.skill.range);
+        if (!tg) return false;
+        const p = c.F.p, sk = this.skill;
+        const stun = (t, sec) => { if (!t.dead && Math.random() >= t.resil) { t.stunT = Math.max(t.stunT, sec); c.floatOn(t, 'Stunned!', '#fff3a0'); } };
+        const s = Object.assign(c.shot(), { back: true, stab: p.shadow.stab });
+        const dir = tg.facing;                   // the way the enemy faces = a hit from behind
+        let done = false;
+        const hit = shot => {
+          if (tg.dead) return;
+          c.land(shot, tg, dir);
+          if (done || !tg.dead) return;
+          done = true; c.F.skillCd = 0; c.float('Reset!', '#c9a8ff');
+          if (p.shadow.stun) for (const t of c.all) if (t !== tg && FRBurn.near(tg, t)) stun(t, sk.near);
+        };
+        c.float('Backstab!', '#c9a8ff');
+        if (p.shadow.stun) stun(tg, sk.stun);    // before the blow, so he cannot turn around
+        hit(s);
+        for (let i = 0; i < p.comboMax && Math.random() < p.combo; i++) c.later(0.18 * (i + 1), () => { c.float('Combo!', '#7fd8ff'); hit(Object.assign({}, s, { echo: true })); });
         return true;
       },
       // whatever still reaches him while hidden is always evaded, and ends it
       evades(c) { if (!(c.F.stealth > 0)) return false; this.reveal(c); return true; },
-      onDodge(c, tg, forced) {
-        if (!forced && c.F.skillCd > 0) c.F.skillCd = Math.max(0, c.F.skillCd - this.skill.cut);
-        const n = knives(c);
-        c.later(0.25, () => c.float('Shadow Step!', '#c9a8ff'));
-        for (let i = 0; i < n; i++) c.later(0.25 + i * 0.18, () => { if (!tg.dead) c.counter(knife(c), tg); });
-      },
+      onDodge(c, tg, forced) { if (!forced && c.F.skillCd > 0) c.F.skillCd = Math.max(0, c.F.skillCd - this.skill.cut); },
       tick(c, dt) { if (c.F.stealth > 0 && (c.F.stealth -= dt) <= 0) this.reveal(c); },
       text(c) { return c.F.stealth > 0 ? `Shadow Step: hidden ${c.F.stealth.toFixed(1)} s` : c.F.skillCd > 0 ? `Shadow Step: ${c.F.skillCd.toFixed(1)} s` : 'Shadow Step: ready'; },
     },

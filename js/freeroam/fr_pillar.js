@@ -46,14 +46,14 @@
       f = kind === 'loop' ? f % SHEET.loop : Math.min(SHEET[kind] - 1, f);
       if (!im.complete || !im.naturalWidth) return;
       const s = H * SIZE;
-      ctx.drawImage(im, (f % COLS) * CELL, Math.floor(f / COLS) * CELL, CELL, CELL, a.x - camX - s / 2, a.y * H - s * FOOT / CELL, s, s);
+      ctx.drawImage(Sheets.pic(im), (f % COLS) * CELL, Math.floor(f / COLS) * CELL, CELL, CELL, a.x - camX - s / 2, a.y * H - s * FOOT / CELL, s, s);
     }
 
     // for the y-sorted draw list: just behind whoever stands at its centre
     const items = (ctx, camX, H) => list.map(a => ({ y: a.y - 1e-3, fn: () => draw(ctx, a, camX, H) }));
     const clear = () => { list.length = 0; };
 
-    return { cast, update, items, clear };
+    return { cast, update, items, clear, sheets: img };
   }
 
   window.FRPillar = { create, RULE };

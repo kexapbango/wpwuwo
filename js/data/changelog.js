@@ -1,6 +1,14 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '11f', lines: [
+    'Knife Scout: new Shadow Step. Hide, blink behind an enemy and stab, then hop back.',
+    'Forest Archer, Knife Scout and Blade Warden now have 3-star HP and ATK.',
+    'Only tanks have their own DEF now.',
+  ] },
+  { v: '11e', lines: [
+    'Free Roam: Smite and Void Pillar are prepared behind a loading screen, to stop the stutter when casting.',
+  ] },
   { v: '11d', lines: [
     'Smite and Void Pillar descriptions now list their slow values, and how the burn burst is worked out.',
   ] },
