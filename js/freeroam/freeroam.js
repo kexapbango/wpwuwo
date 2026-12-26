@@ -24,6 +24,8 @@
       font-family: system-ui, -apple-system, sans-serif;
     }
     #frRoot.on { display: block; }
+    #frRoot.guest #frRightHud > :not(#frNetBtn, #frExit, #frCombo), #frRoot.guest :is(#frJoy, #frJoyZone, #frBtns, #frHint) { display: none !important; }
+    #frRoot.guest :is(#frCmd, #frAbil) { visibility: hidden; }      /* the companion's small window is placed by them */
     #frCv { width: 100%; height: 100%; display: block; touch-action: none; }
     #frHud {
       position: absolute; top: 10px; left: 12px; right: 12px;
@@ -1198,16 +1200,65 @@
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
-    if (!FRDebug.isOpen() && !FRNet.isOpen() && !Loading.busy()) step(dt);      // the game waits while a panel or the loading screen is open
+    const paused = FRDebug.isOpen() || FRNet.isOpen() || Loading.busy();
+    if (guest) guestFrame(dt);
+    else {
+      if (!paused) step(dt);      // the game waits while a panel or the loading screen is open
+      if (ts - sentAt >= 1000 / 15 && FRNet.wantsState()) { sentAt = ts; FRNet.send(sync.pack(paused)); }
+    }
     draw();
     raf = requestAnimationFrame(loop);
   }
 
   // unpack the big sheets this team casts, before the fight
-  function readySheets() {
+  function teamSheets() {
     const kits = [fr.p, ally.on && ally.fight.p].map(s => s && FRSkills.of(s));
-    const has = stat => kits.some(k => k && k.stat === stat);
-    Sheets.keep([...(has('smite') ? Object.values(SMITE_FX).map(f => f.img) : []), ...(has('pillar') ? Object.values(pillars.sheets) : [])], ctx);
+    return ['smite', 'pillar'].filter(stat => kits.some(k => k && k.stat === stat));
+  }
+  function readySheets(has = teamSheets()) {
+    Sheets.keep([...(has.includes('smite') ? Object.values(SMITE_FX).map(f => f.img) : []), ...(has.includes('pillar') ? Object.values(pillars.sheets) : [])], ctx);
+  }
+
+  // co-op, the friend's screen (js/freeroam/fr_sync.js): it shows the host's fight and takes no input
+  let guest = null, sentAt = 0;      // guest = { team, sheets, x, y } while watching
+  const sync = FRSync.create({
+    p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows },
+    screen: () => ({ shakeT, shakeAmp, combo }),
+    setScreen: s => { ({ shakeT, shakeAmp, combo } = s); },
+    team: () => guest ? { hero: ctrl } : { hero: getHeroDef(), lv: FRDebug.heroLv(getHeroDef().id), sheets: teamSheets() },
+    setTeam(t) {
+      ctrl = HEROES.find(h => h.id === t.hero); netWeapons = t.weapons;
+      ally.on = !!t.mate; if (t.mate) ally.id = t.mate;
+      guest.lv = t.lv;
+      if (guest.sheets !== String(t.sheets)) { guest.sheets = String(t.sheets); readySheets(t.sheets); }
+    },
+  });
+  function watch(text) {
+    if (!guest) {
+      guest = { x: p.x, y: p.y, sheets: '' };
+      root.classList.add('guest');
+      joy.id = null; joy.dx = joy.dy = 0; keys.clear(); p.act = null;
+      FRDebug.close(); FRNet.close();
+    }
+    sync.apply(text);
+  }
+  function stopWatching() {
+    if (!guest) return;
+    const at = guest; guest = null; netWeapons = null;
+    root.classList.remove('guest');
+    targets.length = 0; targets.push(...MODES[mode].map(make));
+    dust.length = ghosts.length = 0; p.x = at.x; p.y = at.y;
+    setup();
+  }
+  function guestFrame(dt) {
+    const alive = sync.view(dt), def = ctrl;
+    const look = p.facing * Math.min(110, W * 0.12);
+    lookAhead += (look - lookAhead) * Math.min(1, dt * 3.5);
+    camX += (Math.max(0, Math.min(Math.max(0, WORLD_LEN - W), p.x + lookAhead - W * 0.5)) - camX) * Math.min(1, dt * 8.5);
+    setText(infoEl, !alive ? 'Waiting for the host…' : `Watching ${def.name} · Lv ${guest.lv} · HP ${fr.hp} / ${fr.p.maxhp}`);
+    hpFill.style.width = (100 * fr.hp / fr.p.maxhp) + '%';
+    comboEl.classList.toggle('on', combo > 0);
+    if (combo > 0) comboEl.textContent = `${combo} HIT`;
   }
 
   // a fresh hero and fresh dummies: stats are read from the save every time the screen opens
@@ -1250,7 +1301,7 @@
   FRDebug.mount({ allyId: () => ally.on ? ally.id : null, group: () => mode === 'group', count, add: addFoe, root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
     setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
 
-  FRNet.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit') });
+  FRNet.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), onState: watch, onEnd: stopWatching });
 
   function open() {
     loadBg();
@@ -1335,6 +1386,7 @@
     if (!running) return;
     if (FRDebug.isOpen()) { if (e.code === 'Escape') FRDebug.close(); return; }
     if (FRNet.isOpen()) { if (e.code === 'Escape') FRNet.close(); return; }      // typing the room code is not playing
+    if (guest) { if (e.code === 'Escape') close(); return; }
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;

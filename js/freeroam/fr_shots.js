@@ -223,7 +223,7 @@
     // an enemy arrow flies the hero's arrow path: h0 = bow height, aim = distance to the hero ahead (0 = none)
     const loft = (h0, aim, range, sc) => { const u = (aim || KIND.arrow.range) / KIND.arrow.range; return { kind: 'arrow', h0, aim, range, rise: aim ? ARC * sc * u * u : 0, full: true }; };
 
-    return { loft, height, later, charge, fire, thrust, slash, update, draw, clear, shots, stuck, thrusts };
+    return { loft, height, later, charge, fire, thrust, slash, update, draw, clear, shots, stuck, thrusts, slashes, flashes };
   }
 
   window.FRShots = { create, KIND };

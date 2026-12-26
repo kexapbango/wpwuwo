@@ -111,8 +111,9 @@ function heroGhost(def) {
   const im = wgImg(g.pic); return im.complete ? Object.assign(sp, { img: im, sx: 0, sy: 0, sw: im.naturalWidth, sh: im.naturalHeight }) : null;
 }
 // What a hero holds: the equipped weapon (S.gear.eq, js/heroes/gear.js) or, with an empty slot, his ghost weapon (its family: WGHOST, else the rig's own part's `tag`).
+let netWeapons = null;      // co-op: on the friend's screen, { heroId: the weapon item the host's hero holds }
 function heroHeld(def) {
-  const it = typeof S !== 'undefined' && S.gear && ((S.gear.eq || {})[def.id] || {}).weapon || null;
+  const it = netWeapons && def.id in netWeapons ? netWeapons[def.id] : typeof S !== 'undefined' && S.gear && ((S.gear.eq || {})[def.id] || {}).weapon || null;
   return { it, fam: it ? GEAR[it.id].fam : (WGHOST[def.spr] || WRIG[def.spr] || {}).fam || (WRIG[def.spr] || {}).tag };
 }
 // The path of a thrown weapon (GAME_DESIGN 5): up fast, hangs a moment, falls onto the target. u = 0..1 of the flight; returns [x, y] (y up, design units); apex = the highest y allowed.

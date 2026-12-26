@@ -1,6 +1,6 @@
-// Free Roam co-op, step 1: Google sign-in, a two-player room and the ping. Nothing of the game is sent yet.
+// Free Roam co-op: Google sign-in, a two-player room, the ping, and the host's state on its way to the friend (packed by fr_sync.js).
 // The Firebase SDK is loaded only when the panel is first opened, so solo play stays offline.
-// Database: rooms/CODE = { host, ver, guest, ping: { q, a, ms } }. The guest writes q, the host copies it to a.
+// Database: rooms/CODE = { host, ver, guest, ping: { q, a, ms }, s }. The guest writes q, the host copies it to a; s = the state, one string.
 (function () {
   const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
   const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';      // no O/0, I/1
@@ -23,7 +23,7 @@
   let root = null, btn = null, box = null;
   let ready = null, db = null, auth = null, user = null;
   let room = null;          // { code, host, ref, offs: [], timer, peer, ms, heard, sent: Map, n }
-  let msg = '', err = '', busy = false, typed = '';
+  let msg = '', err = '', busy = false, typed = '', hooks = null, pending = 0;
 
   const script = name => new Promise((ok, no) => {
     const s = document.createElement('script');
@@ -83,6 +83,7 @@
         ref.child('ping/ms').set(r.ms).catch(() => {});
         paint();
       });
+      on('s', s => { if (s) hooks.onState(s); });
       r.heard = performance.now();
       r.timer = setInterval(() => {
         const now = performance.now(), n = Date.now();      // a new number even after rejoining
@@ -120,12 +121,21 @@
   function leave() {
     const r = room;
     if (!r) return;
-    room = null; msg = '';
+    room = null; msg = ''; pending = 0;
+    hooks.onEnd();
     clearInterval(r.timer); r.offs.forEach(f => f());
     const mine = r.host ? r.ref : r.ref.child('guest');
     mine.onDisconnect().cancel().catch(() => {});
     mine.remove().catch(() => {});
     paint();
+  }
+
+  // host: is there a friend to send to, and is the line free (3 on their way at most, so a slow line drops states instead of queueing them)
+  const wantsState = () => !!room && room.host && room.peer && pending < 3;
+  function send(text) {
+    const r = room;
+    pending++;
+    r.ref.child('s').set(text).catch(e => { err = why(e); }).finally(() => { if (room === r) pending--; });
   }
 
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -168,8 +178,9 @@
   }
   function close() { if (root) root.classList.remove('on'); }
 
-  // o = { root: the Free Roam screen, bar: its top-right HUD, before: the button it goes before }
+  // o = { root: the Free Roam screen, bar: its top-right HUD, before: the button it goes before, onState(text), onEnd() }
   function mount(o) {
+    hooks = o;
     btn = el('button', '2P', 'frTog'); btn.type = 'button'; btn.id = 'frNetBtn'; btn.onclick = open;
     o.bar.insertBefore(btn, o.before);
     root = el('div'); root.id = 'frNet';
@@ -177,5 +188,5 @@
     root.appendChild(box); o.root.appendChild(root);
   }
 
-  window.FRNet = { mount, open, close, isOpen, leave };
+  window.FRNet = { mount, open, close, isOpen, leave, wantsState, send };
 })();
