@@ -454,7 +454,7 @@
   const ally = FRAlly.create({
     targets, leader: () => p, aimed: () => aimed, screen: () => ({ l: camX, r: camX + W }),
     leaderHp: () => fr.hp / fr.p.maxhp, leaderMoving: () => Math.hypot(p.vx, p.vy) > 22 || !!readInput().x,
-    dash: { speed: DASH_SPEED, cd: DASH_CD, dur: () => DASH_DUR, grace: () => FRDebug.tune('grace', DASH_GRACE), tune: (k, d) => FRDebug.tune(k, d) }, range: def => isRanged(def) ? { arrow: 600, knife: 380 }[def.proj] || 500 : 0, speedX: MOVE_SPEED_X, speedY: MOVE_SPEED_Y, height: () => Math.max(1, H), top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
+    dash: { speed: DASH_SPEED, friction: FRICTION, cd: DASH_CD, dur: () => DASH_DUR, grace: () => FRDebug.tune('grace', DASH_GRACE), tune: (k, d) => FRDebug.tune(k, d) }, range: def => isRanged(def) ? { arrow: 600, knife: 380 }[def.proj] || 500 : 0, speedX: MOVE_SPEED_X, speedY: MOVE_SPEED_Y, height: () => Math.max(1, H), top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
     view: (a, play) => ({
       targets,
       burstFx: bursts.add,
@@ -982,6 +982,12 @@
     return im.complete && im.naturalWidth ? Object.assign({}, wp, { img: im }) : wp;
   }
 
+  // two players: the player's name above the hero's name
+  function playerTag(name, x, y) {
+    ctx.font = '800 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(18,13,9,0.85)'; ctx.strokeText(name, x, y); ctx.fillStyle = '#ffd28a'; ctx.fillText(name, x, y);
+  }
+
   function drawAlly() {
     const def = ally.def(), x = ally.x - camX, y = ally.y * H, sc = scaleAt(ally.y), f = ally.fight;
     const wp = enhWeapon(def, typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null, f), an = Rig.has(def.spr, ally.anim) ? ally.anim : 'idle';
@@ -995,6 +1001,7 @@
     ctx.fillStyle = 'rgba(18,13,9,0.78)'; ctx.fillRect(x - 33, by - 1, 66, 8);
     ctx.fillStyle = '#6fce6a'; ctx.fillRect(x - 32, by, 64 * f.hp / f.p.maxhp, 6);
     ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#cfeecb'; ctx.fillText(def.name, x, by - 5);
+    if (def.pname) playerTag(def.pname, x, by - 18);
     ctx.restore();
   }
 
@@ -1046,6 +1053,15 @@
     } else {
       ctx.fillStyle = '#f5d98e';
       ctx.fillRect(hx - 18, hy - 72 - p.z, 36, 72);
+    }
+
+    const owner = guest ? guest.host : friend && playerName();      // the host's hero, on either screen
+    if (owner) {
+      const shown = guest ? ctrl : def, y = hy - p.z - (canRig ? Rig.top(shown.spr) * sc : 72) - 10;
+      ctx.save();
+      ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#cfeecb'; ctx.fillText(shown.name, hx, y - 5);
+      playerTag(owner, hx, y - 18);
+      ctx.restore();
     }
   }
 
@@ -1237,13 +1253,16 @@
   const sync = FRSync.create({
     p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows },
     screen: () => ({ shakeT, shakeAmp, combo }),
+    walk: { x: MOVE_SPEED_X, y: MOVE_SPEED_Y, top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN },
+    echo: () => friend && !friend.away ? [friend.n || 0, Math.round(performance.now() - friend.at), ally.fight.haste(), Math.max(1, H)] : null,
     setScreen: s => { ({ shakeT, shakeAmp, combo } = s); },
-    team: () => guest ? { hero: ctrl } : { hero: getHeroDef(), lv: FRDebug.heroLv(getHeroDef().id), sheets: teamSheets(), friend: !!friend },
+    team: () => guest ? { hero: ctrl } : { hero: getHeroDef(), name: playerName(), lv: FRDebug.heroLv(getHeroDef().id), sheets: teamSheets(), friend: !!friend },
     setTeam(t) {
       const seat = (id, net) => Object.assign({}, HEROES.find(h => h.id === id), { net });
       ctrl = seat(t.hero, t.weapons[0]);
       ally.on = !!t.mate; ally.remote = t.mate ? { def: seat(t.mate, t.weapons[1]) } : null; if (t.mate) ally.id = t.mate;
-      guest.lv = t.lv; guest.mine = t.friend;
+      guest.lv = t.lv; guest.mine = t.friend; guest.host = t.name;
+      if (t.friend && ally.remote) ally.remote.def.pname = playerName();
       if (guest.sheets !== String(t.sheets)) { guest.sheets = String(t.sheets); readySheets(t.sheets); }
     },
   });
@@ -1259,7 +1278,7 @@
   }
   function stopWatching() {
     if (!guest) return;
-    const at = guest; guest = null; ally.remote = null;
+    const at = guest; guest = null; ally.remote = null; sync.reset();
     root.classList.remove('guest');
     targets.length = 0; targets.push(...MODES[mode].map(make));
     dust.length = ghosts.length = 0; p.x = at.x; p.y = at.y;
@@ -1272,9 +1291,11 @@
     if (!press && !(state !== guest.sent && now - guest.at >= 50) && now - guest.at < 400) return;
     guest.sent = state; guest.at = now;
     FRNet.sendPad(state.slice(0, -1) + ',' + ++guest.n + ']');      // the number makes every message a new value
+    sync.sentPad(guest.n);
   }
   function guestFrame(dt) {
-    const alive = sync.view(dt), mine = guest.mine && ally.on;
+    const mine = guest.mine && ally.on;
+    const alive = sync.view(dt, mine && !FRNet.status() ? { ...readInput(), spd: guest.me.p.spd, ranged: isRanged(ally.def()) } : null);
     sendPad();
     const me = mine ? ally : p, def = mine ? ally.def() : ctrl, f = mine ? ally.fight : fr;
     const look = me.facing * Math.min(110, W * 0.12);
@@ -1306,18 +1327,19 @@
   // ---- co-op, the host's side: the friend's hero takes the companion slot (FREEROAM 7) ----
   let friend = null, friendLost = false;      // friend = { def, p, seen, at, away } = his hero with his weapon, his build, the presses already done, when we last heard
   const PRESS = ['attack', 'dash', 'skill'];
-  const hello = () => JSON.stringify({ id: Date.now(), hero: getHeroDef().id, weapon: heroHeld(getHeroDef()).it, p: fr.p, lv: FRDebug.heroLv(getHeroDef().id) });
+  const playerName = () => typeof profileName === 'function' ? profileName() : 'Wanderer';
+  const hello = () => JSON.stringify({ id: Date.now(), name: playerName(), hero: getHeroDef().id, weapon: heroHeld(getHeroDef()).it, p: fr.p, lv: FRDebug.heroLv(getHeroDef().id) });
   function friendIn(text) {
     const m = JSON.parse(text), h = HEROES.find(h => h.id === m.hero);
     if (!h) return;
-    friend = { def: Object.assign({}, h, { net: m.weapon }), p: m.p, seen: null, at: performance.now(), away: false };
+    friend = { def: Object.assign({}, h, { net: m.weapon, pname: String(m.name || '').slice(0, 14) }), p: m.p, seen: null, at: performance.now(), away: false };
     seatAlly(); hud();
   }
   function friendPad(text) {
     if (!friend) return;
     const [x, y, ...n] = JSON.parse(text);
     friend.seen = friend.seen || n.slice(0, 3);      // the first message only sets the count: an old press is not replayed
-    friend.at = performance.now();
+    friend.at = performance.now(); friend.n = n[3];
     ally.pad = { x, y };
     PRESS.forEach((kind, i) => { if (n[i] > friend.seen[i] && !FRDebug.isOpen() && !FRNet.isOpen()) ally.press(kind); friend.seen[i] = n[i]; });
   }

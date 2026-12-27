@@ -1,6 +1,19 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '11n', lines: [
+    'Google sign-in moved to Settings. You stay signed in.',
+    'Your profile is saved online, and you can back up and restore your save in Settings.',
+    'Publish the new database rules (firebase.rules.json) first.',
+  ] },
+  { v: '11m', lines: [
+    'Two players: your friend’s dash now goes as far as yours.',
+    'Two players: each player’s profile name shows above their hero’s name.',
+  ] },
+  { v: '11l', lines: [
+    'Two players: smoother on a weak signal. Your friend’s hero walks the moment they move the stick, and others no longer stop between updates.',
+    'Smaller updates, and the host waits when the friend’s phone falls behind, so the delay no longer piles up.',
+  ] },
   { v: '11k', lines: [
     'Two players: a lost connection no longer ends the room. The friend waits up to a minute for you, and the AI plays their hero while they are gone.',
     'A reloaded game goes back into its room when you open Free Roam within a minute.',

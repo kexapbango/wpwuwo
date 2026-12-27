@@ -16,7 +16,7 @@
       const l = env.leader();
       Object.assign(a, { x: l.x - NEAR.behind, y: l.y, facing: 1, anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, foe: null, back: 0, safe: 0, dashT: 0, gap: 0, dashes: 0, since: 9, crowdT: 0, low: false, help: false, kite: false, going: false });
       a.command(a.mode);
-      a.pad = { x: 0, y: 0 }; a.buf = false; a.doing = '';
+      a.pad = { x: 0, y: 0 }; a.buf = false; a.doing = ''; a.sv = null;
       if (!a.on) return;
       f.reset(def(), []);
       if (a.remote) { f.p = Object.assign({}, a.remote.p); f.hp = f.p.maxhp; }
@@ -92,8 +92,18 @@
       else if (a.act > 0) { if (a.doing === 'attack' && a.act < f.attackTime() * .55) a.buf = true; }
       else strike();
     };
+    // after his dash he slides on and slows as you do; an attack or a skill stops it
+    function slide(dt, x, y) {
+      if (a.act > 0) { a.sv = null; return; }
+      const k = f.p.spd / 100 * f.haste(), want = [x * env.speedX * k, y * env.speedY * k], step = env.dash.friction * dt;
+      a.sv = a.sv.map((v, i) => v + Math.max(-step, Math.min(step, want[i] - v)));
+      const ex = a.sv[0] - want[0], ey = a.sv[1] - want[1];      // what is on top of his walking
+      a.x = Math.max(60, Math.min(env.len - 60, a.x + ex * dt)); a.y = Math.max(env.top, Math.min(env.bot, a.y + ey * dt / env.height()));
+      if (Math.abs(ex) + Math.abs(ey) < 1) a.sv = null;
+    }
     function drive(dt) {
       const { x, y } = a.pad, moving = Math.hypot(x, y) > .1;
+      if (a.sv) slide(dt, moving ? x : 0, moving ? y : 0);
       const walk = mul => {
         const k = f.p.spd / 100 * f.haste() * mul * dt;
         a.x = Math.max(60, Math.min(env.len - 60, a.x + x * env.speedX * k)); a.y = Math.max(env.top, Math.min(env.bot, a.y + y * env.speedY * k / env.height()));
@@ -111,9 +121,11 @@
       f.update(dt, [], null);                  // his timers only: protection, ability, getting up
       a.animT += dt * (a.rate || 1); a.hurtT = Math.max(0, a.hurtT - dt); a.cd -= dt; a.back -= dt; a.gap -= dt; a.safe = Math.max(0, a.safe - dt);
       if ((a.since += dt) >= env.dash.tune('dashReset', 1.5)) a.dashes = 0;
-      if (f.down) { a.dashT = 0; return; }
+      if (f.down) { a.dashT = 0; a.sv = null; return; }
       if (a.dashT > 0) {
-        const u = a.dashT / env.dash.dur(), v = env.dash.speed * u * .65; a.dashT -= dt;
+        // the friend dashes as far as you do; the AI's dash is shorter and slows down
+        const full = a.remote && !a.remote.away, u = a.dashT / env.dash.dur(), v = env.dash.speed * (full ? 1 : u * .65); a.dashT -= dt;
+        a.sv = full ? [a.dx * env.dash.speed, a.dy * env.dash.speed * .52] : null;
         a.x = Math.max(60, Math.min(env.len - 60, a.x + a.dx * v * dt)); a.y = Math.max(env.top, Math.min(env.bot, a.y + a.dy * v * .52 * dt / env.height()));
         return;
       }

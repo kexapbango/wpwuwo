@@ -1,14 +1,18 @@
-// Free Roam co-op: Google sign-in, a two-player room, the ping, and the host's state on its way to the friend (packed by fr_sync.js).
-// The Firebase SDK is loaded only when the panel is first opened, so solo play stays offline.
+// Free Roam co-op (signed in through js/core/account.js): a two-player room, the ping, and the host's state on its way to the friend (packed by fr_sync.js).
 // Database: rooms/CODE = { host, ver, guest, ping: { q, a, ms }, s, pad: { me, in } }. The guest writes q, the host copies it to a; s = the state;
-// me = the friend's hero and build, in = his stick and presses (both written by the guest only). Each is one string.
+// me = the friend's hero and build, in = his stick and presses, ack = the number of the last state he got (all written by the guest only).
+// s is compressed. The host stops sending while the friend is behind, so a weak line drops states instead of piling them up.
 // A lost connection does not end the room: the database sets away (host) or pad/away (guest), and coming back clears it.
 // Only Leave room / Exit removes things. The room is also remembered on the device, so a reloaded page can rejoin for GRACE.
 (function () {
-  const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
   const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';      // no O/0, I/1
   const LEN = 6, EVERY = 1000, LOST = 3500;
   const GRACE = 60000, SAVE = 'wb_coop';      // [DRAFT] how long a lost host is waited for
+  const WAIT = 300, GIVEUP = 5000;      // host: how far behind its usual answer time the friend may fall; when an unanswered state is forgotten
+  // a state travels as "number:packed text"
+  const through = (data, T) => new Response(new Blob([data]).stream().pipeThrough(new T('deflate-raw')));
+  const squeeze = async text => btoa(String.fromCharCode(...new Uint8Array(await through(text, CompressionStream).arrayBuffer())));
+  const unsqueeze = b64 => through(Uint8Array.from(atob(b64), c => c.charCodeAt(0)), DecompressionStream).text();
   const remember = v => { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch (e) {} };
   const recall = () => { try { const v = JSON.parse(localStorage.getItem(SAVE)); return v && Date.now() - v.at < GRACE ? v : null; } catch (e) { return null; } };
 
@@ -27,29 +31,14 @@
   document.head.appendChild(st);
 
   let root = null, btn = null, box = null;
-  let ready = null, db = null, auth = null, user = null;
+  let db = null, user = null;
   let room = null;          // { code, host, ref, offs: [], timer, peer, ms, heard, sent: Map, n }
   let msg = '', err = '', busy = false, typed = '', hooks = null, pending = 0;
 
-  const script = name => new Promise((ok, no) => {
-    const s = document.createElement('script');
-    s.src = SDK + name; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('Could not load Firebase. Check your internet.')); };
-    document.head.appendChild(s);
-  });
-  function load() {
-    if (ready) return ready;
-    ready = (async () => {
-      if (!window.firebase) { await script('firebase-app-compat.js'); await Promise.all([script('firebase-auth-compat.js'), script('firebase-database-compat.js')]); }
-      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-      auth = firebase.auth(); db = firebase.database();
-      await new Promise(ok => auth.onAuthStateChanged(u => { user = u; ok(); paint(); }));
-    })().catch(e => { ready = null; throw e; });
-    return ready;
-  }
+  const load = () => Account.load().then(() => { db = Account.db; user = Account.user; });
+  Account.on(u => { user = u; db = Account.db; paint(); });
 
   const why = e => /permission.denied/i.test(e.code || e.message) ? 'Refused by the database rules.'
-    : e.code === 'auth/unauthorized-domain' ? 'This web address is not in Firebase’s Authorized domains.'
-    : e.code === 'auth/popup-blocked' ? 'The sign-in window was blocked. Tap again.'
     : e.message || String(e);
 
   // one action at a time, with its error shown in the panel
@@ -60,11 +49,9 @@
     busy = false; paint();
   }
 
-  const signIn = () => run(() => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()));
-
   function enter(code, host) {
     const ref = db.ref('rooms/' + code);
-    const r = room = { code, host, me: host ? '' : hooks.hello(), ref, offs: [], timer: 0, beat: 0, offline: false, peerAway: false, awayAt: 0, peer: false, ms: null, heard: 0, sent: new Map(), n: 0 };
+    const r = room = { code, host, me: host ? '' : hooks.hello(), ref, offs: [], timer: 0, beat: 0, offline: false, peerAway: false, awayAt: 0, peer: false, ms: null, heard: 0, sent: new Map(), n: 0, seq: 0, flying: new Map(), base: Infinity, sentLast: 0, out: Promise.resolve(), in: Promise.resolve() };
     const on = (path, fn) => { const at = path.startsWith('.') ? db.ref(path) : ref.child(path), cb = at.on('value', s => { if (room === r) fn(s.val()); }, e => { err = why(e); paint(); }); r.offs.push(() => at.off('value', cb)); };
     // Firebase drops our entry when the connection is lost (the app was in the background): write it again on every connect
     on('.info/connected', async up => {
@@ -94,6 +81,12 @@
       on('pad/away', a => { r.peerAway = !!a; hooks.onAway(!!a); paint(); });
       on('ping/q', n => { if (n != null && r.peer) ref.child('ping/a').set(n).catch(() => {}); });
       on('ping/ms', ms => { r.ms = ms; paint(); });
+      on('pad/ack', n => {
+        const t = r.flying.get(n);
+        if (t === undefined) return;
+        r.base = Math.min(performance.now() - t, r.base + .5);      // the usual answer time; rises slowly if the line changes
+        for (const k of r.flying.keys()) if (k <= n) r.flying.delete(k);
+      });
     } else {
       on('away', a => {
         r.peerAway = !!a; r.awayAt = a ? performance.now() : 0;
@@ -107,7 +100,12 @@
         ref.child('ping/ms').set(r.ms).catch(() => {});
         paint();
       });
-      on('s', s => { if (s) hooks.onState(s); });
+      on('s', s => {
+        if (!s) return;
+        const cut = s.indexOf(':');
+        ref.child('pad/ack').set(+s.slice(0, cut)).catch(() => {});
+        r.in = r.in.then(async () => { const text = await unsqueeze(s.slice(cut + 1)); if (room === r) hooks.onState(text); }).catch(e => { err = why(e); paint(); });
+      });
       r.heard = performance.now();
       r.timer = setInterval(() => {
         const now = performance.now(), n = Date.now();      // a new number even after rejoining
@@ -177,12 +175,25 @@
     paint();
   }
 
-  // host: is there a friend to send to, and is the line free (3 on their way at most, so a slow line drops states instead of queueing them)
-  const wantsState = () => !!room && room.host && room.peer && pending < 3;
-  function send(text) {
+  // host: is there a friend to send to, is our own line free (3 on their way at most), and is he keeping up
+  function wantsState() {
     const r = room;
+    if (!r || !r.host || !r.peer || pending >= 3) return false;
+    const now = performance.now();
+    for (const [n, t] of r.flying) if (now - t > GIVEUP) r.flying.delete(n);
+    const oldest = r.flying.values().next().value;
+    return oldest === undefined || now - oldest < Math.min(r.base, 1500) + WAIT || now - r.sentLast > 2000;
+  }
+  function send(text) {
+    const r = room, n = ++r.seq;
     pending++;
-    r.ref.child('s').set(text).catch(e => { err = why(e); }).finally(() => { if (room === r) pending--; });
+    r.flying.set(n, r.sentLast = performance.now());
+    const done = () => { if (room === r) pending--; }, fail = e => { err = why(e); };
+    // packed one after another, so they leave in order
+    r.out = r.out.then(async () => {
+      const packed = await squeeze(text);
+      if (room === r) r.ref.child('s').set(n + ':' + packed).catch(fail).finally(done);
+    }).catch(e => { fail(e); done(); });
   }
 
   const sendPad = text => { if (room && !room.host) room.ref.child('pad/in').set(text).catch(e => { err = why(e); }); };
@@ -200,7 +211,7 @@
     const kids = [el('b', 'Two players')];
     if (typeof FIREBASE_CONFIG === 'undefined' || !FIREBASE_CONFIG) kids.push(el('div', 'Firebase is not set up yet (js/data/firebase_config.js).'));
     else if (!db) kids.push(el('div', err ? '' : 'Loading…'), line(button('Try again', open)));
-    else if (!user) kids.push(el('div', 'Both players sign in once.'), line(button('Sign in with Google', signIn, busy)));
+    else if (!user) kids.push(el('div', 'Sign in first: main menu, Settings. Both players need to.'));
     else if (!room) {
       const input = el('input'); input.maxLength = LEN; input.placeholder = 'CODE'; input.value = typed; input.autocomplete = 'off';
       input.oninput = () => { typed = input.value; };
