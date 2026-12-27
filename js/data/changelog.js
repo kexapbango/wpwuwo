@@ -1,6 +1,9 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '12i', lines: [
+    'Shop: now also sells every currency and material, at test prices.',
+  ] },
   { v: '12h', lines: [
     'Weapon and shield tiles now show their real look: design and rarity.',
     'Equipping a weapon no longer changes what your hero holds. Each hero keeps their own weapon.',

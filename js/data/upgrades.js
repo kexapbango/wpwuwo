@@ -10,7 +10,18 @@ const LV_MAX = 100;
 // Hero level is EXP (6q): S.up[id].lv = { b: levels above 1, u: the same, x: EXP toward the next level }. Mushrooms (S.mush) are the only EXP source; xp = EXP each, price = coins in the Shop [DRAFT placeholders]
 const MUSH = { y: { name: 'Yellow Mushroom', icon: 'assets/items/mush_y.webp', xp: 20 }, b: { name: 'Blue Mushroom', icon: 'assets/items/mush_b.webp', xp: 100 }, r: { name: 'King Mushroom', icon: 'assets/items/mush_r.webp', xp: 500 } };
 // Shop goods [DRAFT placeholder prices and limits]. kind says how the item is shown and given (ITEM in js/menus/shop.js; add a kind there for each new sort of good). price is for ONE item. cap = how many can be bought per period (null = no limit); per = 'day' | 'week' | 'month' | 'never' (the real calendar of the device; 'never' = the cap is for good).
-const SHOP = [{ id: 'mush_y', kind: 'mush', k: 'y', price: 20, per: 'day', cap: 50 }, { id: 'mush_b', kind: 'mush', k: 'b', price: 100, per: 'week', cap: 20 }, { id: 'mush_r', kind: 'mush', k: 'r', price: 500, per: 'month', cap: 5 }];
+const SHOP = [{ id: 'mush_y', kind: 'mush', k: 'y', price: 20, per: 'day', cap: 50 }, { id: 'mush_b', kind: 'mush', k: 'b', price: 100, per: 'week', cap: 20 }, { id: 'mush_r', kind: 'mush', k: 'r', price: 500, per: 'month', cap: 5 },
+  { id: 'ore', kind: 'res', k: 'ore', price: 20 },
+  { id: 'timber', kind: 'res', k: 'timber', price: 20 },
+  { id: 'stoneN', kind: 'res', k: 'stoneN', price: 50 },
+  { id: 'stoneS', kind: 'res', k: 'stoneS', price: 200 },
+  { id: 'frags', kind: 'res', k: 'frags', price: 50 },
+  { id: 'reforge', kind: 'res', k: 'reforge', price: 500 },
+  { id: 'shards', kind: 'res', k: 'shards', price: 1000 },
+  { id: 'junk', kind: 'res', k: 'junk', price: 200, n: 200 },
+  { id: 'cookie', kind: 'res', k: 'cookie', price: 300 },
+  { id: 'soul', kind: 'res', k: 'soul', price: 1000 },
+  { id: 'etok', kind: 'res', k: 'etok', price: 20 }];      // res = a currency or material saved in S[k]; no cap = no limit; prices are placeholders
 const lvNeed = n => Math.round(UP_COST.core.base * Math.pow(UP_COST.core.grow, n));      // EXP from level n + 1 to n + 2 (the old coin cost of that level)
 // specials: each hero has 3 (HEROES[].sp). f(p, lv) adds lv levels to the stats; d(lv) describes the total
 const UP_SPECIAL = {
