@@ -107,6 +107,9 @@
   function show(title, html, extra = '') {
     box.innerHTML = `<div class="frHead"><b>${title}</b>${extra}<button type="button" data-x>Close</button></div>${html}`;
     box.querySelector('[data-x]').onclick = close;
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'FPS counter';
+    b.onclick = () => b.classList.toggle('on', FRGfx.fps(box.parentNode));
+    box.querySelector('.frHead').appendChild(b);
     box.classList.add('on'); box.scrollTop = 0;
   }
 

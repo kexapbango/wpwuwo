@@ -5,6 +5,7 @@
     ['mBag', 'Fruit bag', 'M12 8c-3-3-8-1-7 5s5 8 7 6c2 2 6 0 7-6s-4-8-7-5zm0 0c0-3 1-5 4-5'],
     ['mLoot', 'Loot bag', 'M8 8h8l3 7c1 4-2 6-7 6s-8-2-7-6zM8 8L7 3l5 2 5-2-1 5'],
     ['mGlo', 'Glossary', 'M6 4h11a2 2 0 012 2v14H8a2 2 0 01-2-2zM6 18a2 2 0 012-2h11M10 8h5'],
+    ['friends', 'Friends', 'M9 5a3 3 0 100 6 3 3 0 000-6zM3 20c0-4 3-6 6-6s6 2 6 6M16 6a3 3 0 010 5M18 14c2 1 3 3 3 6'],
   ];
   const QUICK = [['mExp', 'Expedition', 'M5 21V4h12l-3 4 3 4H5']];      // the right side, where BD2 keeps Quick Hunt
   const ICONS = [      // top right, after the currency pills: [button to click, label, icon]
@@ -41,7 +42,7 @@
     if (id === 'p-achv') tab('etc').click(); else if (id === 'p-music') tab(window.bgmFrom === 'home' ? 'adv' : 'etc').click(); else if (id === 'p-upgrade' || id === 'p-hstats') openHero(); else (id === 'p-hero' ? tab('equip') : tab('adv')).click();
   };
   $('hProfile').onclick = () => { if (typeof openProfile === 'function') openProfile(); };
-  home.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.stopPropagation(); if (b.dataset.go === 'lobby') { if (typeof openLobby === 'function') openLobby(); } else $(b.dataset.go).click(); });
+  home.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.stopPropagation(); if (b.dataset.go === 'lobby') { if (typeof openLobby === 'function') openLobby(); } else if (b.dataset.go === 'friends') Friends.open(); else $(b.dataset.go).click(); });
   // on the main menu the Adventure button starts (or continues) the run
   let wasHome = false;
   tab('adv').addEventListener('pointerdown', () => { wasHome = document.body.classList.contains('home'); });

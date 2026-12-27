@@ -39,12 +39,23 @@
     return `<div class="stk ${s.k}${s.p ? ' pin' : ''}"${edit ? ` data-i="${i}"` : ''} style="${stkStyle(s, size)}">${s.k === 'hero' ? `<img src="${art}" alt="" draggable="false">` : `<i style="background-image:url(${art})"></i>`}</div>`;
   };
   const stkStyle = (s, size) => `left:${s.x * 100}%;top:${s.y * 100}%;height:${size == null ? BASE[s.k] * s.s * 100 : size}%;transform:translate(-50%,-50%) rotate(${s.r}deg)`;
-  const front = (c, edit) => {
+  const front = (c, edit, who) => {
     const b = bgOf(c);
-    return `<i class="idbg" style="${b.color ? 'background:' + b.color : 'background-image:url(' + b.src + ')'}"></i><i class="idpat"></i><div class="idst">${c.st.map((s, i) => stkHtml(s, i, edit)).join('')}</div><i class="chip c-${CHIPS[c.chip] ? c.chip : 'gold'}"></i><small class="idt">${ttl()}</small><b class="idn">${esc(profileName())}</b><span class="idi">ID ${profileId()}</span>`;
+    return `<i class="idbg" style="${b.color ? 'background:' + b.color : 'background-image:url(' + b.src + ')'}"></i><i class="idpat"></i><div class="idst">${c.st.map((s, i) => stkHtml(s, i, edit)).join('')}</div><i class="chip c-${CHIPS[c.chip] ? c.chip : 'gold'}"></i><small class="idt">${who ? esc(who.title) : ttl()}</small><b class="idn">${esc(who ? who.name : profileName())}</b><span class="idi">ID ${esc(who ? who.id : profileId())}</span>`;
   };
-  const back = () => `<b class="idn">${esc(profileName())}</b><ul>${(api.rows ? api.rows() : []).map(r => `<li><span>${r[0]}</span><b>${r[1]}</b></li>`).join('')}</ul>`;
-  const html = (c, flip, edit) => `<div class="idc${flip ? ' flip' : ''}"><div class="idf front">${front(c, edit)}</div><div class="idf back">${back()}</div></div>`;
+  const back = who => `<b class="idn">${esc(who ? who.name : profileName())}</b><ul>${(who ? who.rows : api.rows ? api.rows() : []).map(r => `<li><span>${esc(r[0])}</span><b>${esc(r[1])}</b></li>`).join('')}</ul>`;
+  const html = (c, flip, edit, who) => `<div class="idc${flip ? ' flip' : ''}"><div class="idf front">${front(c, edit, who)}</div><div class="idf back">${back(who)}</div></div>`;
+  // your card as others get it: an 'auto' backdrop is settled here
+  const share = () => {
+    const c = get(), l = K.slots()[0] || { h: hero(), bg: null };
+    if (!c.bg || c.bg === 'auto') c.bg = K.bgOk(l.bg) || K.regionOf(l.h) || 'hall';
+    return c;
+  };
+  // another player's card, with only values that are safe to draw
+  const clean = c => {
+    const n = (v, d) => (Number.isFinite(+v) ? +v : d), b = String((c && c.bg) || '');
+    return { bg: /^#[0-9a-f]{6}$/i.test(b) || K.bgOk(b) ? b : 'hall', chip: c && c.chip, st: (c && Array.isArray(c.st) ? c.st : []).slice(0, 30).filter(Boolean).map(s => ({ k: s.k === 'bust' ? 'bust' : 'hero', h: String(s.h), c: n(s.c, 0) | 0, x: n(s.x, .5), y: n(s.y, .5), s: n(s.s, 1), r: n(s.r, 0) })) };
+  };
 
   // ---- the picture (BD2's save button) --------------------------------------
   const imgs = {};
@@ -210,5 +221,5 @@
   }
   function up(e) { if (!drag) return; const moved = drag.moved; drag = null; if (ed && e.currentTarget.querySelector) { const g = e.currentTarget.querySelector('.cguide'); if (g) g.classList.remove('on'); } if (moved && ed) render(); }
 
-  const api = window.cardKit = { get, html, paint, shot, edit, ask, rows: null, dirtyCheck: () => !!ed && dirty() };
+  const api = window.cardKit = { share, clean, get, html, paint, shot, edit, ask, rows: null, dirtyCheck: () => !!ed && dirty() };
 })();

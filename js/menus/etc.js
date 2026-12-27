@@ -1,5 +1,5 @@
 // ETC page (BD2's ETC): a lobby hero's art on the left, long buttons on the right. The Menu icon of the main menu opens it through the hidden tab #tEtc (page p-etc; title and back arrow come from mainmenu.js).
-// Rows open what the old Menu list held (Stats, Card Book, Settings, Boss Challenge), the Glossary as the Guide, a Gift Code window and Credits.
+// Rows open what the old Menu list held (Stats, Card Book, Settings, Boss Challenge), the Glossary as the Guide, the Account window, a Gift Code window and Credits.
 // Gift codes: CODES (placeholders) -> a mail with the reward; S.codes = the codes already used.
 // Classic script, loaded after js/menus/inbox.js; lobbyArt (js/menus/lobby.js) and sendMail (js/menus/inbox.js) are called only when a row or the page needs them.
 (function () {
@@ -13,6 +13,7 @@
     ['book', 'Card Book', 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14'],
     ['chal', 'Boss Challenge', 'M5 19L17 7M14 4h6v6M4 20l3-1-2-2z'],
     ['set', 'Setting', 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2l2 3 3.5-.5.5 3.5 3 2-2 3 .5 3.5-3.5.5-2 3-3-2-3 2-2-3-3.5-.5.5-3.5-2-3 3-2 .5-3.5L10 5z'],
+    ['acct', 'Account', 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 20a8 6 0 0116 0z'],
     ['credits', 'Credits', 'M12 3l2.5 5.5 6 .7-4.4 4.1 1.2 6-5.3-2.9-5.3 2.9 1.2-6L3.5 9.2l6-.7z'],
   ];
   const CODES = {      // [DRAFT] placeholder codes: the reward arrives by mail
@@ -52,6 +53,7 @@
     book: () => $('mBook').click(),
     chal: () => $('mChal').click(),
     set: () => $('mSet').click(),
+    acct: () => Account.open(),      // js/core/account.js, loaded later
     credits: () => message('Credits', `<b>Wanderblade</b><br>Build ${VER}`),
   };
   pg.querySelector('.eList').onclick = e => { const b = e.target.closest('.eRow'); if (b) { SFX('click_001'); GO[b.dataset.r](); } };

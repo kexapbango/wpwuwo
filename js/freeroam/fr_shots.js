@@ -183,7 +183,7 @@
             ctx.strokeStyle = grad; ctx.lineWidth = pr.shot.charged ? 6 : 3; ctx.lineCap = 'round';
             ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(0, 0); ctx.stroke();
             ctx.restore();
-            ctx.shadowColor = glow; ctx.shadowBlur = 10;
+            FRGfx.halo(ctx, glow, 0, 0, 90 * pr.sc, 34 * pr.sc);
           }
           if (pr.kind === 'knife') ctx.rotate(pr.t * 24 * pr.dir); else ctx.rotate(angle(pr));
           body(ctx, pr.kind, pr.th, pr.sc);
@@ -212,7 +212,7 @@
         ctx.save();
         ctx.translate(t.who.x + t.dir * THRUST.back - camX, t.who.y * H - t.who.z - SPEAR_H * t.sc);
         ctx.scale(t.dir, 1);
-        ctx.shadowColor = 'rgba(30, 20, 10, 0.75)'; ctx.shadowBlur = 5;       // keeps the pale streak readable on the light road
+        FRGfx.halo(ctx, 'rgba(30, 20, 10, 0.45)', THRUST.fw * u * .5 - THRUST.px * u, 0, THRUST.fw * u, 26 * t.sc);       // keeps the pale streak readable on the light road
         ctx.drawImage(img, (i % THRUST.cols) * THRUST.fw, Math.floor(i / THRUST.cols) * THRUST.fh, THRUST.fw, THRUST.fh, -THRUST.px * u, -THRUST.fh / 2 * u * THRUST.thick, THRUST.fw * u, THRUST.fh * u * THRUST.thick);
         ctx.restore();
       }

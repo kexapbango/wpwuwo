@@ -97,6 +97,7 @@ function log(text, cls) {
 }
 function syncPause() { Scene.setPaused(paused || frozen); $('freezeBtn').classList.toggle('on', frozen); document.body.classList.toggle('frozen', frozen); }
 $('shakeOn').checked = !S.noShake; $('shakeOn').onchange = e => { S.noShake = !e.target.checked; save(); };
+S.altArt = false;      // forced off while its switch is hidden (index.html): delete this line to bring it back
 $('altArt').checked = !!S.altArt;      // Alternate art (18+): off by default, asks before turning on
 $('altArt').onchange = async e => {
   const on = e.target.checked;
@@ -104,5 +105,7 @@ $('altArt').onchange = async e => {
   S.altArt = on; save(); artSync();
 };
 artSync();
+$('gfxMode').onchange = e => FRGfx.set(e.target.value);
+$('gfxMode').value = localStorage.getItem('wb_gfx') || '';
 $('tapMode').value = S.tapMode || ''; $('tapMode').onchange = e => { S.tapMode = e.target.value; save(); };      // Screen shake (3rd Oracle pack): on by default
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });

@@ -1,6 +1,46 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '11x', lines: [
+    'Watching: send emoji, chat, switch whose fight you follow, and ask to join with the Join button.',
+    'The host can hide watchers from the 2P panel.',
+  ] },
+  { v: '11w', lines: [
+    'Watch a friend’s fight: tap Watch on their card or in the 2P panel, and they accept.',
+  ] },
+  { v: '11v', lines: [
+    'Settings: Graphics High or Low. Low makes Free Roam softer and faster.',
+    'Lighter glows on charged shots and thrusts.',
+  ] },
+  { v: '11u', lines: [
+    'Two players: a temporary room chat. Tap the thin strip at the bottom to open it.',
+  ] },
+  { v: '11t', lines: [
+    'Two players: send 😡 👍 😂 😹 from the new button under the top-right buttons. The emoji rises from your hero.',
+    'Two players: the host’s name now shows over their hero on the friend’s screen.',
+  ] },
+  { v: '11s', lines: [
+    'Friends: see who is in Free Roam and ask to join their fight. They choose Accept or Decline, and their fight carries on.',
+  ] },
+  { v: '11r', lines: [
+    'Friends: see who is online and invite them into your Free Roam room, from their card or the 2P panel. No code needed.',
+    'A declined invite can be sent again after 10 seconds.',
+    'Publish the new database rules (firebase.rules.json) first.',
+  ] },
+  { v: '11q', lines: [
+    'Friends: larger cards with showcase heroes and when each player was last seen.',
+    'A player’s profile now looks like yours, with their ID card, records and avatar.',
+  ] },
+  { v: '11p', lines: [
+    'Friends on the main menu: add by player ID, accept requests and view profiles.',
+    'Your player ID is unique, and you can change it once from your Profile.',
+    'Publish the new database rules (firebase.rules.json) first.',
+  ] },
+  { v: '11o', lines: [
+    'Account has its own window in ETC: sign-in, backup and restore.',
+    'The save now backs up by itself. If the online save comes from somewhere else, you are asked which one to keep.',
+    'One previous save is kept when you replace the online one.',
+  ] },
   { v: '11n', lines: [
     'Google sign-in moved to Settings. You stay signed in.',
     'Your profile is saved online, and you can back up and restore your save in Settings.',
@@ -200,7 +240,7 @@ const CHANGELOG = [
     'Growth: hero level comes from EXP. Feed mushrooms to level up.',
     'Hero screen: Info, Costume and Gear tabs, with Auto Equip, Remove All and a Stats page.',
     'Look: new dark screens for the menus, windows, Shop, Skills and Settings.',
-    'Settings: Alternate art (18+), off by default.',
+    /* hidden with the Settings switch: 'Settings: Alternate art (18+), off by default.', */
   ] },
   { v: '5', t: 'Recap 5a to 5z', recap: true, lines: [
     'Screen: the game plays sideways, with a new main menu and Character menu.',

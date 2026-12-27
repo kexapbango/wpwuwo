@@ -276,3 +276,9 @@ body:has(#p-hero.on[data-tab="gear"]) :is(#title #hGP, #hStars), body:has(#p-her
 
 .pfavt { position:absolute; inset:0; display:flex; align-items:center; gap:2em; padding:1em 2em; } .pfavt img { height:100%; width:auto; max-width:45%; object-fit:contain; object-position:center top; } .pfavt h3 { margin:0 0 .2em; font-size:1.6em; } .pfavt p { margin:.2em 0; opacity:.85; } .pfavt .pfnote { margin-top:1em; opacity:.6; font-size:.9em; }
 
+/* Profile: the records scroll inside the card; another player's ID and actions (js/menus/profile.js) */
+.pfl { min-height:0; } .pfl > * { flex:none; } .pfl > .pfrec { flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#fff4 transparent; }
+span.pfsl { display:block; }
+.pfuid { position:absolute; left:5.5em; top:.6em; display:flex; align-items:center; gap:.6em; font-size:1.15em; font-weight:700; }
+.pfacts { position:absolute; right:var(--sg,7%); bottom:.8em; display:flex; gap:.6em; } .pfacts button { border:0; border-radius:2em; padding:.5em 1em; background:#14161cd9; color:var(--text); font:inherit; cursor:pointer; }
+.ov.pf.pfo { background:#0b0c10; }

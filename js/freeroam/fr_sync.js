@@ -43,7 +43,7 @@
       const weapon = def => heroHeld(def).it;
       const out = {
         paused, screen: c.screen(), at: Math.round(performance.now()), echo: mate && c.echo(),
-        team: { hero: team.hero.id, lv: team.lv, mate: ally.on ? ally.id : null, weapons: [weapon(team.hero), mate && weapon(ally.def())], friend: team.friend, sheets: team.sheets },
+        team: { hero: team.hero.id, lv: team.lv, mate: ally.on ? ally.id : null, weapons: [weapon(team.hero), mate && weapon(ally.def())], friend: team.friend, sheets: team.sheets, name: team.name },
         p: [...pick(p, BODY), p.skillRing, ...pick(fr, FIGHT), fr.p.maxhp],
         a: mate && [...pick(ally, BODY), ...pick(mate, FIGHT), mate.p.maxhp, ally.gap, ally.dashes, mate.skillCd, ally.dashT > 0],
         foes: targets.map(t => [...pick(t, FOE), keyOf(t) || '', t.burn ? t.burn.n : 0]),

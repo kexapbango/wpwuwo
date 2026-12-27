@@ -284,7 +284,7 @@
   const joy = { id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, FRGfx.low() ? 1 : 2);
     W = window.innerWidth;
     H = window.innerHeight;
     cv.width = Math.max(1, Math.round(W * dpr));
@@ -885,6 +885,12 @@
 
   function drawWarned(tg, warn, an, t, loop, sx, sy, sc) {
     const half = 260 * sc, up = 340 * sc, h = up + 60 * sc, pw = Math.ceil(half * 2 * dpr), ph = Math.ceil(h * dpr);
+    if (FRGfx.low()) {
+      FRGfx.ring(ctx, '#ff2314', warn.a * 2, sx, sy, sc);
+      ctx.save(); ctx.translate(sx + warn.shake * sc, sy); ctx.rotate(-tg.facing * 0.14 * warn.lean);
+      Rig.draw(ctx, tg.id, an, t, loop, 0, 0, tg.facing > 0, sc, tg.flash, null, Object.assign({}, bowOf(tg), { hide: ['SlashFX'], skin: skinOf(tg) }));
+      ctx.restore(); return;
+    }
     if (spare.width < pw || spare.height < ph) { spare.width = Math.max(spare.width, pw); spare.height = Math.max(spare.height, ph); }
     sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, spare.width, spare.height);
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -965,6 +971,11 @@
   // nothing can hurt you: the hero fades to white and back, on the spare canvas like a warning
   function drawGuarded(id, an, x, y, sc, wp, who = p, f = fr) {
     const half = 260 * sc, up = 340 * sc, h = up + 60 * sc, pw = Math.ceil(half * 2 * dpr), ph = Math.ceil(h * dpr);
+    if (FRGfx.low()) {
+      FRGfx.ring(ctx, '#ffffff', .5 - .5 * Math.cos(Math.PI * 8 * f.guard), x, y, sc);
+      Rig.draw(ctx, id, an, who.animT, who.loop, x, y, who.facing < 0, sc, who.hurtT * 3, null, wp);
+      return;
+    }
     if (spare.width < pw || spare.height < ph) { spare.width = Math.max(spare.width, pw); spare.height = Math.max(spare.height, ph); }
     sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, spare.width, spare.height);
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1065,12 +1076,21 @@
     }
   }
 
+  // two players: emoji rise from over the sender's name
+  function drawEmotes() {
+    const over = (who, def, z) => who.y * H - z - Rig.top(def.spr) * scaleAt(who.y) - 46;
+    const lead = guest ? ctrl : getHeroDef();
+    FREmote.draw(ctx, 'host', p.x - camX, over(p, lead, p.z));
+    if (ally.on) FREmote.draw(ctx, 'friend', ally.x - camX, over(ally, ally.def(), 0));
+  }
+
   function draw() {
     ctx.save();
     if (shakeT > 0) {
       ctx.translate((Math.random() - 0.5) * shakeAmp * 2, (Math.random() - 0.5) * shakeAmp * 2);
     }
     drawScene();
+    drawEmotes();
     ctx.restore();
     drawAway();
   }
@@ -1236,6 +1256,7 @@
       if (ts - sentAt >= 1000 / 15 && FRNet.wantsState()) { sentAt = ts; FRNet.send(sync.pack(paused)); }
     }
     draw();
+    FRGfx.tick(ts);
     raf = requestAnimationFrame(loop);
   }
 
@@ -1256,21 +1277,23 @@
     walk: { x: MOVE_SPEED_X, y: MOVE_SPEED_Y, top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN },
     echo: () => friend && !friend.away ? [friend.n || 0, Math.round(performance.now() - friend.at), ally.fight.haste(), Math.max(1, H)] : null,
     setScreen: s => { ({ shakeT, shakeAmp, combo } = s); },
-    team: () => guest ? { hero: ctrl } : { hero: getHeroDef(), name: playerName(), lv: FRDebug.heroLv(getHeroDef().id), sheets: teamSheets(), friend: !!friend },
+    team: () => guest ? { hero: ctrl } : { hero: getHeroDef(), name: playerName(), lv: FRDebug.heroLv(getHeroDef().id), sheets: teamSheets(), friend: !!friend, pal: friend && friend.def.pname },
     setTeam(t) {
       const seat = (id, net) => Object.assign({}, HEROES.find(h => h.id === id), { net });
       ctrl = seat(t.hero, t.weapons[0]);
       ally.on = !!t.mate; ally.remote = t.mate ? { def: seat(t.mate, t.weapons[1]) } : null; if (t.mate) ally.id = t.mate;
-      guest.lv = t.lv; guest.mine = t.friend; guest.host = t.name;
-      if (t.friend && ally.remote) ally.remote.def.pname = playerName();
+      guest.lv = t.lv; guest.mate = !!t.friend; guest.mine = t.friend && !guest.watch; guest.host = t.name;
+      if (t.friend && ally.remote) ally.remote.def.pname = guest.watch ? t.pal : playerName();
       if (guest.sheets !== String(t.sheets)) { guest.sheets = String(t.sheets); readySheets(t.sheets); }
     },
   });
   function watch(text) {
     if (!guest) {
-      const me = JSON.parse(myHello);
+      const me = JSON.parse(myHello || hello());
       guest = { x: p.x, y: p.y, sheets: '', me, presses: [0, 0, 0], sent: '', at: 0, n: 0 };
-      root.classList.add('guest');
+      guest.watch = FRNet.watching();
+      for (const e of [btnAtk, btnSkill, btnDash, cmdEl]) e.classList.add('frWatchHide');
+      root.classList.add('guest'); root.classList.toggle('watching', guest.watch);
       joy.id = null; joy.dx = joy.dy = 0; keys.clear(); p.act = null;
       FRDebug.close(); FRNet.close();
     }
@@ -1279,7 +1302,7 @@
   function stopWatching() {
     if (!guest) return;
     const at = guest; guest = null; ally.remote = null; sync.reset();
-    root.classList.remove('guest');
+    root.classList.remove('guest', 'watching'); camBtn.hidden = true;
     targets.length = 0; targets.push(...MODES[mode].map(make));
     dust.length = ghosts.length = 0; p.x = at.x; p.y = at.y;
     setup();
@@ -1293,11 +1316,19 @@
     FRNet.sendPad(state.slice(0, -1) + ',' + ++guest.n + ']');      // the number makes every message a new value
     sync.sentPad(guest.n);
   }
+  { const st = document.createElement('style'); st.textContent = '.watching .frWatchHide, .watching #frJoy, .watching #frJoyZone, .frTog[hidden] { display: none !important; }'; document.head.appendChild(st); }      // watching: no controls
+  const camBtn = document.createElement('button');
+  camBtn.type = 'button'; camBtn.className = 'frTog'; camBtn.textContent = 'Switch view'; camBtn.hidden = true;
+  camBtn.style.cssText = 'position:absolute;z-index:8;left:12px;bottom:56px';
+  camBtn.onclick = () => { if (guest) guest.eye = !guest.eye; };
+  root.appendChild(camBtn);
   function guestFrame(dt) {
     const mine = guest.mine && ally.on;
     const alive = sync.view(dt, mine && !FRNet.status() ? { ...readInput(), spd: guest.me.p.spd, ranged: isRanged(ally.def()) } : null);
-    sendPad();
-    const me = mine ? ally : p, def = mine ? ally.def() : ctrl, f = mine ? ally.fight : fr;
+    if (!guest.watch) sendPad();
+    const other = mine || (guest.watch && guest.eye && ally.on);      // whom the camera follows
+    camBtn.hidden = !(guest.watch && guest.mate);
+    const me = other ? ally : p, def = other ? ally.def() : ctrl, f = other ? ally.fight : fr;
     const look = me.facing * Math.min(110, W * 0.12);
     lookAhead += (look - lookAhead) * Math.min(1, dt * 3.5);
     camX += (Math.max(0, Math.min(Math.max(0, WORLD_LEN - W), me.x + lookAhead - W * 0.5)) - camX) * Math.min(1, dt * 8.5);
@@ -1389,8 +1420,11 @@
   FRDebug.mount({ allyId: () => ally.on ? ally.id : null, group: () => mode === 'group', count, add: addFoe, root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
     setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
 
+  FREmote.mount(root);
+  FRChat.mount(root, playerName);
+
   FRNet.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), onState: watch, onEnd: () => { stopWatching(); friendOut(); },
-    hello: () => (myHello = hello()), onFriend: friendIn, onPad: friendPad, onGone: friendOut, onAway: lost => { friendLost = lost; } });
+    hello: () => (myHello = hello()), onFriend: friendIn, onEmote: FREmote.show, onPad: friendPad, onGone: friendOut, onAway: lost => { friendLost = lost; } });
   let myHello = '';
 
   function open() {
@@ -1489,5 +1523,5 @@
   window.addEventListener('keyup', e => keys.delete(e.code));
   window.addEventListener('resize', () => { if (running) resize(); });
 
-  window.FreeRoam = { open, close, _test: { swap, ally, crows, step, fr, fx, targets, pos: p, act: startAct } };
+  window.FreeRoam = { open, close, isOpen: () => running, _test: { asFriend: on => { guest = on ? { sheets: '' } : null; if (!on) ally.remote = null; }, sync, lists: { dust, ghosts, slashes, floats, bolts, foeArrows }, fx2: allyFx, pillars, bursts, swap, ally, crows, step, fr, fx, targets, pos: p, act: startAct } };
 })();
