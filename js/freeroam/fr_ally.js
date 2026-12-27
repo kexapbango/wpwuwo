@@ -6,7 +6,8 @@
   // env = { view, targets, leader, speedX, speedY, top, bot, len }
   function create(env) {
     const a = { on: false, id: IDS[1], mode: 'follow', post: null, back: 0, safe: 0, dashT: 0, gap: 0, dashes: 0, since: 9, crowdT: 0, low: false, help: false, kite: false, way: 0, going: false, x: 0, y: .72, z: 0, facing: 1, anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, foe: null };
-    const def = () => HEROES.find(h => h.id === a.id);
+    // co-op: a.remote = { def, p } = the friend plays him, with his own hero and build; a.pad = his stick
+    const def = () => a.remote ? a.remote.def : HEROES.find(h => h.id === a.id);
     const range = () => env.range(def());          // 0 = melee
     const play = (anim, loop) => { if (a.anim !== anim) { a.anim = anim; a.animT = 0; a.loop = loop; a.rate = 1; } };
     const f = a.fight = FRFight.create(env.view(a, play));
@@ -15,7 +16,10 @@
       const l = env.leader();
       Object.assign(a, { x: l.x - NEAR.behind, y: l.y, facing: 1, anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, foe: null, back: 0, safe: 0, dashT: 0, gap: 0, dashes: 0, since: 9, crowdT: 0, low: false, help: false, kite: false, going: false });
       a.command(a.mode);
-      if (a.on) f.reset(def(), []);
+      a.pad = { x: 0, y: 0 }; a.buf = false; a.doing = '';
+      if (!a.on) return;
+      f.reset(def(), []);
+      if (a.remote) { f.p = Object.assign({}, a.remote.p); f.hp = f.p.maxhp; }
     };
     a.def = def;
     a.entry = () => ({ id: 'ally', x: a.x, y: a.y, threat: f.p.threat, down: !!f.down });
@@ -68,6 +72,41 @@
       a.cd = a.act = sk.ally.busy; a.anim = ''; play(Rig.has(def().spr, 'cast') ? 'cast' : 'attack', false);
       return true;
     };
+    // ---- the friend's controls, in place of everything below `if (a.remote)` ----
+    const strike = () => { a.doing = 'attack'; attack(); };
+    function skill() {
+      const sk = f.kit() && f.kit().skill;
+      if (!sk || !f.skillReady() || (!sk.instant && (a.dashT > 0 || a.act > 0))) return;
+      const v = env.screen(), foesNear = env.targets.filter(t => Math.abs(t.x - a.x) <= (v.r - v.l) / 2);
+      if (!f.cast({ foes: foesNear, targets: env.targets, area: env.targets, x: a.x, y: a.y, facing: a.facing, by: 'ally' })) return;
+      if (sk.dropBuffered) a.buf = false;
+      if (sk.instant) return;
+      const an = Rig.has(def().spr, 'cast') ? 'cast' : 'attack';
+      a.doing = 'skill'; a.act = Math.max(.32, Rig.dur(def().spr, an)); a.buf = false; a.anim = ''; play(an, false);
+    }
+    a.press = kind => {
+      if (f.down) return;
+      if (kind === 'skill') skill();
+      else if (kind === 'dash') { const moving = Math.hypot(a.pad.x, a.pad.y) > .15; if (dash(moving ? a.pad.x : a.facing, moving ? a.pad.y : 0)) a.buf = false; }
+      else if (a.dashT > 0) return;
+      else if (a.act > 0) { if (a.doing === 'attack' && a.act < f.attackTime() * .55) a.buf = true; }
+      else strike();
+    };
+    function drive(dt) {
+      const { x, y } = a.pad, moving = Math.hypot(x, y) > .1;
+      const walk = mul => {
+        const k = f.p.spd / 100 * f.haste() * mul * dt;
+        a.x = Math.max(60, Math.min(env.len - 60, a.x + x * env.speedX * k)); a.y = Math.max(env.top, Math.min(env.bot, a.y + y * env.speedY * k / env.height()));
+        if (Math.abs(x) > .08) a.facing = x > 0 ? 1 : -1;
+      };
+      if (a.act > 0) {
+        a.act -= dt;
+        if (moving && a.doing === 'attack' && range()) walk(.92);      // a ranged hero shoots on the move
+        if (a.act <= 0 && a.buf) { a.buf = false; strike(); }
+        return;
+      }
+      if (moving) { walk(1); play('run', true); } else play('idle', true);
+    }
     a.update = dt => {
       f.update(dt, [], null);                  // his timers only: protection, ability, getting up
       a.animT += dt * (a.rate || 1); a.hurtT = Math.max(0, a.hurtT - dt); a.cd -= dt; a.back -= dt; a.gap -= dt; a.safe = Math.max(0, a.safe - dt);
@@ -78,6 +117,7 @@
         a.x = Math.max(60, Math.min(env.len - 60, a.x + a.dx * v * dt)); a.y = Math.max(env.top, Math.min(env.bot, a.y + a.dy * v * .52 * dt / env.height()));
         return;
       }
+      if (a.remote) return drive(dt);
       const l = env.leader(), hold = a.mode === 'hold', R = range(), tank = def().role === 'tank';
       const share = f.hp / f.p.maxhp, mine = env.leaderHp(), was = a.low;
       a.low = a.low ? share <= NEAR.ok : share < NEAR.low;

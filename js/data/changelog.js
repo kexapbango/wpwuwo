@@ -1,6 +1,10 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '11j', lines: [
+    'Two players: your friend now plays the companion with their own hero, weapon and stats: move, attack, dash and skill.',
+    'Publish the new database rules (firebase.rules.json) first.',
+  ] },
   { v: '11i', lines: [
     'Two players: your friend now sees your Free Roam fight. They cannot control anyone yet.',
   ] },

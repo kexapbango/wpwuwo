@@ -1,6 +1,7 @@
 // Free Roam co-op: Google sign-in, a two-player room, the ping, and the host's state on its way to the friend (packed by fr_sync.js).
 // The Firebase SDK is loaded only when the panel is first opened, so solo play stays offline.
-// Database: rooms/CODE = { host, ver, guest, ping: { q, a, ms }, s }. The guest writes q, the host copies it to a; s = the state, one string.
+// Database: rooms/CODE = { host, ver, guest, ping: { q, a, ms }, s, pad: { me, in } }. The guest writes q, the host copies it to a; s = the state;
+// me = the friend's hero and build, in = his stick and presses (both written by the guest only). Each is one string.
 (function () {
   const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
   const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';      // no O/0, I/1
@@ -58,7 +59,7 @@
 
   function enter(code, host) {
     const ref = db.ref('rooms/' + code);
-    const r = room = { code, host, ref, offs: [], timer: 0, peer: false, ms: null, heard: 0, sent: new Map(), n: 0 };
+    const r = room = { code, host, me: host ? '' : hooks.hello(), ref, offs: [], timer: 0, peer: false, ms: null, heard: 0, sent: new Map(), n: 0 };
     const on = (path, fn) => { const at = path.startsWith('.') ? db.ref(path) : ref.child(path), cb = at.on('value', s => { if (room === r) fn(s.val()); }, e => { err = why(e); paint(); }); r.offs.push(() => at.off('value', cb)); };
     // Firebase drops our entry when the connection is lost (the app was in the background): write it again on every connect
     on('.info/connected', async up => {
@@ -66,12 +67,17 @@
       msg = '';
       try {
         if (host) { await ref.update({ host: user.uid, ver: VER }); if (room === r) await ref.onDisconnect().remove(); }      // the rules want the room to exist first
-        else { await claim(ref); if (room === r) await ref.child('guest').onDisconnect().remove(); }
+        else {
+          await claim(ref);
+          if (room === r) { await ref.child('pad').onDisconnect().remove(); await ref.child('guest').onDisconnect().remove(); await ref.child('pad/me').set(r.me); }
+        }
       } catch (e) { if (room === r) { leave(); err = why(e); } }
       paint();
     });
     if (host) {
-      on('guest', g => { r.peer = !!g; if (!g) r.ms = null; paint(); });
+      on('guest', g => { r.peer = !!g; if (!g) { r.ms = null; hooks.onGone(); } paint(); });
+      on('pad/me', s => { if (s) hooks.onFriend(s); });
+      on('pad/in', s => { if (s) hooks.onPad(s); });
       on('ping/q', n => { if (n != null && r.peer) ref.child('ping/a').set(n).catch(() => {}); });
       on('ping/ms', ms => { r.ms = ms; paint(); });
     } else {
@@ -125,6 +131,7 @@
     hooks.onEnd();
     clearInterval(r.timer); r.offs.forEach(f => f());
     const mine = r.host ? r.ref : r.ref.child('guest');
+    if (!r.host) { r.ref.child('pad').onDisconnect().cancel().catch(() => {}); r.ref.child('pad').remove().catch(() => {}); }      // while we are still the guest
     mine.onDisconnect().cancel().catch(() => {});
     mine.remove().catch(() => {});
     paint();
@@ -137,6 +144,8 @@
     pending++;
     r.ref.child('s').set(text).catch(e => { err = why(e); }).finally(() => { if (room === r) pending--; });
   }
+
+  const sendPad = text => { if (room && !room.host) room.ref.child('pad/in').set(text).catch(e => { err = why(e); }); };
 
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
   const button = (text, fn, off) => { const b = el('button', text, 'frTog'); b.type = 'button'; b.disabled = !!off; b.onclick = fn; return b; };
@@ -178,7 +187,8 @@
   }
   function close() { if (root) root.classList.remove('on'); }
 
-  // o = { root: the Free Roam screen, bar: its top-right HUD, before: the button it goes before, onState(text), onEnd() }
+  // o = { root: the Free Roam screen, bar: its top-right HUD, before: the button it goes before, onState(text), onEnd(),
+  //       hello() -> text (the friend's hero), onFriend(text), onPad(text), onGone() (host: the friend left) }
   function mount(o) {
     hooks = o;
     btn = el('button', '2P', 'frTog'); btn.type = 'button'; btn.id = 'frNetBtn'; btn.onclick = open;
@@ -188,5 +198,5 @@
     root.appendChild(box); o.root.appendChild(root);
   }
 
-  window.FRNet = { mount, open, close, isOpen, leave, wantsState, send };
+  window.FRNet = { mount, open, close, isOpen, leave, wantsState, send, sendPad };
 })();

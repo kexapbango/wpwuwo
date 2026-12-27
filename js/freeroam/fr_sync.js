@@ -41,9 +41,9 @@
       const weapon = def => heroHeld(def).it;
       const out = {
         paused, screen: c.screen(),
-        team: { hero: team.hero.id, lv: team.lv, mate: ally.on ? ally.id : null, weapons: { [team.hero.id]: weapon(team.hero), ...(mate && { [ally.id]: weapon(ally.def()) }) }, sheets: team.sheets },
+        team: { hero: team.hero.id, lv: team.lv, mate: ally.on ? ally.id : null, weapons: [weapon(team.hero), mate && weapon(ally.def())], friend: team.friend, sheets: team.sheets },
         p: [...pick(p, BODY), p.skillRing, ...pick(fr, FIGHT), fr.p.maxhp],
-        a: mate && [...pick(ally, BODY), ...pick(mate, FIGHT), mate.p.maxhp],
+        a: mate && [...pick(ally, BODY), ...pick(mate, FIGHT), mate.p.maxhp, ally.gap, ally.dashes, mate.skillCd],
         foes: targets.map(t => [...pick(t, FOE), keyOf(t) || '', t.burn ? t.burn.n : 0]),
         fx: [packFx(c.fx, 0), packFx(c.allyFx, 1)],
         arrows: lists.foeArrows.map(a => [a.x, a.y, a.dir, a.d, a.sc, a.path]),
@@ -76,6 +76,7 @@
         const f = ally.fight;
         rest = hero(ally, f, m.a);
         put(f, FIGHT, rest); f.p = Object.assign({}, f.p, { maxhp: rest[FIGHT.length] });
+        [ally.gap, ally.dashes, f.skillCd] = rest.slice(FIGHT.length + 1);
       }
       refill(targets, m.foes.map((v, i) => {
         const old = targets[i], t = put({}, FOE, v), [key, burn] = v.slice(FOE.length);

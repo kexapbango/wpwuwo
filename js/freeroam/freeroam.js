@@ -24,8 +24,9 @@
       font-family: system-ui, -apple-system, sans-serif;
     }
     #frRoot.on { display: block; }
-    #frRoot.guest #frRightHud > :not(#frNetBtn, #frExit, #frCombo), #frRoot.guest :is(#frJoy, #frJoyZone, #frBtns, #frHint) { display: none !important; }
-    #frRoot.guest :is(#frCmd, #frAbil) { visibility: hidden; }      /* the companion's small window is placed by them */
+    #frRoot.guest #frRightHud > :not(#frNetBtn, #frExit, #frCombo), #frRoot.guest :is(#frSwap, #frHint) { display: none !important; }
+    #frRoot.guest :is(#frCmd, #frAbil), #frRoot.hosting #frCmd { visibility: hidden; }      /* the companion's small window is placed by them */
+    #frRoot.hosting :is(#frAlly, #frSwap) { display: none !important; }
     #frCv { width: 100%; height: 100%; display: block; touch-action: none; }
     #frHud {
       position: absolute; top: 10px; left: 12px; right: 12px;
@@ -478,6 +479,16 @@
       },
       killTarget: fell,
       safe: () => a.safe > 0,
+      blink(range) {
+        const far = t => Math.abs(t.x - a.x) + 600 * Math.abs(t.y - a.y);
+        const tg = targets.filter(t => !t.dead && far(t) <= range).sort((m, n) => far(m) - far(n))[0];
+        if (!tg) return null;
+        spawnDust(a.x, a.y, 10, '#c9a8ff');
+        Object.assign(a, { x: Math.max(60, Math.min(WORLD_LEN - 60, tg.x - tg.facing * 60)), y: tg.y, facing: tg.facing, act: .22, doing: 'skill', buf: false, anim: '' });
+        play(Rig.has(a.def().spr, 'slash') ? 'slash' : 'attack', false);
+        spawnDust(a.x, a.y, 10, '#c9a8ff');
+        return tg;
+      },
       heroDodge() { spawnDust(a.x, a.y, 5, '#9fe3ff'); },
       heroHurt() { a.hurtT = 0.22; },
       heroDown() { a.act = 0; a.anim = ''; play('die', false); allyFloat('Down!', '#ff9f9f'); },
@@ -488,7 +499,7 @@
   // you take over the companion; he takes over your hero
   function swap() {
     const f = ally.fight;
-    if (!ally.on || f.down || (swapCd > 0 && !fr.down)) return;
+    if (guest || friend || !ally.on || f.down || (swapCd > 0 && !fr.down)) return;
     for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'k', 'idle', 'rgnT', 'stealth', 'skillCd', 'enhT', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
     for (const k of ['x', 'y', 'facing']) [p[k], ally[k]] = [ally[k], p[k]];
     const mine = getHeroDef().id; ctrl = ally.def(); ally.id = mine;
@@ -509,6 +520,7 @@
   }
 
   function startAct(kind) {
+    if (guest) { guest.presses[PRESS.indexOf(kind)]++; sendPad(true); return; }
     if (fr.down) return;
     if (kind === 'dash') {
       if (p.dashCd > 0) return;
@@ -1051,7 +1063,7 @@
   let away = false;
   const AWAY = { w: 180, h: 85, top: .28 };      // window size, share of the height cut off above
   function drawAway() {
-    const sx = ally.x - camX, m = away ? -40 : 10;      // two edges, so it does not flicker at the border
+    const who = guest && guest.mine ? p : ally, sx = who.x - camX, m = away ? -40 : 10;      // two edges, so it does not flicker at the border
     away = ally.on && (sx < -m || sx > W + m);
     if (!away) return;
     // between your HP and the command buttons, whatever the screen height
@@ -1060,7 +1072,7 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, bw, bh); ctx.clip();
     ctx.translate(x, y - H * AWAY.top * k); ctx.scale(k, k);
-    camX = Math.max(0, Math.min(WORLD_LEN - w, ally.x - w / 2));
+    camX = Math.max(0, Math.min(WORLD_LEN - w, who.x - w / 2));
     drawScene();
     camX = keep;
     ctx.restore();
@@ -1203,6 +1215,7 @@
     const paused = FRDebug.isOpen() || FRNet.isOpen() || Loading.busy();
     if (guest) guestFrame(dt);
     else {
+      if (friend && ts - friend.at > 1500) ally.pad = { x: 0, y: 0 };      // his phone went quiet: he stands still
       if (!paused) step(dt);      // the game waits while a panel or the loading screen is open
       if (ts - sentAt >= 1000 / 15 && FRNet.wantsState()) { sentAt = ts; FRNet.send(sync.pack(paused)); }
     }
@@ -1225,17 +1238,19 @@
     p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows },
     screen: () => ({ shakeT, shakeAmp, combo }),
     setScreen: s => { ({ shakeT, shakeAmp, combo } = s); },
-    team: () => guest ? { hero: ctrl } : { hero: getHeroDef(), lv: FRDebug.heroLv(getHeroDef().id), sheets: teamSheets() },
+    team: () => guest ? { hero: ctrl } : { hero: getHeroDef(), lv: FRDebug.heroLv(getHeroDef().id), sheets: teamSheets(), friend: !!friend },
     setTeam(t) {
-      ctrl = HEROES.find(h => h.id === t.hero); netWeapons = t.weapons;
-      ally.on = !!t.mate; if (t.mate) ally.id = t.mate;
-      guest.lv = t.lv;
+      const seat = (id, net) => Object.assign({}, HEROES.find(h => h.id === id), { net });
+      ctrl = seat(t.hero, t.weapons[0]);
+      ally.on = !!t.mate; ally.remote = t.mate ? { def: seat(t.mate, t.weapons[1]) } : null; if (t.mate) ally.id = t.mate;
+      guest.lv = t.lv; guest.mine = t.friend;
       if (guest.sheets !== String(t.sheets)) { guest.sheets = String(t.sheets); readySheets(t.sheets); }
     },
   });
   function watch(text) {
     if (!guest) {
-      guest = { x: p.x, y: p.y, sheets: '' };
+      const me = JSON.parse(myHello);
+      guest = { x: p.x, y: p.y, sheets: '', me, presses: [0, 0, 0], sent: '', at: 0, n: 0 };
       root.classList.add('guest');
       joy.id = null; joy.dx = joy.dy = 0; keys.clear(); p.act = null;
       FRDebug.close(); FRNet.close();
@@ -1244,29 +1259,73 @@
   }
   function stopWatching() {
     if (!guest) return;
-    const at = guest; guest = null; netWeapons = null;
+    const at = guest; guest = null; ally.remote = null;
     root.classList.remove('guest');
     targets.length = 0; targets.push(...MODES[mode].map(make));
     dust.length = ghosts.length = 0; p.x = at.x; p.y = at.y;
     setup();
   }
+  // the stick and the press counts: at once on a change (20 a second at most), and every 0.4 s so the host knows we are here
+  function sendPad(press) {
+    const inp = readInput(), now = performance.now();
+    const state = JSON.stringify([+inp.x.toFixed(2), +inp.y.toFixed(2), ...guest.presses]);
+    if (!press && !(state !== guest.sent && now - guest.at >= 50) && now - guest.at < 400) return;
+    guest.sent = state; guest.at = now;
+    FRNet.sendPad(state.slice(0, -1) + ',' + ++guest.n + ']');      // the number makes every message a new value
+  }
   function guestFrame(dt) {
-    const alive = sync.view(dt), def = ctrl;
-    const look = p.facing * Math.min(110, W * 0.12);
+    const alive = sync.view(dt), mine = guest.mine && ally.on;
+    sendPad();
+    const me = mine ? ally : p, def = mine ? ally.def() : ctrl, f = mine ? ally.fight : fr;
+    const look = me.facing * Math.min(110, W * 0.12);
     lookAhead += (look - lookAhead) * Math.min(1, dt * 3.5);
-    camX += (Math.max(0, Math.min(Math.max(0, WORLD_LEN - W), p.x + lookAhead - W * 0.5)) - camX) * Math.min(1, dt * 8.5);
-    setText(infoEl, !alive ? 'Waiting for the host…' : `Watching ${def.name} · Lv ${guest.lv} · HP ${fr.hp} / ${fr.p.maxhp}`);
-    hpFill.style.width = (100 * fr.hp / fr.p.maxhp) + '%';
+    camX += (Math.max(0, Math.min(Math.max(0, WORLD_LEN - W), me.x + lookAhead - W * 0.5)) - camX) * Math.min(1, dt * 8.5);
+    setText(infoEl, !alive ? 'Waiting for the host…' : `${def.name} · Lv ${mine ? guest.me.lv : guest.lv} · HP ${f.hp} / ${f.p.maxhp}`);
+    hpFill.style.width = (100 * f.hp / f.p.maxhp) + '%';
+    const kit = FRSkills.of(guest.me.p), label = kit ? kit.skill.label : '', cd = ally.fight.skillCd || 0;
+    btnSkill.style.display = label ? '' : 'none';
+    if (btnSkill.firstChild.nodeValue !== label) btnSkill.firstChild.nodeValue = label;
+    btnSkill.classList.toggle('cd', cd > 0); cdSkillEl.textContent = cd > 0 ? cd.toFixed(1) : '';
+    const max = FRDebug.tune('dashN', 3), gap = ally.gap > 0 ? ally.gap : 0;
+    btnDash.classList.toggle('cd', gap > 0); cdDashEl.textContent = gap > 0 ? gap.toFixed(1) : '';
+    dotsEl.textContent = '●'.repeat(Math.max(0, max - (ally.dashes || 0))) + '○'.repeat(Math.min(max, ally.dashes || 0));
     comboEl.classList.toggle('on', combo > 0);
     if (combo > 0) comboEl.textContent = `${combo} HIT`;
   }
 
   // a fresh hero and fresh dummies: stats are read from the save every time the screen opens
+  function seatAlly() {
+    ally.remote = friend;
+    ally.on = !!friend || (!!allyPick && allyPick !== getHeroDef().id);
+    if (ally.on) ally.id = friend ? friend.def.id : allyPick;
+    ally.setup(); allyFx.clear(); aimed = null;
+    readySheets();
+    root.classList.toggle('hosting', !!friend);
+  }
+
+  // ---- co-op, the host's side: the friend's hero takes the companion slot (FREEROAM 7) ----
+  let friend = null;      // { def, p, seen, at } = his hero with his weapon, his build, the presses already done, when we last heard
+  const PRESS = ['attack', 'dash', 'skill'];
+  const hello = () => JSON.stringify({ hero: getHeroDef().id, weapon: heroHeld(getHeroDef()).it, p: fr.p, lv: FRDebug.heroLv(getHeroDef().id) });
+  function friendIn(text) {
+    const m = JSON.parse(text), h = HEROES.find(h => h.id === m.hero);
+    if (!h) return;
+    friend = { def: Object.assign({}, h, { net: m.weapon }), p: m.p, seen: [0, 0, 0], at: 0 };
+    seatAlly(); hud();
+  }
+  function friendPad(text) {
+    if (!friend) return;
+    const [x, y, ...n] = JSON.parse(text);
+    friend.at = performance.now();
+    ally.pad = { x, y };
+    PRESS.forEach((kind, i) => { if (n[i] > friend.seen[i] && !FRDebug.isOpen() && !FRNet.isOpen()) ally.press(kind); friend.seen[i] = n[i]; });
+  }
+  function friendOut() { if (!friend) return; friend = null; seatAlly(); hud(); }
+
   function setup() {
     ctrl = null; aimed = null; swapCd = 0; allyFx.clear(); Object.assign(p, { dashN: 0, dashLocked: false });
     fr.reset(getHeroDef(), targets);
-    ally.on = !!allyPick && allyPick !== getHeroDef().id; if (ally.on) ally.id = allyPick; ally.setup();
-    readySheets();
+    seatAlly();
     slashes.length = floats.length = bolts.length = 0; fx.clear(); pillars.clear(); bursts.clear(); crows.clear(); foeArrows.length = 0; FREnemy.clearPress();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     combo = 0;
@@ -1301,7 +1360,9 @@
   FRDebug.mount({ allyId: () => ally.on ? ally.id : null, group: () => mode === 'group', count, add: addFoe, root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
     setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
 
-  FRNet.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), onState: watch, onEnd: stopWatching });
+  FRNet.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), onState: watch, onEnd: () => { stopWatching(); friendOut(); },
+    hello: () => (myHello = hello()), onFriend: friendIn, onPad: friendPad, onGone: friendOut });
+  let myHello = '';
 
   function open() {
     loadBg();
@@ -1386,7 +1447,6 @@
     if (!running) return;
     if (FRDebug.isOpen()) { if (e.code === 'Escape') FRDebug.close(); return; }
     if (FRNet.isOpen()) { if (e.code === 'Escape') FRNet.close(); return; }      // typing the room code is not playing
-    if (guest) { if (e.code === 'Escape') close(); return; }
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
