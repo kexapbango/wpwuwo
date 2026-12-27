@@ -27,7 +27,7 @@
     a.command = m => { a.mode = m; a.post = { x: a.x, y: a.y }; a.foe = null; a.kite = false; };
 
     // Follow and Hold take only enemies already after one of you; Attack also goes for idle ones
-    const foes = () => env.targets.filter(t => !t.dead);
+    const foes = () => env.targets.filter(t => !t.dead && !t.calm);      // holds back from the unaware
     const after = () => foes().filter(t => t.tgt === 'ally');
     function choose(tank) {
       const l = env.leader(), aimed = env.aimed(), v = env.screen(), roam = v.r - v.l, hunt = a.mode === 'attack';
@@ -83,7 +83,7 @@
     function skill() {
       const sk = f.kit() && f.kit().skill;
       if (!sk || !f.skillReady() || (!sk.instant && (a.dashT > 0 || a.act > 0))) return;
-      const v = env.screen(), foesNear = env.targets.filter(t => Math.abs(t.x - a.x) <= (v.r - v.l) / 2);
+      const v = env.screen(), foesNear = env.targets.filter(t => !t.calm && Math.abs(t.x - a.x) <= (v.r - v.l) / 2);
       if (!f.cast({ foes: foesNear, targets: env.targets, area: env.targets, x: a.x, y: a.y, facing: a.facing, by: 'ally' })) return;
       if (sk.dropBuffered) a.buf = false;
       if (sk.instant) return;

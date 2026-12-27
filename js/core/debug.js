@@ -67,7 +67,7 @@ const DEBUG = [
   ['Music: lock tracks again', false, () => { bgmDebug.lockAll(); log('[debug] BGM tracks locked again.', 'muted'); }, '', 'Events, missions and music'],
   // --- Tools and save
   ['Weapon fit screen', false, () => { openFit(); return 'stay'; }, '', 'Tools and save'],
-  ['Delete the save (start over)', false, async () => { if (await ask('Reset save?', 'Deletes all progress (coins, scrap, arcs, current run).', 'Reset')) { resetting = true; localStorage.removeItem(SAVE_KEY); location.reload(); } }, 'danger', 'Tools and save'],
+  ['Delete the save (start over)', false, async () => { if (await ask('Reset save?', 'Deletes all progress (coins, scrap, Adventure progress, current run).', 'Reset')) { resetting = true; localStorage.removeItem(SAVE_KEY); location.reload(); } }, 'danger', 'Tools and save'],
 ];
 function openDebug() {
   dbgWasPaused = paused; paused = true; syncPause();

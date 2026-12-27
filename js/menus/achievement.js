@@ -23,7 +23,7 @@
     level: () => Math.max(1, ...HEROES.map(lvOf)),
     gear: gearN, feed: () => A().c.feed, coins: () => S.coins || 0,
     mis: () => S.mtotal || 0, days: () => A().c.days,
-    kill: () => A().c.kill, wins: () => (S.rec && S.rec.wins) || 0, arc: () => (S.rec && S.rec.far ? S.rec.far[0] + 1 : 1),
+    kill: () => A().c.kill, wins: () => (S.rec && S.rec.wins) || 0,
   };
   const best = key => { const o = A(), v = VAL[key](); if (v > (o.p[key] || 0)) o.p[key] = v; return o.p[key] || 0; };
 
@@ -42,7 +42,6 @@
     ['mission', 'days', 'Regular', g => `Log in on ${g} day${g > 1 ? 's' : ''}.`, [1, 7, 30, 100], [2, 5, 10, 20]],
     ['adv', 'kill', 'Monster Hunter', g => `Win ${fmt(g)} battle${g > 1 ? 's' : ''} in Adventure.`, [1, 10, 50, 200], [3, 5, 10, 20], true],
     ['adv', 'wins', 'Road Ender', g => `Win ${g} run${g > 1 ? 's' : ''}.`, [1, 5, 20], [10, 20, 40], true],
-    ['adv', 'arc', 'Onward', g => `Reach Arc ${g}.`, [2, 3], [10, 20], true],
   ];
   // title missions: [id, name, category, description, value key, goal, colours, off]
   const TT = [
@@ -55,7 +54,6 @@
     ['regular', 'Regular', 'mission', 'Log in on 7 days.', 'days', 7, ['#3fbf7a', '#1a6a43']],
     ['master', 'Mission Master', 'mission', 'Claim 50 missions.', 'mis', 50, ['#e05a8a', '#9a2a55']],
     ['slayer', 'Monster Slayer', 'adv', 'Win 100 battles in Adventure.', 'kill', 100, ['#c93a3a', '#7a1414'], true],
-    ['blazer', 'Trailblazer', 'adv', 'Reach Arc 3.', 'arc', 3, ['#e08a3a', '#8a4414'], true],
   ];
   const NEW = { id: 'newcomer', name: 'Newcomer', c: ['#e0483c', '#8f1f1c'] };
   const TITLES = [NEW].concat(TT.map(t => ({ id: t[0], name: t[1], c: t[6] })));
@@ -138,7 +136,7 @@
     }
     return h;
   }
-  function headTitle() { const rows = rowsOf('a'), got = rows.filter(r => A().got[r.id]).length; return tab === 'l' ? `Achievement lvl ${lvl()}` : tab === 't' ? `Title <small>${Object.keys(A().tg).length + 1}/${TITLES.length}</small>` : `Achv <small>${got}/${rows.length}</small>`; }
+  function headTitle() { const rows = rowsOf('a'), got = rows.filter(r => A().got[r.id]).length; return tab === 'l' ? `Achievement lvl ${lvl()}` : tab === 't' ? `Title <small>${TITLES.filter(t => hasTitle(t.id)).length}/${TITLES.length}</small>` : `Achv <small>${got}/${rows.length}</small>`; }
   window.achvTitle = headTitle;
 
   function render() {

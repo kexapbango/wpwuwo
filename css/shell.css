@@ -75,13 +75,11 @@ body.home #top, body.home #menuBtn, body.home #cardsBtn, body.home #fdBtn, body.
 body.home #menuDd { left:auto; right:.8em; top:3.6em; }      /* the Menu icon opens it under itself */
 .stub { overflow:hidden; color:var(--text); background:radial-gradient(ellipse at 50% 60%, #3b404d 0%, var(--ch) 72%); }
 .stub .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; margin:0; opacity:.7; }
-#hArc { position:absolute; right:.8em; top:4em; width:12em; background:var(--glass); border-radius:.8em; padding:.7em .9em; }
-#hArc small { color:var(--gold); display:block; } #hArc b { font-size:1.15em; }
 /* the tabs become the main menu's bottom row */
 body.home #tabs { top:auto; left:0; right:0; width:auto; height:5.4em; padding-bottom:.4em; flex-direction:row; justify-content:flex-start; background:linear-gradient(transparent, rgba(10,11,15,.72)); z-index:11; }      /* no bar: the buttons float over a soft fade, as in BD2 */
 body.home .tab { flex:none; width:6.4em; color:var(--text); background:none; }
-body.home .tab[data-p="draw"] { order:1; } body.home .tab[data-p="equip"] { order:2; } body.home .tab[data-p="bag"] { order:3; } body.home .tab[data-p="skills"] { order:4; } body.home .tab[data-p="coll"] { order:5; } body.home .tab[data-p="mission"] { order:6; } body.home .tab[data-p="event"] { order:7; } body.home .tab[data-p="shop"] { order:8; }
-.tab[data-p="notif"], .tab[data-p="mail"], .tab[data-p="etc"], .tab[data-p="music"], .tab[data-p="achv"] { display:none !important; }      /* opened by the round icons at the top right */
+body.home .tab[data-p="draw"] { order:1; } body.home .tab[data-p="equip"] { order:2; } body.home .tab[data-p="bag"] { order:3; } body.home .tab[data-p="coll"] { order:5; } body.home .tab[data-p="mission"] { order:6; } body.home .tab[data-p="event"] { order:7; } body.home .tab[data-p="shop"] { order:8; }
+.tab[data-p="notif"], .tab[data-p="mail"], .tab[data-p="etc"], .tab[data-p="music"], .tab[data-p="achv"], .tab[data-p="skills"] { display:none !important; }      /* opened from the top-right icons and ETC */
 body.home .tab { text-shadow:0 .1em .2em #000; } body.home .tab svg { filter:drop-shadow(0 .1em .15em #0008); }
 .tab[data-p="upgrade"] { display:none !important; }      /* Growth opens from the hero screen; the tab stays only so openGrowth() can show the page */
 body.home .tab.mid { order:9; width:13em; margin-left:auto; flex-direction:row; gap:.6em; background:var(--paper); color:#23252c; border-radius:3em; align-self:center; height:3.6em; margin-right:.8em; font-size:.95em; font-weight:700; }

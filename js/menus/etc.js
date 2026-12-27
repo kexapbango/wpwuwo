@@ -12,6 +12,7 @@
     ['stats', 'Stats', 'M5 20V11M12 20V4M19 20v-6'],
     ['book', 'Card Book', 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14'],
     ['chal', 'Boss Challenge', 'M5 19L17 7M14 4h6v6M4 20l3-1-2-2z'],
+    ['skills', 'Arc skills', 'M12 3l2.5 6 6.5.5-5 4.3 1.6 6.4-5.6-3.5-5.6 3.5 1.6-6.4-5-4.3 6.5-.5z'],
     ['set', 'Setting', 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2l2 3 3.5-.5.5 3.5 3 2-2 3 .5 3.5-3.5.5-2 3-3-2-3 2-2-3-3.5-.5.5-3.5-2-3 3-2 .5-3.5L10 5z'],
     ['acct', 'Account', 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 20a8 6 0 0116 0z'],
     ['credits', 'Credits', 'M12 3l2.5 5.5 6 .7-4.4 4.1 1.2 6-5.3-2.9-5.3 2.9 1.2-6L3.5 9.2l6-.7z'],
@@ -23,7 +24,7 @@
   pg.innerHTML = `<img class="eArt" alt=""><div class="eList">${ROWS.map(r => `<button class="eRow" data-r="${r[0]}">${ic(r[2])}<i></i><span>${r[1]}</span></button>`).join('')}</div>`;
   $('p-shop').before(pg);
   const art = () => { const im = pg.querySelector('.eArt'), src = portrait('shopkeeper_sundress'); if (im.getAttribute('src') !== src) im.src = src; };
-  const sync = () => { if (pg.classList.contains('on')) art(); pg.querySelector('[data-r="chal"]').classList.toggle('off', !advOn()); };
+  const sync = () => { if (pg.classList.contains('on')) art(); pg.querySelector('[data-r="chal"]').classList.toggle('off', !advOn()); pg.querySelector('[data-r="skills"]').style.display = advOn() ? '' : 'none'; };
   $('tEtc').addEventListener('click', sync); setInterval(sync, 500);
 
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'codeOv';
@@ -52,6 +53,7 @@
     stats: () => $('mStat').click(),
     book: () => $('mBook').click(),
     chal: () => $('mChal').click(),
+    skills: () => document.querySelector('.tab[data-p="skills"]').click(),
     set: () => $('mSet').click(),
     acct: () => Account.open(),      // js/core/account.js, loaded later
     credits: () => message('Credits', `<b>Wanderblade</b><br>Build ${VER}`),

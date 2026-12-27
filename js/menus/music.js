@@ -11,10 +11,10 @@
     { id: 'hearth', t: 'Wanderer\'s Hearth', k: 'Wanderblade Home Menu Theme', c: 'menu', dur: 168, art: 'logo' },
     { id: 'lantern', t: 'Lanternlight', k: 'Wanderblade Soundtrack', c: 'ost', dur: 142, art: 'logo' },
     { id: 'longway', t: 'Long Way Home', k: 'Wanderblade Soundtrack', c: 'ost', dur: 201, art: 'logo' },
-    { id: 'blade', t: 'Blade in the Wind', k: 'Arc 1 Battle Theme', c: 'battle', dur: 126, art: 28 },
-    { id: 'hollow', t: 'Hollow Road', k: 'Arc 2 Battle Theme', c: 'battle', dur: 134, art: 200, lock: true },
-    { id: 'ash', t: 'Crown of Ash', k: 'Arc 1 Boss Battle Theme', c: 'battle', dur: 158, art: 350, lock: true },
-    { id: 'tide', t: 'Salt and Tide', k: 'Arc 3 Battle Theme', c: 'battle', dur: 119, art: 168, lock: true },
+    { id: 'blade', t: 'Blade in the Wind', k: 'Battle Theme I', c: 'battle', dur: 126, art: 28 },
+    { id: 'hollow', t: 'Hollow Road', k: 'Battle Theme II', c: 'battle', dur: 134, art: 200, lock: true },
+    { id: 'ash', t: 'Crown of Ash', k: 'Boss Battle Theme', c: 'battle', dur: 158, art: 350, lock: true },
+    { id: 'tide', t: 'Salt and Tide', k: 'Battle Theme III', c: 'battle', dur: 119, art: 168, lock: true },
     { id: 'ember', t: 'Embers Remember', k: 'Wanderblade Soundtrack', c: 'ost', dur: 187, art: 'logo', lock: true },
   ];
   const CATS = [['fav', 'Favorites'], ['all', 'All'], ['menu', 'Menu'], ['battle', 'Battle'], ['ost', 'Soundtrack']];

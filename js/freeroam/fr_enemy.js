@@ -21,9 +21,9 @@
   const KINDS = {
     bow:   { name: 'Goblin Archer', ranged: true, hp: .6, atk: 1, spd: .9, windup: .8, size: 1 },      // [DRAFT]
     caster: { name: 'Satyr Caster', rig: 'satyr1', ranged: true, caster: true, hp: .6, atk: 1, spd: .9, windup: .6, size: 1 },      // [DRAFT]
-    fast:  { name: 'Fast Goblin', hp: .6, atk: .7, spd: 1.5, windup: .4, size: .85, tint: '#ffd000' },
-    hard:  { name: 'Hard Goblin', hp: 1, atk: 1.8, spd: .9, windup: .65, size: 1, tint: '#9a35d6' },
-    heavy: { name: 'Heavy Goblin', area: true, hp: 2.5, atk: 1, spd: .6, windup: .6, size: 1.25, tint: '#6d86a6' },
+    fast:  { name: 'Satyr Raider', rig: 'satyr2', hp: .6, atk: .7, spd: 1.5, windup: .4, size: .85 },
+    hard:  { name: 'Satyr Brute', rig: 'satyr3', hp: 1, atk: 1.8, spd: .9, windup: .65, size: 1 },
+    heavy: { name: 'Ogre', rig: 'ogre', area: true, hp: 2.5, atk: 1, spd: .6, windup: .6, size: 1.25, fit: 190 / 290 },      // fit: the Ogre rig is drawn taller than the Goblin's; size = height against the basic Goblin
   };
   // max = wind-ups at once per hero, lifted after `after` s in a crowd (crowd = this many in reach), back after `clear` s out of it;
   // gap = seconds between two wind-ups starting (rushGap once lifted); wake = a noticing enemy alerts others this close
@@ -36,6 +36,34 @@
   const ranged = t => !!(t.kind && t.kind.ranged);
   const caster = t => !!(t.kind && t.kind.caster);
   const gun = t => caster(t) ? CAST : BOW;
+  // noticing (camps): front = sight px; run / dash = how far a hero behind is heard; see / hear = s for the "!" to fill; wake = s before the others react [DRAFT]
+  const STEALTH = { front: 450, run: 200, dash: 250, see: 1, hear: .3, wake: .5, stagger: .8, mul: 1.5 };
+  const alarms = [];      // { x, t, by }: a noticing enemy's warning on its way to those nearby
+  function wake(tg, by) {
+    if (!tg.calm) return;
+    Object.assign(tg, { calm: false, sus: 0, angry: true, alertT: .6 });
+    if (by) retarget(tg, by);
+    alarms.push({ x: tg.x, t: STEALTH.wake, by });
+  }
+  // fills or drains the "!" of one unaware enemy; h.noise = 'run' | 'dash' while a hero can be heard
+  function watch(tg, dt, heroes) {
+    let fill = 0, by = null;
+    for (const h of heroes) {
+      if (h.down || h.hidden || h.id.startsWith('crow')) continue;
+      const dx = (h.x - tg.x) * tg.facing, d = Math.abs(dx);
+      const s = dx >= 0 && d <= STEALTH.front ? STEALTH.see : h.noise && d <= STEALTH[h.noise] ? STEALTH.hear : 0;
+      if (s && 1 / s > fill) { fill = 1 / s; by = h.id; }
+    }
+    tg.sus = Math.max(0, Math.min(1, (tg.sus || 0) + (fill || -1) * dt));
+    if (tg.sus >= 1) wake(tg, by);
+  }
+  const PATROL = { pause: 1, speed: .35 };      // s standing at each end before turning; share of walking speed [DRAFT]
+  // an unaware patroller: tg.patrol = the length walked, centred on where he started
+  function patrol(tg, dt) {
+    if (tg.rest > 0) { if ((tg.rest -= dt) <= 0) tg.facing = -tg.facing; return; }
+    const end = tg.hx + tg.facing * tg.patrol / 2;
+    if (Math.abs(end - tg.x) < 8) tg.rest = PATROL.pause; else move(tg, end, tg.hy, dt, PATROL.speed);
+  }
   let gap = 0, clock = 0, tall = 1;      // tall = the world height in px (lane shares -> px)
   const press = {};      // hero id -> { t: s in the crowd, out: s clear of it }
   const POSE = 0.1, IMPACT = 0.14;               // seconds into the rig's attack: axe raised (held), and axe down
@@ -45,7 +73,7 @@
     return { hp: Math.round(atk * HITS_TO_KILL), atk: hp / HITS_TO_DIE / (1 - r.def) };
   }
 
-  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, vx: 0, vy: 0, walkT: Math.random(), pace: .9 + Math.random() * .2, bend: Math.random() * .5 - .25, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null, guess: null, guessT: 0, tauntT: 0, taunter: null }); }
+  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, rest: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, vx: 0, vy: 0, walkT: Math.random(), pace: .9 + Math.random() * .2, bend: Math.random() * .5 - .25, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null, guess: null, guessT: 0, tauntT: 0, taunter: null, calm: !!tg.camp, sus: 0, alertT: 0, stagT: 0, ...(tg.camp && { facing: tg.face }) }); }
 
   const set = (tg, st) => { tg.st = st; tg.stT = 0; };
   // TURN = hits from another hero that turn a fighting enemy (a chasing one turns after 1)
@@ -55,13 +83,14 @@
   const retarget = (tg, id) => { tg.tgt = id; tg.hits = {}; };
   // an enemy keeps its target until he is down or out of range; a new one: highest threat among those noticed, then the nearest
   function pick(tg, heroes) {
+    if (tg.calm) return null;
     if (tg.tauntT > 0) {      // taunted: that hero, at any distance
       const t = heroes.find(h => h.id === tg.taunter && !h.down && !h.hidden);
       if (t) { if (tg.tgt !== t.id) retarget(tg, t.id); return t; }
     }
     const cur = heroes.find(h => h.id === tg.tgt);
-    if (cur && !cur.down && !cur.hidden && (!rules.giveUp || Math.abs(cur.x - tg.x) <= drop)) return cur;
-    const h = heroes.filter(h => !h.down && !h.hidden && Math.abs(h.x - tg.x) <= (tg.angry ? drop : AI.notice))
+    if (cur && !cur.down && !cur.hidden && (!rules.giveUp || tg.hunt || Math.abs(cur.x - tg.x) <= drop)) return cur;
+    const h = heroes.filter(h => !h.down && !h.hidden && Math.abs(h.x - tg.x) <= (tg.hunt ? Infinity : tg.angry ? drop : AI.notice))      // a wave knows where you are
       .sort((a, b) => b.threat - a.threat || Math.abs(a.x - tg.x) - Math.abs(b.x - tg.x))[0] || null;
     retarget(tg, h && h.id);
     return h;
@@ -69,15 +98,17 @@
   // still in front of the blow: he does not turn during a wind-up
   const inReach = (tg, h) => { const d = (h.x - tg.x) * tg.facing; return d > -30 && d <= AI.reach && Math.abs(h.y - tg.y) <= AI.lane; };
 
-  const clearPress = () => { for (const k in press) delete press[k]; };
+  const clearPress = () => { alarms.length = 0; for (const k in press) delete press[k]; };
 
   // who may start a wind-up and where each one presses in; call once a frame, before update(). view = { l, r } of the screen
   function direct(list, dt, heroes, view) {
     clock += dt; gap -= dt; tall = view.h;
     const foes = list.filter(t => t.ai && !t.dead);
     seen = heroes;
+    for (const t of foes) { if (t.alertT > 0) t.alertT -= dt; if (t.calm) { if (t.tauntT > 0) wake(t, t.taunter); else watch(t, dt, heroes); } }
+    for (let i = alarms.length - 1; i >= 0; i--) if ((alarms[i].t -= dt) <= 0) { const [a] = alarms.splice(i, 1); for (const t of foes) if (Math.abs(t.x - a.x) < GROUP.wake) wake(t, a.by); }
     for (const t of foes) pick(t, heroes);
-    for (const a of foes) if (a.tgt) for (const b of foes) if (!b.tgt && Math.abs(a.x - b.x) < GROUP.wake) { b.angry = true; retarget(b, a.tgt); }      // tells the others who he saw
+    for (const a of foes) if (a.tgt) for (const b of foes) if (!b.tgt && !b.calm && Math.abs(a.x - b.x) < GROUP.wake) { b.angry = true; retarget(b, a.tgt); }      // tells the others who he saw
     for (const t of foes) { t.goal = pick(t, heroes); t.spot = null; t.go = t.rush = false; t.wait = t.st === 'windup' ? 0 : t.wait + dt; t.seen = t.tgt === 'ally' || (t.x > view.l + 20 && t.x < view.r - 20); }      // off screen only you are safe
     // archers take no melee slot and no place in the crowd
     for (const t of foes) if (ranged(t) && !(t.blindT > 0) && t.goal && t.seen && t.st !== 'windup' && t.st !== 'flinch' && !(t.stunT > 0) && t.cool <= 0) {
@@ -112,6 +143,7 @@
 
   // a hit flinches him, but never breaks a wind-up (an attack every 0.6 s would lock him)
   function hurt(tg, by) {
+    if (tg.calm) { wake(tg, by); tg.stagT = STEALTH.stagger; set(tg, 'flinch'); return; }      // an ambush staggers him
     tg.angry = true;
     if (by) {
       const cur = seen.find(h => h.id === tg.tgt);
@@ -168,6 +200,8 @@
     tg.stT += dt; tg.moving = false;
     if (tg.cool > 0) tg.cool -= dt * (tg.paraT > 0 ? .8 : 1) * (1 - (tg.slow || 0));
     if (tg.stunT > 0) { set(tg, 'idle'); tg.aim = null; return; }      // Smite's stun breaks a wind-up
+    if (tg.stagT > 0) { tg.stagT -= dt; return; }
+    if (tg.calm) { if (tg.st !== 'idle') set(tg, 'idle'); if (tg.patrol && !(tg.sus > 0)) patrol(tg, dt); return; }      // stops while the "!" fills
 
     if (tg.st === 'windup') {
       if (tg.stT >= windupOf(tg)) {
@@ -239,5 +273,5 @@
     return ['idle', tg.animT, true];
   }
 
-  window.FREnemy = { rules, KINDS, GROUP, direct, clearPress, stats, reset, update, hurt, pose, warn, AI, REF, IMPACT };
+  window.FREnemy = { STEALTH, rules, KINDS, GROUP, direct, clearPress, stats, reset, update, hurt, pose, warn, AI, REF, IMPACT };
 })();

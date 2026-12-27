@@ -50,6 +50,8 @@
     }
     function damage(tg, dmg, text, color, big, dir) {
       if (tg.dead) return;
+      const ambush = !!tg.calm;      // he has not noticed anyone yet
+      if (ambush) { const more = Math.round(dmg * FREnemy.STEALTH.mul); text = 'Ambush ' + String(text).replace(String(dmg), String(more)); dmg = more; }
       tg.curHp = Math.max(0, tg.curHp - dmg);
       view.hurtTarget(tg, dir, big);
       view.float(tg, text, color, big);

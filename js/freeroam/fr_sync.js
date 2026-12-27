@@ -3,14 +3,14 @@
 // others carry on at their last speed for a moment, and his own walking is shown at once, ahead of the host's answer.
 // A new thing that is drawn must be added to both pack() and apply().
 (function () {
-  // c = { p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows, foeOrbs },
+  // c = { p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, waves, lists: { dust, ghosts, slashes, floats, bolts, foeArrows, foeOrbs },
   //       screen() -> { shakeT, shakeAmp, combo }, setScreen(o), team() -> { hero, mate, sheets }, setTeam(o),
   //       walk: { x, top, bot, len }, echo() -> host: [last pad number, ms since it came, the friend's haste, screen height] }
   function create(c) {
     const { p, ally, fr, targets, lists } = c;
     const BODY = ['x', 'y', 'z', 'facing', 'anim', 'animT', 'loop', 'hurtT', 'legs'];
     const FIGHT = ['hp', 'down', 'guard', 'stealth', 'enhT'];
-    const FOE = ['id', 'name', 'sc', 'ai', 'x', 'y', 'facing', 'curHp', 'hp', 'lv', 'tier', 'st', 'stT', 'moving', 'rush', 'dead', 'deadT', 'flash', 'hurtT', 'atkT', 'off', 'animT', 'stunT', 'vulnT', 'paraT', 'blindT'];
+    const FOE = ['id', 'name', 'sc', 'ai', 'x', 'y', 'facing', 'curHp', 'hp', 'lv', 'tier', 'st', 'stT', 'moving', 'walkT', 'rush', 'dead', 'deadT', 'flash', 'hurtT', 'atkT', 'off', 'animT', 'stunT', 'vulnT', 'paraT', 'blindT', 'calm', 'sus', 'alertT'];
     const SHOT = ['kind', 'x', 'y', 'z', 'd', 't', 'dir', 'sc', 'range', 'speed', 'rise', 'aim', 'h0', 'full'];
     const PLAIN = { dust: ['x', 'yNorm', 'vx', 'vy', 'r', 't', 'dur', 'color'], ghosts: ['x', 'y', 'z', 'facing', 'anim', 'animT', 'loop', 't', 'dur'],
       slashes: ['x', 'y', 'dir', 'radius', 'skill', 't', 'dur'], floats: ['x', 'yNorm', 'text', 'color', 'big', 't', 'dur'], bolts: ['x', 'y', 'kind', 't'], foeOrbs: ['x', 'y', 'dir', 'd', 't', 'sc'] };
@@ -42,7 +42,7 @@
       const team = c.team(), mate = ally.on ? ally.fight : null;
       const weapon = def => heroHeld(def).it;
       const out = {
-        paused, screen: c.screen(), at: Math.round(performance.now()), echo: mate && c.echo(),
+        paused, waves: c.waves.pack(), screen: c.screen(), at: Math.round(performance.now()), echo: mate && c.echo(),
         team: { hero: team.hero.id, lv: team.lv, mate: ally.on ? ally.id : null, weapons: [weapon(team.hero), mate && weapon(ally.def())], friend: team.friend, sheets: team.sheets, name: team.name },
         p: [...pick(p, BODY), p.skillRing, ...pick(fr, FIGHT), fr.p.maxhp],
         a: mate && [...pick(ally, BODY), ...pick(mate, FIGHT), mate.p.maxhp, ally.gap, ally.dashes, mate.skillCd, ally.dashT > 0],
@@ -103,6 +103,7 @@
       paused = m.paused; got = performance.now(); echo = m.echo;
       c.setTeam(m.team);
       c.setScreen(m.screen);
+      c.waves.apply(m.waves);
       const hero = (o, f, v) => {
         const at = { x: o.x, y: o.y };
         put(o, BODY, v); Object.assign(o, at); aim(o, v[0], v[1], m.at);

@@ -240,7 +240,7 @@
 
   // live enemies (js/freeroam/fr_enemy.js): a group of five or one; or the still practice dummies. id = rig
   const ENEMY_DEFS = [{ id: 'goblin', name: 'Goblin', x: 900, y: 0.72, sc: 0.85, ai: true }];
-  const goblin = (x, y, key) => { const kind = FREnemy.KINDS[key]; return { ...ENEMY_DEFS[0], x, y, ...(kind && { kind, name: kind.name, sc: 0.85 * kind.size }), ...(kind && kind.rig && { id: kind.rig }) }; };      // a kind with its own rig (the caster) rides the same list
+  const goblin = (x, y, key) => { const kind = FREnemy.KINDS[key]; return { ...ENEMY_DEFS[0], x, y, ...(kind && { kind, name: kind.name, sc: 0.85 * kind.size * (kind.fit || 1) }), ...(kind && kind.rig && { id: kind.rig }) }; };      // a kind with its own rig (the caster) rides the same list
   const GROUP_DEFS = [goblin(900, 0.72), goblin(1020, 0.61), goblin(1080, 0.82, 'fast'), goblin(1180, 0.68, 'hard'), goblin(1260, 0.78, 'heavy'), goblin(1340, 0.66, 'bow'), goblin(1420, 0.74, 'caster')];
   const DUMMY_DEFS = [
     { id: 'goblin', name: 'Goblin', x: 820, y: 0.72, sc: 0.85 },
@@ -248,8 +248,12 @@
     { id: 'orc', name: 'Orc', x: 1500, y: 0.79, sc: 0.98 },
     { id: 'golem1', name: 'Golem', x: 1940, y: 0.72, sc: 1.08 },
   ];
-  const make = (d, i) => ({ ...d, hx: d.x, hy: d.y, facing: -1, flash: 0, hurtT: 0, atkT: 9, off: 0, deadT: 0, respawnT: 0, animT: i * 0.45 });
-  const MODES = { group: GROUP_DEFS, one: ENEMY_DEFS, dummies: DUMMY_DEFS };
+  // the same group, unaware: further off, some facing away (face 1 = to the right)
+  const CAMP_DEFS = GROUP_DEFS.map((d, i) => ({ ...d, x: d.x + 500, camp: true, face: [1, -1, 1, 1, -1, 1, -1][i] }));
+  const make = (d, i) => ({ ...d, hx: d.x, hy: d.y, calm: !!d.camp, sus: 0, facing: d.face || -1, flash: 0, hurtT: 0, atkT: 9, off: 0, deadT: 0, respawnT: 0, animT: i * 0.45 });
+  // the stage (js/freeroam/fr_stage.js): unaware groups along the road; the fallen stay down
+  const STAGE_DEFS = FRStage.GROUPS.map(([x, y, key, face, patrol]) => ({ ...goblin(x, y, key), camp: true, once: true, face, patrol }));
+  const MODES = { group: GROUP_DEFS, camp: CAMP_DEFS, waves: [], stage: STAGE_DEFS, one: ENEMY_DEFS, dummies: DUMMY_DEFS };
   let mode = 'group';
   const targets = MODES[mode].map(make);      // shared with the shots, the rules and the panels: change it in place
   // 24 fps flipbooks, pivot (ax, ay) on the ground; size = drawn px per cell px, as a share of the screen height
@@ -647,9 +651,12 @@
     if (ally.on) ally.update(dt);
     const heroes = [{ id: 'you', x: p.x, y: p.y, threat: fr.p.threat, down: !!fr.down }];
     heroes[0].hidden = fr.stealth > 0;
-    if (ally.on) heroes.push(Object.assign(ally.entry(), { hidden: ally.fight.stealth > 0 }));
+    heroes[0].noise = p.act && p.act.kind === 'dash' ? 'dash' : p.anim === 'run' ? 'run' : null;
+    if (ally.on) heroes.push(Object.assign(ally.entry(), { hidden: ally.fight.stealth > 0, noise: !friend ? null : ally.dashT > 0 ? 'dash' : ally.anim === 'run' ? 'run' : null }));      // your own companion sneaks
     crows.update(dt);
     heroes.push(...crows.heroes());
+    if (mode === 'waves' && !guest) waves.step(dt);
+    if (mode === 'stage' && !guest) { waves.fade(dt); stage.step(); }
     FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + VW, h: VH });
     for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike, shoot: foeShoot });
     foeArrowStep(dt, heroes);
@@ -741,7 +748,7 @@
       if (tg.dead) {
         tg.deadT += dt;
         tg.respawnT -= dt;
-        if (tg.respawnT <= 0) {
+        if (tg.respawnT <= 0 && !tg.wave && !tg.once) {
           fr.revive(tg);
           tg.flash = 0.5;
           spawnDust(tg.x, tg.y, 10, '#fff2c2');
@@ -1001,6 +1008,15 @@
 
     // HP bar, level and status effects
     if (!tg.dead) {
+      if ((tg.calm && tg.sus > 0) || tg.alertT > 0) {      // the "!" fills as he notices
+        const top = sy - (canRig ? Rig.top(tg.id) * sc : 68) - 30, k = tg.calm ? tg.sus : 1;
+        ctx.save();
+        ctx.font = '900 ' + 26 / ZM + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#1b120d';
+        ctx.strokeText('!', sx, top); ctx.fillStyle = '#f6e7c1'; ctx.fillText('!', sx, top);
+        ctx.beginPath(); ctx.rect(sx - 20, top + 3 - 26 / ZM * k, 40, 26 / ZM * k); ctx.clip();
+        ctx.fillStyle = '#ff3b0a'; ctx.fillText('!', sx, top);
+        ctx.restore();
+      }
       FRBurn.flames(ctx, tg, sx, sy, canRig ? Rig.top(tg.id) * sc : 68, tg.animT);
       const bw = 64;
       const bh = 6;
@@ -1150,6 +1166,7 @@
     }
     drawScene();
     ctx.save(); ctx.scale(ZM, ZM); drawEmotes(); ctx.restore();
+    waves.draw(ctx, W, H);      // empty outside the waves setting
     ctx.restore();
     drawAway();
   }
@@ -1335,7 +1352,7 @@
   // co-op, the friend's screen (js/freeroam/fr_sync.js): it shows the host's fight and takes no input
   let guest = null, sentAt = 0;      // guest = { team, sheets, x, y } while watching
   const sync = FRSync.create({
-    p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows, foeOrbs },
+    p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, waves: { pack: () => waves.pack(), apply: v => waves.apply(v) }, lists: { dust, ghosts, slashes, floats, bolts, foeArrows, foeOrbs },
     screen: () => ({ shakeT, shakeAmp, combo }),
     walk: { x: MOVE_SPEED_X, top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN },
     echo: () => friend && !friend.away ? [friend.n || 0, Math.round(performance.now() - friend.at), ally.fight.haste(), VH] : null,
@@ -1448,12 +1465,20 @@
   function setup() {
     ctrl = null; aimed = null; swapCd = 0; allyFx.clear(); Object.assign(p, { dashN: 0, dashLocked: false });
     fr.reset(getHeroDef(), targets);
+    if (mode === 'stage') { Object.assign(p, { x: FRStage.START, y: .72, facing: 1 }); camX = lookAhead = 0; }      // from the start of the road
     seatAlly();
-    slashes.length = floats.length = bolts.length = 0; fx.clear(); pillars.clear(); bursts.clear(); crows.clear(); foeArrows.length = foeOrbs.length = 0; FREnemy.clearPress();
+    slashes.length = floats.length = bolts.length = 0; fx.clear(); pillars.clear(); bursts.clear(); crows.clear(); foeArrows.length = foeOrbs.length = 0; FREnemy.clearPress(); waves.reset(); stage.reset();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, legs: null, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     combo = 0;
     hud();
   }
+  // waves (js/freeroam/fr_waves.js): each comes in just off screen and hunts you
+  const waves = FRWaves.create({ targets, spawn(key, side, i) {
+    const x = Math.max(60, Math.min(WORLD_LEN - 60, (side > 0 ? camX + VW : camX) + side * (60 + i * 50)));
+    const tg = make(goblin(x, LANE_TOP + .03 + Math.random() * .25, key), targets.length);
+    targets.push(tg); fr.dress(tg); Object.assign(tg, { wave: true, hunt: true, angry: true, facing: -side });
+  } });
+  const stage = FRStage.create({ targets, say: text => waves.say(text) });      // shares the waves' words, which the friend also sees
   btnHit.onclick = () => { fr.hitBack = !fr.hitBack; hud(); };
   btnAlly.onclick = () => {
     ctrl = null;
@@ -1594,5 +1619,5 @@
   window.addEventListener('blur', () => hold(false));
   window.addEventListener('resize', () => { if (running) resize(); });
 
-  window.FreeRoam = { open, close, isOpen: () => running, _test: { asFriend: on => { guest = on ? { sheets: '' } : null; if (!on) ally.remote = null; }, sync, lists: { dust, ghosts, slashes, floats, bolts, foeArrows, foeOrbs }, fx2: allyFx, pillars, bursts, swap, ally, crows, step, fr, fx, targets, pos: p, act: startAct } };
+  window.FreeRoam = { open, close, isOpen: () => running, _test: { asFriend: on => { guest = on ? { sheets: '' } : null; if (!on) ally.remote = null; }, sync, waves, lists: { dust, ghosts, slashes, floats, bolts, foeArrows, foeOrbs }, fx2: allyFx, pillars, bursts, swap, ally, crows, step, fr, fx, targets, pos: p, act: startAct } };
 })();

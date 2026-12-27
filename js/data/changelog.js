@@ -1,6 +1,27 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '12n', lines: [
+    'Free Roam: a new Enemy setting, stage: walk the road through three unaware groups, some on patrol.',
+    'Free Roam, two players: fixed walking enemies not animating properly for the friend.',
+  ] },
+  { v: '12m', lines: [
+    'Free Roam: the Heavy Goblin is now an Ogre.',
+    'Free Roam, two players: the friend now sees the wave number and the warning arrow.',
+  ] },
+  { v: '12l', lines: [
+    'Free Roam: a new Enemy setting, waves: three waves from the front, both sides, then a pincer.',
+    'Free Roam: the fast and hard Goblins are now a Satyr Raider and a Satyr Brute.',
+  ] },
+  { v: '12k', lines: [
+    'Free Roam: a new Enemy setting, camp. Enemies are unaware until they see you in front or hear you running behind.',
+    'Free Roam: hit an unaware enemy for an ambush: more damage and a stagger.',
+  ] },
+  { v: '12j', lines: [
+    'Arcs are gone from the main menu, Records, Achievements and the Guide.',
+    'Arc skills now sit in ETC and show only while Adventure is on.',
+    'Music: the battle themes are renamed.',
+  ] },
   { v: '12i', lines: [
     'Shop: now also sells every currency and material, at test prices.',
   ] },

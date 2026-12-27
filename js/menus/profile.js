@@ -1,5 +1,5 @@
 // Player profile window (UI 3, Profile): three tabs, ID Card, Info and Avatar, as BD2. Loaded after js/menus/lobby.js (the avatar and wallpaper helpers, `lobbyKit`) and js/menus/cardedit.js (the card, `cardKit`).
-// Save: S.pname (name), S.pid (player ID, made once), S.pmsg (the one-line message), S.pshow ([{h, c}|null, {h, c}|null] showcase heroes), S.pcard (the ID card, see js/menus/cardedit.js), S.rec ({ runs, wins, far: [arc, day] } filled by `recEnd`).
+// Save: S.pname (name), S.pid (player ID, made once), S.pmsg (the one-line message), S.pshow ([{h, c}|null, {h, c}|null] showcase heroes), S.pcard (the ID card, see js/menus/cardedit.js), S.rec ({ runs, wins } filled by `recEnd`).
 // `profilePower()` is a rough score of the owned heroes (no effect in fights); `profileId()` the player ID; `recEnd(win)` is called when a run ends.
 (function () {
   const K = window.lobbyKit, C = window.cardKit, MAXM = 24, ttl = () => typeof achTitle === 'function' ? achTitle() : 'Newcomer';
@@ -11,10 +11,10 @@
   const power = h => h.ph ? h.hp / 5 + (h.atk || 0) * 2 + (h.def || 0) * 2 : (b => b.maxhp / 5 + Math.max(b.atk, b.mp || 0) * 2 + b.def * 2)(heroBase(h));
   let pm = { t: 0, v: 0 };
   window.profilePower = () => { if (Date.now() - pm.t < 1500) return pm.v; pm = { t: Date.now(), v: Math.round(K.all().filter(heroOwned).reduce((s, h) => s + power(h), 0)) }; return pm.v; };
-  window.recEnd = win => { const r = S.rec = S.rec || { runs: 0, wins: 0, far: null }; r.runs++; if (win) r.wins++; if (typeof run !== 'undefined' && run && (!r.far || S.arc > r.far[0] || (S.arc === r.far[0] && run.day > r.far[1]))) r.far = [S.arc, run.day]; };
+  window.recEnd = win => { const r = S.rec = S.rec || { runs: 0, wins: 0 }; r.runs++; if (win) r.wins++; };
   const recRows = () => {
-    const r = S.rec || { runs: 0, wins: 0, far: null }, hs = K.all(), cs = hs.reduce((s, h) => s + K.costumes(h).filter((c, i) => K.owns(h, i)).length, 0), ct = hs.reduce((s, h) => s + K.costumes(h).length, 0);
-    return [['Arcs cleared', S.arc], ['Furthest', r.far ? `Arc ${r.far[0] + 1} · Day ${r.far[1]}` : '-'], ['Runs won', `${r.wins} / ${r.runs}`], ['Heroes', `${hs.filter(heroOwned).length} / ${hs.length}`], ['Costumes', `${cs} / ${ct}`]];
+    const hs = K.all(), cs = hs.reduce((s, h) => s + K.costumes(h).filter((c, i) => K.owns(h, i)).length, 0), ct = hs.reduce((s, h) => s + K.costumes(h).length, 0);
+    return [['Heroes', `${hs.filter(heroOwned).length} / ${hs.length}`], ['Costumes', `${cs} / ${ct}`]];
   };
   let tab = 'card', flip = false, other = null;      // other = { p: their online profile, acts: [{ label, fn, sure }] }; null = your own
   const json = (t, d) => { try { return JSON.parse(t) || d; } catch (e) { return d; } };

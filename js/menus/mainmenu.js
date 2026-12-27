@@ -20,12 +20,12 @@
     Scrap: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/>',
     Hunger: '<path d="M12 8c-3-3-8-1-7 5s5 8 7 6c2 2 6 0 7-6s-4-8-7-5zm0 0c0-3 1-5 4-5"/>',
   };
-  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw Costume', coll: 'Collection', craft: 'Gear Craft', wmap: 'World Map', mission: 'Mission', event: 'Event', mail: 'Mailbox', notif: 'Notifications', etc: 'ETC', music: 'BGM', achv: 'Achv' };
+  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Arc skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw Costume', coll: 'Collection', craft: 'Gear Craft', wmap: 'World Map', mission: 'Mission', event: 'Event', mail: 'Mailbox', notif: 'Notifications', etc: 'ETC', music: 'BGM', achv: 'Achv' };
   const home = document.createElement('div'); home.id = 'home';
   home.innerHTML = `<img id="hHall" alt="" src="assets/ui/lobby_hall.svg?v=7i"><img id="hArt" alt=""><button id="hProfile"><i></i><span><b></b><small></small></span></button>
     <div id="hRound">${ROUND.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>
     <div id="hQuick">${QUICK.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>
-    <div id="hMoney"></div><div id="hIcons">${ICONS.map(r => `<button data-go="${r[0]}" aria-label="${r[1]}">${ic(r[2])}</button>`).join('')}</div><div id="hArc"></div>`;
+    <div id="hMoney"></div><div id="hIcons">${ICONS.map(r => `<button data-go="${r[0]}" aria-label="${r[1]}">${ic(r[2])}</button>`).join('')}</div>`;
   $('p-adv').insertBefore(home, $('menuDd'));
   const title = document.createElement('div'); title.id = 'title';
   title.innerHTML = '<button aria-label="Back">&#8249;</button><span></span>';
@@ -64,7 +64,7 @@
   }
   const set = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
   function draw() {
-    const h = hero(), a = arcNow(), lob = typeof lobbyArt === 'function' ? lobbyArt() : { src: portrait(h.spr) };      // lobby.js loads later: the first draw at page load uses the active hero
+    const h = hero(), lob = typeof lobbyArt === 'function' ? lobbyArt() : { src: portrait(h.spr) };      // lobby.js loads later: the first draw at page load uses the active hero
     const rg = typeof lobbyRegion === 'function' ? lobbyRegion() || '' : '';
     if ($('hHall').dataset.rg !== rg) { $('hHall').dataset.rg = rg; backdrop(rg); }
     tapShow($('hArt'), lob.n || h.spr); $('hArt').classList.toggle('cg', !!lob.cg);
@@ -75,7 +75,6 @@
     set($('hProfile').querySelector('small'), typeof profilePower === 'function' ? `ID ${profileId()} · Power ${profilePower().toLocaleString('en-US')}` : '');
     const pill = (n, v) => `<span aria-label="${n}"><svg viewBox="0 0 24 24">${PILL[n]}</svg>${v}</span>`;
     set($('hMoney'), pill('Coins', S.coins) + pill('Scrap', S.junk) + pill('Hunger', Math.round(S.hunger)));
-    set($('hArc'), `<small>Arc ${a + 1}</small><b>${stage(a).name}</b><div>Day ${run ? run.day : 1}</div>`);
   }
   function sync() {
     const cur = document.querySelector('.page.on'); if (!cur) return;       // a tab click switches pages in two steps; skip the moment in between

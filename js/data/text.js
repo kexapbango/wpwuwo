@@ -20,7 +20,7 @@ const GLOSSARY = [      // [umbrella, colour, [[section, text, colour], ...]]: r
     ['Penetration', 'Ignores part of the enemy DEF. Physical Penetration works on physical damage, Magic Penetration on magical.', 'r'],
   ]],
   ['Defense', 'b', [
-    ['DEF', 'Cuts the damage you take by DEF / (DEF + K). K grows every arc, so the same DEF blocks less later; your core upgrades keep you up with it.', 'b'],
+    ['DEF', 'Cuts the damage you take by DEF / (DEF + K), with K = 60.', 'b'],
     ['Damage Reduction', 'Takes a percent off every hit after DEF. Sources stack with diminishing returns and never go above 80%.', 'b'],
     ['Block', 'A chance to halve a hit.', 'b'],
     ['Evasion', 'A chance to avoid a hit completely, up to 55%.', 'y'],
@@ -65,7 +65,6 @@ const GLOSSARY = [      // [umbrella, colour, [[section, text, colour], ...]]: r
   ]],
   ['Growth and skills', 'y', [
     ['Mastery and Character special', 'Mastery holds a hero\'s own stats: three arms of 5 nodes, bought with coins. The Character special is a hero ability with ranks 0 to 5.', 'y'],
-    ['Arc skill', 'A permanent skill won by clearing an arc. You can use one at a time, and pick its variant in the Skills tab between adventures.', 'g'],
     ['Mythic cards', 'A Mythic is a rule-breaker with a hard cost. Every adventure has a black altar on one hidden day: pay its price and choose one of three. Each further Mythic comes from another altar the next day with a chance that halves every time (50%, then 25%, then 12.5%); a failed roll ends it. Mythics take no card slot and there is no limit. The next price is higher for each Mythic you hold. Leaving the altar does not lose it: it waits further down the road.', 'y'],
   ]],
   ['Gear and Expedition', 'g', [
