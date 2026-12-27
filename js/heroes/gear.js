@@ -7,7 +7,8 @@ const GSLOTS = ['weapon', 'off', 'head', 'armor', 'boots', 'acc'];
 const GSLOT_NAME = { weapon: 'Weapon', off: 'Off-hand', head: 'Head', armor: 'Armor', boots: 'Boots', acc: 'Accessory' };
 const GSLOT_IC = { weapon: 'sword', off: 'shield', head: 'head', armor: 'armor', boots: 'boots', acc: 'acc' };      // the faint icon of an empty slot
 const GRAR = ['common', 'rare', 'epic', 'legendary'];          // rarity r = 0..3, the names and colors are the card rarities (RARITY in cards.js); Mythic gear is hand-made and not built
-const gearIcon = (id, r, o = r) => 'assets/items/gear/' + (GEAR[id].pic ? GEAR[id].pic + '_' + o + '.png' : GEAR[id].ic + '.svg');   // an item with `pic` shows its kind's picture of the rarity it STARTED at (assets/items/gear/<pic>_<tier>.png, tools/gear_sheets.py)
+// an item with `pic` shows its kind's picture of the rarity it STARTED at (assets/items/gear/<pic>_<tier>.png, tools/gear_sheets.py); a weapon or shield shows design d of that look (held/, tools/gear_icons.py)
+const gearIcon = (id, r, o = r, d = 1) => 'assets/items/gear/' + (GEAR[id].pic ? GEAR[id].pic + '_' + o + '.png' : gearHasD(id) ? 'held/' + GEAR[id].fam + '_' + d + '_' + o + '.png' : GEAR[id].ic + '.svg');
 // Upgrades +0 to +5 (it.u, written only above 0). +1 to +5 cost 1 to 5 stones: Normal for Common and Rare, Superior for Epic and Legendary. A Legendary's +5 also costs Aether Shards and gives the fifth picture.
 const GUP = [1, 1.4, 1.8, 2.2, 2.6, 3], GUP_MAX = 5, GSHARD_COST = 1;          // GUP = times the +0 main stat [DRAFT]
 const gearU = it => it.u || 0;
@@ -27,16 +28,15 @@ const GSMALLV = { atkf: [1, 2, 4, 6], atk: [.0135, .018, .0315, .045], hpf: [12,
 // Older small stats outside the list count as these (read through gearMinis, saves are not rewritten). Movement Speed exists on boots only, Attack Speed on accessories only.
 const GCONV = { ppen: 'atk', mpen: 'atk', combo: 'atk', acc: 'atk', pdef: 'def', dr: 'def', block: 'def', dodge: 'def', resil: 'def', rgn: 'maxhp', ahl: 'maxhp', steal: 'maxhp', vamp: 'maxhp' };
 const gConv = (id, k) => k === 'spd' && GEAR[id].slot !== 'boots' ? 'atk' : GCONV[k] || k;
-const GDESIGNS = 8;          // designs per weapon family; arc n drops designs 1 to n, so arcs past this one count as this one
-const GNEW_W = 3;            // the arc's new design drops this many times as often as each older one [DRAFT]
-// Arc drops: an item carries a = the arc it dropped in (0 = Arc 1) and, a weapon or shield, d = its design. Both are written only when not the default (a 0, d 1), so old saves load as Arc 1, design 1.
-const gearD = it => it.d || 1, gearA = it => it.a || 0;
+const GDESIGNS = 8;          // designs per weapon family and shield
+// An item carries d = its design (a weapon or shield), written only above 1.
+const gearD = it => it.d || 1;
 const gearHasD = id => GEAR[id].slot === 'weapon' || GEAR[id].fam === 'shield';
-const gearArcTxt = it => 'Arc ' + (gearA(it) + 1) + (gearHasD(it.id) ? ' · design ' + gearD(it) : '');
-// One item out of a bag stack (copy j of it) or out of a slot (without the count): { id, r, u?, o?, d?, a?, m?, s? }, s = its three small stats.
+const gearDesignTxt = it => gearHasD(it.id) ? 'design ' + gearD(it) : '';
+// One item out of a bag stack (copy j of it) or out of a slot (without the count): { id, r, u?, o?, d?, m?, s? }, s = its three small stats.
 function gearCopy(s, j = 0) {
   const it = { id: s.id, r: s.r }, ms = s.c ? s.c[j] : s.s;
-  if (s.p) it.p = s.p; if (s.q) it.q = s.q; if (s.l) it.l = 1; if (s.u) it.u = s.u; if (gearOrigin(s) !== s.r) it.o = s.o; if (s.d > 1) it.d = s.d; if (s.a) it.a = s.a; if (s.m) it.m = s.m; if (ms) it.s = ms.slice();
+  if (s.p) it.p = s.p; if (s.q) it.q = s.q; if (s.l) it.l = 1; if (s.u) it.u = s.u; if (gearOrigin(s) !== s.r) it.o = s.o; if (s.d > 1) it.d = s.d; if (s.m) it.m = s.m; if (ms) it.s = ms.slice();
   return it;
 }
 
@@ -55,33 +55,33 @@ const GSWAP = { currency: 'Reforge Stones', cost: 1, main: 3 };          // swap
 const reforge = () => S.reforge || 0;
 
 // slot, fam (weapons and off-hands: the family a hero must be allowed to use; head / armor / boots / accessories fit every hero), ic = icon file in assets/items/gear/, 
-// arc = the arc it first drops in, main = its main stat (value: GMAIN), mini = the small stats of an item with none rolled (saves from before the rolls). Values of small stats: GSMALLV.
+// main = its main stat (value: GMAIN), mini = the small stats of an item with none rolled (saves from before the rolls). Values of small stats: GSMALLV.
 const GEAR = {
-  short_bow:       { name: 'Bow',              slot: 'weapon', fam: 'bow',    ic: 'bow',     arc: 0, main: 'atk',   mini: ['atkf', 'critDmg', 'crit'] },
-  throwing_knives: { name: 'Dagger',           slot: 'weapon', fam: 'dagger', ic: 'dagger',  arc: 0, main: 'atk',   mini: ['atkf', 'combo', 'crit'] },
-  iron_sword:      { name: 'Spear',            slot: 'weapon', fam: 'spear',  ic: 'spear',   arc: 0, main: 'atk',   mini: ['atkf', 'ppen', 'crit'] },       // a spear for the Blade Warden; the id stays so saves keep working
-  spear:           { name: 'Spear',            slot: 'weapon', fam: 'spear',  ic: 'spear',   arc: 0, main: 'atk',   mini: ['atkf', 'acc', 'crit'] },
-  hand_axe:        { name: 'Axe',              slot: 'weapon', fam: 'axe',    ic: 'axe',     arc: 0, main: 'atk',   mini: ['atkf', 'crit', 'ppen'] },
-  cudgel:          { name: 'Cudgel',           slot: 'weapon', fam: 'cudgel', ic: 'cudgel',  arc: 0, main: 'atk',   mini: ['atkf', 'ppen', 'crit'] },
-  saber:           { name: 'Saber',            slot: 'weapon', fam: 'saber',  ic: 'saber',   arc: 0, main: 'atk',   mini: ['atkf', 'crit', 'combo'] },
-  staff:           { name: 'Staff',            slot: 'weapon', fam: 'staff',  ic: 'staff',   arc: 0, main: 'atk',   mini: ['atkf', 'mpen', 'crit'] },
-  sword:           { name: 'Sword',            slot: 'weapon', fam: 'sword',  ic: 'sword',   arc: 0, main: 'atk',   mini: ['atkf', 'crit', 'ppen'] },
-  wood_shield:     { name: 'Wooden Shield',    slot: 'off',    fam: 'shield', ic: 'shield',  arc: 0, main: 'def',  mini: ['block', 'dodge', 'maxhp'] },
-  leather_quiver:  { name: 'Leather Quiver',   slot: 'off',    fam: 'quiver', ic: 'quiver', pic: 'quiver',  arc: 0, main: 'atk', mini: ['crit', 'ppen', 'atk'] },
-  stone:           { name: 'Stone',            slot: 'off',    fam: 'stone',  pic: 'stone',                 arc: 0, main: 'maxhp', mini: ['mdef', 'resil', 'maxhp'] },
-  combat_bracer:   { name: 'Combat Bracer',    slot: 'off',    fam: 'bracer', pic: 'bracer',                arc: 0, main: 'atk',  mini: ['atkf', 'combo', 'maxhp'] },
-  emblem:          { name: 'Badge',            slot: 'off',    fam: 'emblem', pic: 'emblem',                arc: 0, main: 'atk', mini: ['critDmg', 'dodge', 'atk'] },
-  tome:            { name: 'Tome',             slot: 'off',    fam: 'tome',   pic: 'tome',                  arc: 0, main: 'atk',   mini: ['atk', 'crit', 'steal'] },
-  orb:             { name: 'Orb',              slot: 'off',    fam: 'orb',    pic: 'orb',                   arc: 0, main: 'maxhp',  mini: ['maxhp', 'block', 'rgn'] },
-  lucky_charm:     { name: 'Lucky Charm',      slot: 'off',    fam: 'charm',  ic: 'charm', pic: 'charm',   arc: 0, main: 'crit', mini: ['critDmg', 'ppen', 'atk'] },   // every role's off-hand; its main is rolled (GCHARM), this row is the Crit one
-  leather_cap:     { name: 'Leather Cap',      slot: 'head',   ic: 'head', pic: 'head',   arc: 0, main: 'maxhp', mini: ['hpf', 'dodge', 'block'] },
-  iron_helm:       { name: 'Iron Helm',        slot: 'head',   ic: 'head', pic: 'head',   arc: 0, main: 'maxhp', mini: ['hpf', 'block', 'dodge'] },
-  leather_vest:    { name: 'Leather Vest',     slot: 'armor',  ic: 'armor', pic: 'armor',  arc: 0, main: 'def',  mini: ['pdef', 'dodge', 'hpf'] },
-  chain_shirt:     { name: 'Chain Shirt',      slot: 'armor',  ic: 'armor', pic: 'armor',  arc: 0, main: 'def',  mini: ['mdef', 'block', 'hpf'] },
-  worn_boots:      { name: 'Worn Boots',       slot: 'boots',  ic: 'boots', pic: 'boots',  arc: 0, main: 'spd',   mini: ['dodge', 'acc', 'combo'] },
-  sturdy_boots:    { name: 'Sturdy Boots',     slot: 'boots',  ic: 'boots', pic: 'boots',  arc: 0, main: 'spd',  mini: ['hpf', 'def', 'block'] },
-  copper_ring:     { name: 'Copper Ring',      slot: 'acc',    ic: 'acc', pic: 'acc',    arc: 0, main: 'crit',  mini: ['critDmg', 'combo', 'atk'] },
-  bone_amulet:     { name: 'Bone Amulet',      slot: 'acc',    ic: 'acc', pic: 'acc',    arc: 0, main: 'critDmg', mini: ['resil', 'maxhp', 'rgn'] },
+  short_bow:       { name: 'Bow',              slot: 'weapon', fam: 'bow',    ic: 'bow',     main: 'atk',   mini: ['atkf', 'critDmg', 'crit'] },
+  throwing_knives: { name: 'Dagger',           slot: 'weapon', fam: 'dagger', ic: 'dagger',  main: 'atk',   mini: ['atkf', 'combo', 'crit'] },
+  iron_sword:      { name: 'Spear',            slot: 'weapon', fam: 'spear',  ic: 'spear',   main: 'atk',   mini: ['atkf', 'ppen', 'crit'] },       // a spear for the Blade Warden; the id stays so saves keep working
+  spear:           { name: 'Spear',            slot: 'weapon', fam: 'spear',  ic: 'spear',   main: 'atk',   mini: ['atkf', 'acc', 'crit'] },
+  hand_axe:        { name: 'Axe',              slot: 'weapon', fam: 'axe',    ic: 'axe',     main: 'atk',   mini: ['atkf', 'crit', 'ppen'] },
+  cudgel:          { name: 'Cudgel',           slot: 'weapon', fam: 'cudgel', ic: 'cudgel',  main: 'atk',   mini: ['atkf', 'ppen', 'crit'] },
+  saber:           { name: 'Saber',            slot: 'weapon', fam: 'saber',  ic: 'saber',   main: 'atk',   mini: ['atkf', 'crit', 'combo'] },
+  staff:           { name: 'Staff',            slot: 'weapon', fam: 'staff',  ic: 'staff',   main: 'atk',   mini: ['atkf', 'mpen', 'crit'] },
+  sword:           { name: 'Sword',            slot: 'weapon', fam: 'sword',  ic: 'sword',   main: 'atk',   mini: ['atkf', 'crit', 'ppen'] },
+  wood_shield:     { name: 'Wooden Shield',    slot: 'off',    fam: 'shield', ic: 'shield',  main: 'def',  mini: ['block', 'dodge', 'maxhp'] },
+  leather_quiver:  { name: 'Leather Quiver',   slot: 'off',    fam: 'quiver', ic: 'quiver', pic: 'quiver',  main: 'atk', mini: ['crit', 'ppen', 'atk'] },
+  stone:           { name: 'Stone',            slot: 'off',    fam: 'stone',  pic: 'stone',                 main: 'maxhp', mini: ['mdef', 'resil', 'maxhp'] },
+  combat_bracer:   { name: 'Combat Bracer',    slot: 'off',    fam: 'bracer', pic: 'bracer',                main: 'atk',  mini: ['atkf', 'combo', 'maxhp'] },
+  emblem:          { name: 'Badge',            slot: 'off',    fam: 'emblem', pic: 'emblem',                main: 'atk', mini: ['critDmg', 'dodge', 'atk'] },
+  tome:            { name: 'Tome',             slot: 'off',    fam: 'tome',   pic: 'tome',                  main: 'atk',   mini: ['atk', 'crit', 'steal'] },
+  orb:             { name: 'Orb',              slot: 'off',    fam: 'orb',    pic: 'orb',                   main: 'maxhp',  mini: ['maxhp', 'block', 'rgn'] },
+  lucky_charm:     { name: 'Lucky Charm',      slot: 'off',    fam: 'charm',  ic: 'charm', pic: 'charm',   main: 'crit', mini: ['critDmg', 'ppen', 'atk'] },   // every role's off-hand; its main is rolled (GCHARM), this row is the Crit one
+  leather_cap:     { name: 'Leather Cap',      slot: 'head',   ic: 'head', pic: 'head',   main: 'maxhp', mini: ['hpf', 'dodge', 'block'] },
+  iron_helm:       { name: 'Iron Helm',        slot: 'head',   ic: 'head', pic: 'head',   main: 'maxhp', mini: ['hpf', 'block', 'dodge'] },
+  leather_vest:    { name: 'Leather Vest',     slot: 'armor',  ic: 'armor', pic: 'armor',  main: 'def',  mini: ['pdef', 'dodge', 'hpf'] },
+  chain_shirt:     { name: 'Chain Shirt',      slot: 'armor',  ic: 'armor', pic: 'armor',  main: 'def',  mini: ['mdef', 'block', 'hpf'] },
+  worn_boots:      { name: 'Worn Boots',       slot: 'boots',  ic: 'boots', pic: 'boots',  main: 'spd',   mini: ['dodge', 'acc', 'combo'] },
+  sturdy_boots:    { name: 'Sturdy Boots',     slot: 'boots',  ic: 'boots', pic: 'boots',  main: 'spd',  mini: ['hpf', 'def', 'block'] },
+  copper_ring:     { name: 'Copper Ring',      slot: 'acc',    ic: 'acc', pic: 'acc',    main: 'crit',  mini: ['critDmg', 'combo', 'atk'] },
+  bone_amulet:     { name: 'Bone Amulet',      slot: 'acc',    ic: 'acc', pic: 'acc',    main: 'critDmg', mini: ['resil', 'maxhp', 'rgn'] },
 };
 
 // The Lucky Charm rolls its main stat when it drops: m = the group (none = crit). Its main is 0.8 x the normal main of that stat, its small stats too (GCHARM_X); they roll from the pool of that group.
@@ -137,7 +137,7 @@ const gearNum = s => GSTAT[s.stat].k === 'flat' ? String(Math.round(s.v * 10) / 
 const gearLine = s => GSTAT[s.stat].k === 'flat' ? '+' + gearNum(s) + ' ' + GSTAT[s.stat].n : '+' + gearPct(s.v) + '% ' + GSTAT[s.stat].n + (GSTAT[s.stat].k.startsWith('blk') ? ' blocked' : s.stat === 'rgn' || s.stat === 'ahl' ? ' per turn' : '');
 const gearLines = it => gearStats(it).map(gearLine);
 const gearRar = r => RARITY[GRAR[r]];                                                     // { name, color, ... }
-const gearLootId = (id, r, d = 1, a = 0, m) => 'g_' + id + '_' + r + (d > 1 || a ? '_' + d + '_' + a : '') + (m ? '_' + m : '');
+const gearLootId = (id, r, d = 1, m) => 'g_' + id + '_' + r + (d > 1 ? '_' + d : '') + (m ? '_' + m : '');
 const gearFams = h => {                  // the families a hero may use: his weapon families (h.fams), one role off-hand (the Shield when he holds one, else ROLES.off) and the Charm
   const r = ROLES[h.role] || {}, sh = h.shield != null ? h.shield : r.shield;      // a hero's own `shield` overrides the role
   return (h.fams || []).concat(sh ? 'shield' : r.off || [], 'charm');
@@ -145,9 +145,9 @@ const gearFams = h => {                  // the families a hero may use: his wea
 const gearUse = (h, id) => !GEAR[id].fam || gearFams(h).includes(GEAR[id].fam);
 
 // In the loot bag gear is an entry of kind 'gear' (one per item and rarity), so it stacks and shows like any loot but has no sell / scrap / discard.
-for (const id in GEAR) for (let r = 0; r < GRAR.length; r++) for (let a = 0; a < GDESIGNS; a++) for (let d = 1; d <= (GEAR[id].base && r < 3 ? 0 : gearHasD(id) ? a + 1 : 1); d++) for (const m of id === 'lucky_charm' ? ['', 'hp', 'atk', 'def'] : ['']) {
-  LOOT[gearLootId(id, r, d, a, m)] = { name: GEAR[id].name + ' (' + gearRar(r).name + (a ? ', Arc ' + (a + 1) : '') + ')', icon: gearIcon(id, r), kind: 'gear', gear: Object.assign({ id, r, d, a }, m && { m }), v: d > 1 || a > 0 || !!m,      // v = a variant (the debug loot list skips these)
-    info: GSLOT_NAME[GEAR[id].slot] + (GEAR[id].fam ? ' · ' + GEAR[id].fam : '') + ' · ' + gearArcTxt({ id, d, a }) + '. Moves to your equipment when the run ends.<br>' + gearLine(gearStats({ id, r, m })[0]) + '<br>Its small stats are rolled when it moves to your equipment.' };
+for (const id in GEAR) for (let r = 0; r < GRAR.length; r++) for (let d = 1; d <= (GEAR[id].base && r < 3 ? 0 : gearHasD(id) ? GDESIGNS : 1); d++) for (const m of id === 'lucky_charm' ? ['', 'hp', 'atk', 'def'] : ['']) {
+  LOOT[gearLootId(id, r, d, m)] = { name: GEAR[id].name + ' (' + gearRar(r).name + ')', icon: gearIcon(id, r, r, d), kind: 'gear', gear: Object.assign({ id, r, d }, m && { m }), v: d > 1 || !!m,      // v = a variant (the debug loot list skips these)
+    info: [GSLOT_NAME[GEAR[id].slot], GEAR[id].fam, gearDesignTxt({ id, d })].filter(x => x).join(' · ') + '. Moves to your equipment when the run ends.<br>' + gearLine(gearStats({ id, r, m })[0]) + '<br>Its small stats are rolled when it moves to your equipment.' };
 }
 
 // Adds gear and the other permanent bonuses of hero h to p (his stats after level and upgrades); b0 = his level 1 stats. Called at the end of heroBase().
@@ -182,7 +182,7 @@ function gearApply(p, h, b0) {
   }
 }
 
-// ---------- the equipment bag: S.gear = { bag: [{ id, r, n, c, u?, o?, d?, a?, m? }], eq: { heroId: { weapon: { id, r, u?, o?, d?, a?, m?, s? }, ... } } } ----------
+// ---------- the equipment bag: S.gear = { bag: [{ id, r, n, c, u?, o?, d?, m? }], eq: { heroId: { weapon: { id, r, u?, o?, d?, m?, s? }, ... } } } ----------
 // A bag stack holds n copies of one item; c = the small stats of each copy ([stat, stat, stat], or null for a copy from before the rolls). A worn item keeps its own s.
 // m = the Charm's rolled group, u = upgrade level, o = see gearOrigin.
 // One item per bag square (entries keep the old stack shape with n = 1; gearNorm splits old stacks). equipSlots() squares (T.EQUIP_SLOTS at first, bigger with gearGrow). it.l = 1: locked, cannot be dismantled.
@@ -205,17 +205,17 @@ function gearNorm() {          // one item per bag square: older stacks split, e
   S.gear.bag = S.gear.bag.flatMap(s => Array.from({ length: s.n }, (_, i) => { const c = (s.c && s.c[i]) || s.s, o = Object.assign({}, s, { n: 1, c: [c ? c.slice() : null] }); delete o.s; if (i) delete o.q; return o; }));
   stamp();
 }
-function gearAdd(id, r, n, o = r, d = 1, a = 0, x = {}) {      // returns how many fit; x = an item whose m and s the copies take (without s every copy rolls its own small stats)
+function gearAdd(id, r, n, o = r, d = 1, x = {}) {      // returns how many fit; x = an item whose m and s the copies take (without s every copy rolls its own small stats)
   gearNorm();
   let put = 0;
   while (put < n) {
     if (!x.swap && S.gear.bag.length >= equipSlots()) break;          // a swap trades one for one, so it also works over the bag size
-    const s = { id, r, n: 0, c: [] }; if (x.u) s.u = x.u; if (x.l) s.l = 1; s.q = x.q || gearSeq(); if (o !== r) s.o = o; if (d > 1) s.d = d; if (a) s.a = a; if (x.m) s.m = x.m; if (r === 3) s.p = x.p || GEAR[id].p || gearPick(gearPool(id, x.m)); S.gear.bag.push(s);
+    const s = { id, r, n: 0, c: [] }; if (x.u) s.u = x.u; if (x.l) s.l = 1; s.q = x.q || gearSeq(); if (o !== r) s.o = o; if (d > 1) s.d = d; if (x.m) s.m = x.m; if (r === 3) s.p = x.p || GEAR[id].p || gearPick(gearPool(id, x.m)); S.gear.bag.push(s);
     s.c.push(x.s ? x.s.slice() : gearRoll(id, x.m)); s.n++; put++;
   }
   return put;
 }
-const gearPut = (it, swap) => gearAdd(it.id, it.r, 1, gearOrigin(it), gearD(it), gearA(it), Object.assign({}, it, { s: gearMinis(it.id, it), swap }));      // an old item keeps the small stats it had
+const gearPut = (it, swap) => gearAdd(it.id, it.r, 1, gearOrigin(it), gearD(it), Object.assign({}, it, { s: gearMinis(it.id, it), swap }));      // an old item keeps the small stats it had
 function gearTake(i, j = 0) { const s = S.gear.bag[i]; s.c.splice(j, 1); s.n--; if (s.n <= 0) S.gear.bag.splice(i, 1); }
 // the three actions return '' when they worked, else the text to show
 function gearEquip(h, i, j = 0) {                      // copy j of bag stack i onto hero h; what was in that slot goes back to the bag
@@ -247,7 +247,7 @@ function gearUpgrade(h, sel) {          // returns { err } or { sel } (where the
   if (sel.slot) S.gear.eq[h.id][sel.slot] = next;
   else if (st.n === 1) { st.u = next.u; sel = { i: sel.i, j: 0 }; }
   else {          // one copy leaves its stack
-    const same = s => s.id === st.id && s.r === st.r && gearU(s) === next.u && gearOrigin(s) === gearOrigin(st) && gearD(s) === gearD(st) && gearA(s) === gearA(st) && (s.m || '') === (st.m || '') && s.n < T.EQUIP_STACK;
+    const same = s => s.id === st.id && s.r === st.r && gearU(s) === next.u && gearOrigin(s) === gearOrigin(st) && gearD(s) === gearD(st) && (s.m || '') === (st.m || '') && s.n < T.EQUIP_STACK;
     const before = JSON.stringify(S.gear.bag); gearTake(sel.i, sel.j || 0);
     let i = S.gear.bag.findIndex(same); if (i < 0) i = S.gear.bag.length;
     if (!gearPut(next)) { S.gear.bag = JSON.parse(before); return { err: GEAR_FULL }; }
@@ -268,6 +268,7 @@ function gearDismantle(i, j = 0) {          // a bag copy only; returns '' when 
 }
 function gearMigrate() {          // old saves: a Magical item (rarity 4) is a Legendary +5 now; called once the save is loaded
   gearNorm();
+  for (const s of S.loot || []) s.id = s.id.replace(/^(g_.+_[0-3])_([1-8])_[0-7](?=$|_)/, (m, base, d) => base + (d > 1 ? '_' + d : ''));      // loot bag ids of older saves
   const fix = it => { if (!it || it.r !== 4) return; it.r = 3; it.u = GUP_MAX; if (it.o === 3) delete it.o; };
   S.gear.bag.forEach(fix); Object.values(S.gear.eq).forEach(e => Object.values(e).forEach(fix));
   Object.values(S.gear.pre || {}).forEach(p => p.forEach(e => e && Object.values(e).forEach(fix)));
@@ -297,31 +298,25 @@ function gearSwap(h, sel, i, stat) {
 function gearHome() {
   if (chal || !S.loot.some(s => LOOT[s.id] && LOOT[s.id].kind === 'gear')) return '';
   let left = 0;
-  for (const s of S.loot) { const f = LOOT[s.id]; if (!f || f.kind !== 'gear') continue; s.n -= gearAdd(f.gear.id, f.gear.r, s.n, f.gear.r, f.gear.d, f.gear.a, f.gear); left += s.n; }
+  for (const s of S.loot) { const f = LOOT[s.id]; if (!f || f.kind !== 'gear') continue; s.n -= gearAdd(f.gear.id, f.gear.r, s.n, f.gear.r, f.gear.d, f.gear); left += s.n; }
   S.loot = S.loot.filter(s => s.n > 0); renderLoot(); if (typeof renderGear === 'function') renderGear(); save();
   return left ? '<br>' + left + ' gear stays in your loot bag: your equipment bag is full.' : '';
 }
 
-// ---------- drops (the adventure) ----------
-// Rarity weights (Common, Rare, Epic, Legendary) by arc; an arc past the last row uses the last row. The item is picked evenly from the items of the newest gear tier that exists (GEAR_TOP).
-const GEAR_DROP = [[95, 5, 0, 0], [89, 10, 1, 0], [75, 20, 5, 0], [59, 30, 10, 1], [43, 40, 15, 2], [27, 50, 20, 3], [16, 60, 20, 4], [0, 75, 20, 5]];      // Arc 1..8; Arc 9 and later repeat Arc 8 for now (to be decided)
-const GEAR_TOP = Math.max(...Object.values(GEAR).map(d => d.arc));
-function rollDesign(a) {          // one of designs 1 to a + 1, the newest GNEW_W times as often
-  const n = Math.min(a + 1, GDESIGNS), x = Math.random() * (n - 1 + GNEW_W);
-  return x < n - 1 ? 1 + Math.floor(x) : n;
-}
-function rollGear(arc) {          // one random piece of gear for an arc: { id, r, d?, a? }
-  const w = GEAR_DROP[Math.min(arc, GEAR_DROP.length - 1)], pool = gearBaseIds().filter(id => GEAR[id].arc === Math.min(arc, GEAR_TOP));       // every item drops, even one no hero can use (GAME_DESIGN 5)
-  let x = Math.random() * w.reduce((a, b) => a + b, 0), r = 0; for (; r < w.length - 1; r++) if ((x -= w[r]) < 0) break;
-  const id = pool[Math.floor(Math.random() * pool.length)];      // a Legendary weapon or off-hand is always a named one
-  const g = { id: r === 3 && GNAMED[id] ? id + '_n' + (1 + Math.floor(Math.random() * GNAMED[id].length)) : id, r }, a = Math.min(arc, GDESIGNS - 1), d = gearHasD(g.id) ? rollDesign(a) : 1;
-  if (d > 1) g.d = d; if (a) g.a = a;
+// ---------- drops (the Expedition, and the adventure) ----------
+const GEAR_DROP = [70, 22, 7, 1];          // Common, Rare, Epic, Legendary in % [placeholders]
+const gearDropPool = () => gearBaseIds();          // every item drops, even one no hero can use; each is equally likely (GAME_DESIGN 5)
+function rollGear() {          // one random piece of gear: { id, r, d?, m? }
+  let x = Math.random() * GEAR_DROP.reduce((a, b) => a + b, 0), r = 0; for (; r < GEAR_DROP.length - 1; r++) if ((x -= GEAR_DROP[r]) < 0) break;
+  const id = gearPick(gearDropPool());      // a Legendary weapon or off-hand is always a named one
+  const g = { id: r === 3 && GNAMED[id] ? id + '_n' + (1 + Math.floor(Math.random() * GNAMED[id].length)) : id, r }, d = gearHasD(g.id) ? 1 + Math.floor(Math.random() * GDESIGNS) : 1;
+  if (d > 1) g.d = d;
   if (g.id === 'lucky_charm') { const m = Object.keys(GCHARM)[Math.floor(Math.random() * 4)]; if (m !== 'crit') g.m = m; }
   return g;
 }
 function findGear(p) {            // a piece of gear with chance p into the loot bag; returns the log text, '' when nothing dropped (a Boss Challenge drops nothing)
   if (chal || Math.random() >= p) return '';
-  const g = rollGear(S.arc), put = addLoot(gearLootId(g.id, g.r, g.d, g.a, g.m), 1);
+  const g = rollGear(), put = addLoot(gearLootId(g.id, g.r, g.d, g.m), 1);
   if (put) Scene.float('+gear', gearRar(g.r).color, 'hero');
-  return put ? 'You found ' + GEAR[g.id].name + ' (' + gearRar(g.r).name + (g.a ? ', Arc ' + (g.a + 1) : '') + ').' : 'You found gear, but your loot bag is full.';
+  return put ? 'You found ' + GEAR[g.id].name + ' (' + gearRar(g.r).name + ').' : 'You found gear, but your loot bag is full.';
 }

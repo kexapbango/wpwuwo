@@ -4,7 +4,6 @@
 (function () {
   const FR = {
     ROUND: 1.5,          // seconds that stand for one turn-based round
-    ATK_TIME: 0.6,       // seconds per basic attack at 100% Attack Speed
     FIGHT_END: 5,        // seconds without a hit (either way) before the fight counts as over
     COMBO_GAP: 0.18,
     GUARD: 0.5, GUARD_CD: 1, REVIVE: 3,
@@ -84,6 +83,7 @@
         hook('onShot', s);
         if (!F.opened) s.opening = p.opening;                  // Opening Shot: until the first hit of the fight lands
       }
+      if (!free) s.atk *= FRAttacks.of(F.h).dmg;
       s.crit = s.charged || Math.random() < p.crit;
       return s;
     }
@@ -107,13 +107,16 @@
       else if (FRBurn.ignite(tg, p)) burst(p, tg);
     }
     function slow(tg, v) { if (!tg.dead) Object.assign(tg, { slow: Math.min(FR.SLOW.max, tg.slow + v), slowT: FR.SLOW.time }); }
+    // a dash cancels the attack: what has not landed or left the hand never does. live() taken at the press tells whether it was cancelled
+    const live = () => { const n = F.cuts | 0; return () => (F.cuts | 0) === n; };
+    const cut = () => { F.cuts = (F.cuts | 0) + 1; };
     // a pressed attack: the shot, then a combo roll per extra hit. A combo hit repeats that shot at half: same charge, crit and roll
     function attack() {
       if (F.down) return;
       if (hook('onAttack')) return;
-      const s = shot();
+      const s = shot(), on = live();
       view.launch(s);
-      for (let c = 0; c < F.p.comboMax && Math.random() < F.p.combo; c++) later(FR.COMBO_GAP * (c + 1), () => { view.heroFloat('Combo!', '#7fd8ff'); view.launch(Object.assign({}, s, { echo: true })); });
+      for (let c = 0; c < F.p.comboMax && Math.random() < F.p.combo; c++) later(FR.COMBO_GAP * (c + 1), () => { if (!on()) return; view.heroFloat('Combo!', '#7fd8ff'); view.launch(Object.assign({}, s, { echo: true })); });
     }
 
     // ---- hero kit (js/freeroam/fr_skills.js): its skill button and passive hooks ----
@@ -209,9 +212,9 @@
       if (kit()) return hook('text');
       return F.h.ab ? UP_ABILITY[F.h.ab].name + ': rank 0' : '';
     }
-    const attackTime = () => FR.ATK_TIME / (F.p.aspd * haste());
+    const attackTime = () => FRAttacks.of(F.h).time / (F.p.aspd * haste());
 
-    return Object.assign(F, { sear, kindle, reset, dress, revive, attack, land, enemyHit, kit, cast, skillReady, haste, update, abilityText, attackTime, level });
+    return Object.assign(F, { live, cut, sear, kindle, reset, dress, revive, attack, land, enemyHit, kit, cast, skillReady, haste, update, abilityText, attackTime, level });
   }
 
   window.FRFight = { create, FR };

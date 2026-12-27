@@ -110,9 +110,12 @@ function heroGhost(def) {
   const sp = weaponSpec(def.spr, g.fam, 1, 0, { always: true }); if (!sp || !g.pic) return sp;
   const im = wgImg(g.pic); return im.complete ? Object.assign(sp, { img: im, sx: 0, sy: 0, sw: im.naturalWidth, sh: im.naturalHeight }) : null;
 }
-// What a hero holds: the equipped weapon (S.gear.eq, js/heroes/gear.js) or, with an empty slot, his ghost weapon (its family: WGHOST, else the rig's own part's `tag`).
+// What a hero holds: a chosen weapon look, else his own weapon (the ghost; its family: WGHOST, else the rig's own part's `tag`). Equipped gear never changes it.
+const heroLook = def => null;      // later: the look picked for this hero, shaped like a gear item { id, r, d }
 function heroHeld(def) {
-  const it = 'net' in def ? def.net : typeof S !== 'undefined' && S.gear && ((S.gear.eq || {})[def.id] || {}).weapon || null;
+  const tried = typeof FreeRoam !== 'undefined' && FreeRoam.isOpen() && typeof FRDebug !== 'undefined' && FRDebug.weapon(def.id);      // Free Roam Debug: design 1, Common
+  if (tried) return { it: null, fam: tried, tried: true };
+  const it = 'net' in def ? def.net : heroLook(def);
   return { it, fam: it ? GEAR[it.id].fam : (WGHOST[def.spr] || WRIG[def.spr] || {}).fam || (WRIG[def.spr] || {}).tag };
 }
 // The path of a thrown weapon (GAME_DESIGN 5): up fast, hangs a moment, falls onto the target. u = 0..1 of the flight; returns [x, y] (y up, design units); apex = the highest y allowed.
@@ -130,9 +133,11 @@ function heroThrown(def) {
 }
 // The attack animation: the hero's own (`atkAnim`, the Scout throws whatever he holds) wins, else the motion of the weapon family he holds (WMOTION).
 function attackAnim(def) { return def.atkAnim || WMOTION[heroHeld(def).fam] || 'attack'; }
-// What Rig.draw gets for the hero in the game: the equipped weapon or his ghost, always in the hand (the item's design, the look of its starting rarity); null = the rig's own part (the sheet is still loading, or a rig with no ghost).
+// What Rig.draw gets for the hero in the game: the chosen look or his ghost, always in the hand (design and rarity look); null = the rig's own part (the sheet is still loading, or a rig with no ghost).
 function heroWeaponSpec(def) {
-  const w = heroHeld(def); if (!w.it) return heroGhost(def);
+  const w = heroHeld(def);
+  if (w.tried) return weaponSheet(w.fam).complete ? weaponSpec(def.spr, w.fam, 1, 0, { always: true }) : null;
+  if (!w.it) return heroGhost(def);
   if (!WPACK[w.fam] || !weaponSheet(w.fam).complete) return null;
   return weaponSpec(def.spr, w.fam, gearD(w.it), gearLook(w.it), { always: true });
 }

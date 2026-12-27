@@ -82,7 +82,8 @@
         c.float('Backstab!', '#c9a8ff');
         if (p.shadow.stun) stun(tg, sk.stun);    // before the blow, so he cannot turn around
         hit(s);
-        for (let i = 0; i < p.comboMax && Math.random() < p.combo; i++) c.later(0.18 * (i + 1), () => { c.float('Combo!', '#7fd8ff'); hit(Object.assign({}, s, { echo: true })); });
+        const on = c.F.live();
+        for (let i = 0; i < p.comboMax && Math.random() < p.combo; i++) c.later(0.18 * (i + 1), () => { if (!on()) return; c.float('Combo!', '#7fd8ff'); hit(Object.assign({}, s, { echo: true })); });
         return true;
       },
       // whatever still reaches him while hidden is always evaded, and ends it
@@ -100,10 +101,9 @@
         area: { r: 115, judge: 175, ry: .09, outer: 200, outerJudge: 300, outerRy: .14 },
         // c.targets = what it can be aimed at, c.area = what it can hit (default: the same)
         cast(c) {
-          const F = c.F, p = F.p, { x, facing } = c, area = c.area || c.targets;
-          const near = c.targets.filter(t => !t.dead && Math.abs(t.x - x) < this.range)
-            .sort((a, b) => (((a.x - x) * facing < 0) - ((b.x - x) * facing < 0)) || Math.abs(a.x - x) - Math.abs(b.x - x));
-          const main = near[0];
+          const F = c.F, p = F.p, { facing } = c, area = c.area || c.targets;
+          // the enemy with the highest ATK; a tie goes to the one with more enemies around it
+          const reach = this.area, main = FRTarget.pick(c, this.range, t => t.atk, t => FRTarget.covered(area, t, FRMove.full(reach.outer), reach.outerRy));
           if (!main) { c.float('No target', '#c9c2b0'); return false; }
           const judge = Math.random() < (p.smJudge || .3) || (p.smite.guar && !!F.k.smiteFail);
           F.k.smiteFail = !judge;
@@ -144,12 +144,11 @@
       skill: {
         label: 'PILLAR', cd: 12, enh: 5, range: 560, slow: { hit: .05, basic: .1 },      // enh = seconds of pink sword and slash
         ally: { busy: .32 },      // a companion casts it too, when an enemy his command chose is in reach (s = the cast time)
-        // cast on the nearest enemy, the one you face first; the hits count as skill
+        // cast where it catches the most enemies (bosses are not pulled); the hits count as skill
         cast(c) {
-          const { F, x, facing } = c;
-          const tg = c.targets.filter(t => !t.dead && Math.abs(t.x - x) < this.range)
-            .sort((a, b) => (((a.x - x) * facing < 0) - ((b.x - x) * facing < 0)) || Math.abs(a.x - x) - Math.abs(b.x - x))[0];
-          if (!tg) return false;
+          const { F } = c, area = c.area || c.targets;
+          const tg = FRTarget.pick(c, this.range, t => FRTarget.covered(area.filter(e => !e.boss), t, FRMove.full(FRPillar.RULE.r), FRPillar.RULE.ry));
+          if (!tg) { c.float('No target', '#c9c2b0'); return false; }
           F.enhT = this.enh; c.touch(); c.float('Void Pillar!', '#ff5fb4');
           c.pillarFx({ x: tg.x, y: tg.y }, t => {
             const { st, stT } = t;

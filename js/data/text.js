@@ -72,7 +72,7 @@ const GLOSSARY = [      // [umbrella, colour, [[section, text, colour], ...]]: r
     ['Gear', 'Six slots: weapon, off-hand, head, armor, boots, accessory. Each item adds a small bonus to your stats. Change it on the hero\'s Gear tab between runs.', 'y'],
     ['Upgrade', 'Raises an item\'s main stat, up to +5. Common and Rare use Normal Stones, Epic and Legendary use Superior Stones. +1 to +5 cost 1, 2, 3, 4 and 5 stones; +5 is three times the +0 value. A Legendary also needs 1 Aether Shard for +5. Small stats are not upgraded.', 'g'],
     ['Dismantle', 'Removes an item from the bag. Common gives 1 Normal Stone, Rare 2, Epic 1 Superior Stone, Legendary 2 Superior Stones and 1 Reforge fragment. 10 fragments make 1 Reforge Stone. Upgrade stones are not returned.', 'g'],
-    ['Expedition', 'Send one hero out alone for an hour (also while the app is closed). He comes back with gear for your equipment, but cannot adventure while he is away.', 'g'],
+    ['Expedition', 'Send one hero out alone for an hour (also while the app is closed). He comes back with Ore and Timber, sometimes with gear (Drop pool shows the rates), but cannot adventure while he is away.', 'g'],
   ]],
 ];
 // Keyword colours (Step 4d-6b): words in descriptions get their colour from the TEXT: damage / ATK red, DEF and blocking blue, healing green, crit and combo gold, magic purple.

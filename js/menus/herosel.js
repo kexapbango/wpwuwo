@@ -66,7 +66,7 @@
     const eq = (!h.ph && S.gear.eq[h.id]) || {};
     $('hGArc').innerHTML = h.ph ? '' : GSLOTS.map(sl => { const it = eq[sl];
       return `<button data-sl="${sl}" class="${it ? 'has' : ''}" aria-label="${GSLOT_NAME[sl]}" style="${it ? 'border-color:' + gearRar(it.r).color : ''}">`
-        + (it ? `<img src="${gearIcon(it.id, it.r, gearLook(it))}?v=${VER}" style="filter:${gearTint(it.id)}" alt="">${it.u ? `<s>+${it.u}</s>` : ''}` : `<img class="gh" src="${gSlotSrc(sl)}" alt="">`) + '</button>'; }).join('');
+        + (it ? `<img src="${gearIcon(it.id, it.r, gearLook(it), gearD(it))}?v=${VER}" style="filter:${gearTint(it.id)}" alt="">${it.u ? `<s>+${it.u}</s>` : ''}` : `<img class="gh" src="${gSlotSrc(sl)}" alt="">`) + '</button>'; }).join('');
     const rk = h.ab ? upOf(h.id, 'ab').u : 0;
     $('hSkill').hidden = !(h.ab && !h.ph);
     if (h.ab && !h.ph) $('hSkill').innerHTML = `<b>+</b><img src="${abilPic(h.ab, rk)}" alt="${UP_ABILITY[h.ab].name}">${rk ? `<s>+${rk}</s>` : ''}`;

@@ -52,7 +52,7 @@ body:has(#p-hero.on:not([data-tab="gear"]) #hsArt.stature) #top { z-index:5; }
 #gInf { display:flex; font-size:.85em; } #gBag footer #gBagN { margin-right:auto; }
 .sis { position:absolute; left:.15em; right:.15em; bottom:.1em; display:flex; gap:.1em; pointer-events:none; } .sis .si { width:19%; aspect-ratio:1; height:auto; padding:.05em; border-radius:50%; background:#000a; color:#fff; }
 .glk { position:absolute; left:6%; top:34%; width:20%; height:20%; z-index:1; fill:#dfe3ea; stroke:#dfe3ea; stroke-width:2; }
-.gs i.up, :is(#gGrid,#bGrid,#cfGrid) i.up, :is(#gGrid,#bGrid,#cfGrid) i.arc { bottom:26%; font-weight:800; text-shadow:0 0 .2em #000; } .gs i.up, :is(#gGrid,#bGrid,#cfGrid) i.up { left:auto; right:.3em; } :is(#gGrid,#bGrid,#cfGrid) i.arc { left:.3em; right:auto; }
+.gs i.up, :is(#gGrid,#bGrid,#cfGrid) i.up { bottom:26%; font-weight:800; text-shadow:0 0 .2em #000; } .gs i.up, :is(#gGrid,#bGrid,#cfGrid) i.up { left:auto; right:.3em; } :is(#gGrid,#bGrid,#cfGrid) i.arc { left:.3em; right:auto; }
 .glock .glk { position:static; width:.9em; height:.9em; vertical-align:-.1em; fill:currentColor; stroke:currentColor; } #gearOv .glock.on { background:#ffe28a; color:#23252c; }
 .gpl { margin-bottom:.6em; } .gpl > div { display:flex; align-items:center; gap:.3em; } .gpl .gs { display:block; width:3.4em; flex:none; } .gpl .gs .gh { width:60%; margin:20%; opacity:.4; } .gpl .cbtn { margin-left:.3em; }
 

@@ -3,7 +3,7 @@
 // others carry on at their last speed for a moment, and his own walking is shown at once, ahead of the host's answer.
 // A new thing that is drawn must be added to both pack() and apply().
 (function () {
-  // c = { p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows },
+  // c = { p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows, foeOrbs },
   //       screen() -> { shakeT, shakeAmp, combo }, setScreen(o), team() -> { hero, mate, sheets }, setTeam(o),
   //       walk: { x, top, bot, len }, echo() -> host: [last pad number, ms since it came, the friend's haste, screen height] }
   function create(c) {
@@ -13,7 +13,7 @@
     const FOE = ['id', 'name', 'sc', 'ai', 'x', 'y', 'facing', 'curHp', 'hp', 'lv', 'tier', 'st', 'stT', 'moving', 'rush', 'dead', 'deadT', 'flash', 'hurtT', 'atkT', 'off', 'animT', 'stunT', 'vulnT', 'paraT', 'blindT'];
     const SHOT = ['kind', 'x', 'y', 'z', 'd', 't', 'dir', 'sc', 'range', 'speed', 'rise', 'aim', 'h0', 'full'];
     const PLAIN = { dust: ['x', 'yNorm', 'vx', 'vy', 'r', 't', 'dur', 'color'], ghosts: ['x', 'y', 'z', 'facing', 'anim', 'animT', 'loop', 't', 'dur'],
-      slashes: ['x', 'y', 'dir', 'radius', 'skill', 't', 'dur'], floats: ['x', 'yNorm', 'text', 'color', 'big', 't', 'dur'], bolts: ['x', 'y', 'kind', 't'] };
+      slashes: ['x', 'y', 'dir', 'radius', 'skill', 't', 'dur'], floats: ['x', 'yNorm', 'text', 'color', 'big', 't', 'dur'], bolts: ['x', 'y', 'kind', 't'], foeOrbs: ['x', 'y', 'dir', 'd', 't', 'sc'] };
     const pick = (o, keys) => keys.map(k => o[k]);
     const put = (o, keys, v) => { keys.forEach((k, i) => { o[k] = v[i]; }); return o; };
     const refill = (list, items) => { list.length = 0; list.push(...items); };
@@ -73,7 +73,7 @@
     function reset() { sent.clear(); path.length = 0; echo = own = null; for (const o of [p, ally]) o.netX = o.netAt = undefined; }
 
     // the friend's own hero: the host's position plus the steps taken since the stick position the host has used
-    // me = { x, y (the stick), spd, held, atk (his attack animation) }
+    // me = { x, y (the stick), spd, held, lock (held with an enemy ahead), atk (his attack animation) }
     function walk(dt, me) {
       if (ally.dashT) { path.length = 0; own = null; return null; }      // a dash is the host's alone
       const [seen, since, haste, height] = echo, now = performance.now(), w = c.walk;
@@ -93,7 +93,7 @@
         const anim = !moving ? 'idle' : me.held || g.walk ? 'walk' : 'run';
         if (!own || own.anim !== anim) own = { anim, t: moving || !own ? 0 : ally.animT };
         ally.anim = anim; ally.animT = own.t += me.held && anim === 'walk' ? dt * back : dt; ally.loop = true;
-        if (!me.held && Math.abs(me.x) > .08) ally.facing = me.x > 0 ? 1 : -1;
+        if (!me.lock && Math.abs(me.x) > .08) ally.facing = me.x > 0 ? 1 : -1;
       } else own = null;
       return [Math.max(60, Math.min(w.len - 60, x)), Math.max(w.top, Math.min(w.bot, y))];
     }
@@ -156,7 +156,8 @@
         for (const list of [f.stuck, f.thrusts, f.slashes, f.flashes]) for (const s of list) s.t += dt;
       }
       for (const a of lists.foeArrows) { a.x += a.dir * 520 * dt; a.d += 520 * dt; }
-      for (const list of [c.pillars.list, c.bursts.list, c.crows.list, lists.dust, lists.ghosts, lists.slashes, lists.floats, lists.bolts]) for (const o of list) o.t += dt;
+      for (const a of lists.foeOrbs) { a.x += a.dir * 450 * dt; a.d += 450 * dt; }
+      for (const list of [c.pillars.list, c.bursts.list, c.crows.list, lists.dust, lists.ghosts, lists.slashes, lists.floats, lists.bolts, lists.foeOrbs]) for (const o of list) o.t += dt;
       for (const d of lists.dust) d.x += d.vx * dt;
       return alive;
     }

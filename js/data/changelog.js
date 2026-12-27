@@ -1,107 +1,42 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
-  { v: '11z', lines: [
-    'Free Roam: you walk while attacking. Hold ATK to keep facing your target and back away.',
-    'A basic attack no longer pushes you forward.',
-    'Smite, Judgement and Void Pillar are back to full size.',
+  { v: '12h', lines: [
+    'Weapon and shield tiles now show their real look: design and rarity.',
+    'Equipping a weapon no longer changes what your hero holds. Each hero keeps their own weapon.',
   ] },
-  { v: '11y', lines: [
-    'Free Roam: characters, enemies and their effects are smaller, so the road has more room.',
-    'A light drag walks, a far drag runs. Moving up and down the road is slower.',
-    'Enemies walk more naturally.',
+  { v: '12g', lines: [
+    'Gear no longer has an Arc: one rarity table for every drop, and weapons and shields drop in all 8 designs.',
+    'Gear expedition: each trip now brings Ore and Timber, sometimes with gear. New Drop pool button shows what can drop and the rates.',
   ] },
-  { v: '11x', lines: [
-    'Watching: send emoji, chat, switch whose fight you follow, and ask to join with the Join button.',
-    'The host can hide watchers from the 2P panel.',
+  { v: '12f', lines: [
+    'Free Roam: dashing now cancels your attack.',
+    'Free Roam Debug: try any melee weapon on a melee hero.',
   ] },
-  { v: '11w', lines: [
-    'Watch a friend’s fight: tap Watch on their card or in the 2P panel, and they accept.',
+  { v: '12e', lines: [
+    'Free Roam: each melee weapon now has its own reach, area, speed and damage. The Blade Warden\u2019s spear reaches much further, in a thinner line, a little slower.',
   ] },
-  { v: '11v', lines: [
-    'Settings: Graphics High or Low. Low makes Free Roam softer and faster.',
-    'Lighter glows on charged shots and thrusts.',
+  { v: '12d', lines: [
+    'Free Roam: a melee companion\u2019s swing now catches the same area as yours.',
   ] },
-  { v: '11u', lines: [
-    'Two players: a temporary room chat. Tap the thin strip at the bottom to open it.',
+  { v: '12c', lines: [
+    'Free Roam: with no enemy ahead, your next attack turns where you push, without letting go.',
+    'Smite now picks the strongest enemy, and Void Pillar the biggest group.',
   ] },
-  { v: '11t', lines: [
-    'Two players: send 😡 👍 😂 😹 from the new button under the top-right buttons. The emoji rises from your hero.',
-    'Two players: the host’s name now shows over their hero on the friend’s screen.',
+  { v: '12b', lines: [
+    'Free Roam: a new enemy, the Satyr Caster. He lines up and shoots an orb that bursts on whoever it touches: step up or down, or dash.',
   ] },
-  { v: '11s', lines: [
-    'Friends: see who is in Free Roam and ask to join their fight. They choose Accept or Decline, and their fight carries on.',
-  ] },
-  { v: '11r', lines: [
-    'Friends: see who is online and invite them into your Free Roam room, from their card or the 2P panel. No code needed.',
-    'A declined invite can be sent again after 10 seconds.',
-    'Publish the new database rules (firebase.rules.json) first.',
-  ] },
-  { v: '11q', lines: [
-    'Friends: larger cards with showcase heroes and when each player was last seen.',
-    'A player’s profile now looks like yours, with their ID card, records and avatar.',
-  ] },
-  { v: '11p', lines: [
-    'Friends on the main menu: add by player ID, accept requests and view profiles.',
-    'Your player ID is unique, and you can change it once from your Profile.',
-    'Publish the new database rules (firebase.rules.json) first.',
-  ] },
-  { v: '11o', lines: [
-    'Account has its own window in ETC: sign-in, backup and restore.',
-    'The save now backs up by itself. If the online save comes from somewhere else, you are asked which one to keep.',
-    'One previous save is kept when you replace the online one.',
-  ] },
-  { v: '11n', lines: [
-    'Google sign-in moved to Settings. You stay signed in.',
-    'Your profile is saved online, and you can back up and restore your save in Settings.',
-    'Publish the new database rules (firebase.rules.json) first.',
-  ] },
-  { v: '11m', lines: [
-    'Two players: your friend’s dash now goes as far as yours.',
-    'Two players: each player’s profile name shows above their hero’s name.',
-  ] },
-  { v: '11l', lines: [
-    'Two players: smoother on a weak signal. Your friend’s hero walks the moment they move the stick, and others no longer stop between updates.',
-    'Smaller updates, and the host waits when the friend’s phone falls behind, so the delay no longer piles up.',
-  ] },
-  { v: '11k', lines: [
-    'Two players: a lost connection no longer ends the room. The friend waits up to a minute for you, and the AI plays their hero while they are gone.',
-    'A reloaded game goes back into its room when you open Free Roam within a minute.',
-  ] },
-  { v: '11j', lines: [
-    'Two players: your friend now plays the companion with their own hero, weapon and stats: move, attack, dash and skill.',
-    'Publish the new database rules (firebase.rules.json) first.',
-  ] },
-  { v: '11i', lines: [
-    'Two players: your friend now sees your Free Roam fight. They cannot control anyone yet.',
-  ] },
-  { v: '11h', lines: [
-    'Free Roam: new 2P button. Sign in with Google, create or join a room and see the ping. Your friend does not see the game yet.',
-  ] },
-  { v: '11g', lines: [
-    'Free Roam: Corvin (Carrion Cloak) can be your companion, with his slash, Void Pillar and burn.',
-    'Free Roam: the spear thrust of a Blade Warden companion now shows in the right place.',
-  ] },
-  { v: '11f', lines: [
-    'Knife Scout: new Shadow Step. Hide, blink behind an enemy and stab, then hop back.',
-    'Forest Archer, Knife Scout and Blade Warden now have 3-star HP and ATK.',
-    'Only tanks have their own DEF now.',
-  ] },
-  { v: '11e', lines: [
-    'Free Roam: Smite and Void Pillar are prepared behind a loading screen, to stop the stutter when casting.',
-  ] },
-  { v: '11d', lines: [
-    'Smite and Void Pillar descriptions now list their slow values, and how the burn burst is worked out.',
-  ] },
-  { v: '11c', lines: [
-    'Corvin: crow pecks and bursts now add a burn stack.',
-    'Skill descriptions rewritten: the button skill first, then its passives.',
-  ] },
-  { v: '11b', lines: [
-    'Corvin: at Void Pillar rank 5, slain enemies may rise as his crows.',
-  ] },
-  { v: '11a', lines: [
-    'Corvin: Potential and Attunement are open.',
+  { v: '11', t: 'Recap 11a to 11z', recap: true, lines: [
+    'Free Roam: smaller characters and enemies, so the road has more room. Big skills stay full size.',
+    'Free Roam: a light drag walks, a far drag runs, and you walk while attacking. Hold ATK to keep facing and back away.',
+    'Two players: create or join a room, or invite a friend or ask to join. Your friend plays with their own hero.',
+    'Two players: emoji, room chat, and a lost connection keeps the room.',
+    'Watching: watch a friend’s fight, send emoji and chat, and ask to join.',
+    'Friends: add by player ID, see who is online and view profiles.',
+    'Account: Google sign-in, with backup and restore of your save.',
+    'Corvin: Potential, Attunement, Mastery, burn, crows, and a companion in Free Roam.',
+    'Knife Scout: a new Shadow Step. Archer, Scout and Warden have 3-star HP and ATK.',
+    'Settings: Graphics High or Low.',
   ] },
   { v: '10z', lines: [
     'Corvin: Void Pillar ranks can be bought, with new icons. Rank 1 must be bought once.',

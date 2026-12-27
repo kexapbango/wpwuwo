@@ -20,6 +20,7 @@
   // group variants against the basic Goblin: HP, damage, speed, wind-up, size, colour
   const KINDS = {
     bow:   { name: 'Goblin Archer', ranged: true, hp: .6, atk: 1, spd: .9, windup: .8, size: 1 },      // [DRAFT]
+    caster: { name: 'Satyr Caster', rig: 'satyr1', ranged: true, caster: true, hp: .6, atk: 1, spd: .9, windup: .6, size: 1 },      // [DRAFT]
     fast:  { name: 'Fast Goblin', hp: .6, atk: .7, spd: 1.5, windup: .4, size: .85, tint: '#ffd000' },
     hard:  { name: 'Hard Goblin', hp: 1, atk: 1.8, spd: .9, windup: .65, size: 1, tint: '#9a35d6' },
     heavy: { name: 'Heavy Goblin', area: true, hp: 2.5, atk: 1, spd: .6, windup: .6, size: 1.25, tint: '#6d86a6' },
@@ -30,7 +31,11 @@
   const windupOf = tg => FRDebug.tune('windup', tg.windup || AI.windup);
   // the Goblin Archer: keeps `stand` px away, shoots within `range`, backs off (slower) when a hero is within `close` [DRAFT]
   const BOW = { stand: 300, range: 450, close: 150, lane: .04, rest: 1.2, back: .7 };
+  // the Satyr caster: walks up to `stand` px, casts within `range` in your lane, never backs away [DRAFT]
+  const CAST = { stand: 360, range: 500, close: 0, lane: .04, rest: 1.2, back: 0 };
   const ranged = t => !!(t.kind && t.kind.ranged);
+  const caster = t => !!(t.kind && t.kind.caster);
+  const gun = t => caster(t) ? CAST : BOW;
   let gap = 0, clock = 0, tall = 1;      // tall = the world height in px (lane shares -> px)
   const press = {};      // hero id -> { t: s in the crowd, out: s clear of it }
   const POSE = 0.1, IMPACT = 0.14;               // seconds into the rig's attack: axe raised (held), and axe down
@@ -77,7 +82,7 @@
     // archers take no melee slot and no place in the crowd
     for (const t of foes) if (ranged(t) && !(t.blindT > 0) && t.goal && t.seen && t.st !== 'windup' && t.st !== 'flinch' && !(t.stunT > 0) && t.cool <= 0) {
       const d = Math.abs(t.goal.x - t.x);
-      t.go = d >= BOW.close && d <= BOW.range && Math.abs(t.goal.y - t.y) <= BOW.lane;
+      const b = gun(t); t.go = d >= b.close && d <= b.range && Math.abs(t.goal.y - t.y) <= b.lane;
     }
     for (const h of heroes) {
       const mine = foes.filter(t => t.goal === h && !ranged(t) && !(t.blindT > 0)), s = press[h.id] || (press[h.id] = { t: 0, out: 0 });
@@ -147,8 +152,8 @@
     }
     const g = tg.guess, dist = Math.abs(g.x - tg.x), bow = ranged(tg);
     if (Math.abs(g.x - tg.x) > 20) tg.facing = g.x > tg.x ? 1 : -1;
-    if (tg.cool <= 0 && dist <= (bow ? BOW.range : AI.reach) && Math.abs(g.y - tg.y) <= (bow ? BOW.lane : AI.lane)) { tg.aim = h.id; set(tg, 'windup'); return; }
-    move(tg, g.x - tg.facing * (bow ? BOW.stand : AI.reach * .8), g.y + Math.sin(tg.stT * 9) * .035, dt);      // weaves
+    if (tg.cool <= 0 && dist <= (bow ? gun(tg).range : AI.reach) && Math.abs(g.y - tg.y) <= (bow ? gun(tg).lane : AI.lane)) { tg.aim = h.id; set(tg, 'windup'); return; }
+    move(tg, caster(tg) && dist < CAST.stand ? tg.x : g.x - tg.facing * (bow ? BOW.stand : AI.reach * .8), g.y + Math.sin(tg.stT * 9) * .035, dt);      // weaves
     tg.x = Math.max(60, Math.min(3740, tg.x)); tg.y = Math.max(.56, Math.min(.87, tg.y));
     if (tg.st !== 'recover' || tg.cool <= 0) { if (tg.st !== 'idle') set(tg, 'idle'); }
   }
@@ -167,7 +172,7 @@
     if (tg.st === 'windup') {
       if (tg.stT >= windupOf(tg)) {
         const aim = env.heroes.find(h => h.id === tg.aim);       // where he is now, not where he was
-        if (ranged(tg)) { env.shoot(tg); tg.cool = BOW.rest; set(tg, 'recover'); return; }      // where he faced when the draw began
+        if (ranged(tg)) { env.shoot(tg); tg.cool = gun(tg).rest; set(tg, 'recover'); return; }      // where he faced when it began
         if (tg.kind && tg.kind.area) { for (const h of env.heroes) if (!h.down && inReach(tg, h)) env.strike(tg, h); }      // an area swing hits every hero in front
         else if (aim && !aim.down && inReach(tg, aim)) env.strike(tg, aim);
         tg.cool = AI.recover * 100 / tg.spd; set(tg, 'recover');
@@ -184,12 +189,13 @@
     tg.guess = null;
     if (Math.abs(h.x - tg.x) > 6) tg.facing = h.x > tg.x ? 1 : -1;
     if (ranged(tg)) {
+      const b = gun(tg);
       if (tg.go && gap <= 0) { gap = GROUP.gap; set(tg, 'windup'); return; }
-      const d = Math.abs(h.x - tg.x), away = d < BOW.close;
-      if (away) move(tg, tg.x - tg.facing * 100, h.y, dt, BOW.back);
-      else move(tg, d > BOW.stand + 30 || d < BOW.stand - 80 ? h.x - tg.facing * BOW.stand : tg.x, h.y, dt);
+      const d = Math.abs(h.x - tg.x), away = d < b.close;
+      if (away) move(tg, tg.x - tg.facing * 100, h.y, dt, b.back);
+      else move(tg, d > b.stand + 30 || (!caster(tg) && d < b.stand - 80) ? h.x - tg.facing * b.stand : tg.x, h.y, dt);
       tg.x = Math.max(60, Math.min(3740, tg.x));
-      if (tg.st !== 'recover' || tg.cool <= BOW.rest - .2) set(tg, 'idle');
+      if (tg.st !== 'recover' || tg.cool <= b.rest - .2) set(tg, 'idle');
       return;
     }
     if (tg.spot && !(tg.go && gap <= 0)) {                                 // pressing in
@@ -214,7 +220,11 @@
 
   // which animation to draw, its time and whether it loops; has(name) = the rig has it
   function pose(tg, has) {
-    if (ranged(tg) && (tg.st === 'windup' || tg.st === 'recover')) {      // draw, hold, let go
+    if (caster(tg)) {      // the stick goes up and stays up, then swings forward as the orb leaves
+      if (tg.st === 'windup') return ['taunt', Math.min(.2, tg.stT), false];
+      if (tg.st === 'recover' && tg.stT < .3) return ['orbcast', Rig.dur(tg.id, 'orbcast') * .35 + tg.stT, false];      // forward as the orb leaves
+    }
+    if (ranged(tg) && !caster(tg) && (tg.st === 'windup' || tg.st === 'recover')) {      // draw, hold, let go
       const dur = Rig.dur(tg.id, 'draw');
       return ['draw', tg.st === 'windup' ? dur * .3 * Math.min(1, tg.stT / (windupOf(tg) * .6)) : dur * .65 + tg.stT, false];
     }

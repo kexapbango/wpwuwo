@@ -59,6 +59,9 @@
 #bagOv #bagGrid .slot.sel, #lootOv #lootGrid .slot.sel { background:#1f2430; border-color:var(--gold); }
 #expBtns { display:flex; flex-direction:column; gap:.5em; margin-top:.6em; } #expBtns .cbtn { background:var(--paper); }
 #expBtns .cbtn:disabled { opacity:.45; }
+#expPool h4 { margin:.6em 0 .25em; } .xpr { display:flex; flex-wrap:wrap; gap:.3em 1.1em; font-size:.9em; } .xpr img { width:1.3em; height:1.3em; vertical-align:middle; margin-right:.25em; }
+.xpg { display:grid; grid-template-columns:repeat(auto-fill,minmax(4.6em,1fr)); gap:.4em; } .xpg figure { margin:0; text-align:center; background:#fff1; border-radius:.4em; padding:.3em .1em; }
+.xpg img { width:2.4em; height:2.4em; object-fit:contain; } .xpg figcaption { font-size:.68em; line-height:1.25; } .xpg b { display:block; color:var(--gold); }
 #bagOv .wb, #lootOv .wb { display:flex; flex-direction:column; overflow:hidden; }
 #bagOv #bagGrid, #lootOv #lootGrid { grid-template-columns:repeat(6,minmax(0,1fr)); flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; align-content:start; }
 #bagInfo, #lootInfo { flex:none; }

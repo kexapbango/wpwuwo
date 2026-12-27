@@ -33,6 +33,7 @@ const T = {
   EQUIP_SLOTS: 50, EQUIP_STEP: 50, EQUIP_MAX: 200, EQUIP_STACK: 9,   // equipment bag: first slots, slots per extension, most slots, items per stack (the same item and rarity stack); extension prices: GBAG_PRICE in js/heroes/gear.js
   GEAR_FIGHT: .05, GEAR_ELITE: .2, GEAR_TREASURE: .1,   // Step 5d: chance a fight / an elite / a treasure find drops a piece of gear (a boss always drops one)
   EXP_SEC: 3600, EXP_ROLLS: 3, EXP_P: .4,               // gear expedition: seconds a hero is away, tries per trip, chance of gear per try
+  EXP_MATS: { ore: [4, 8], timber: [4, 8] },            // materials a trip always brings, lowest and highest [placeholders]
   LOSE_FOOD: .25,           // defeated: each carried fruit has this chance to be lost             // fewer fights per day since Step 3.5, so each fight gives more EXP
 };
 const rollArcDays = a => { const r = T.ARC_DAYS[a % STAGES.length] || T.ARC_DAYS[T.ARC_DAYS.length - 1]; return r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1)); };

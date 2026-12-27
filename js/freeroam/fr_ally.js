@@ -1,7 +1,7 @@
 // Free Roam companion (FREEROAM 3): his own combat state and behaviour. freeroam.js draws him. Loaded before js/freeroam/freeroam.js.
 (function () {
   const IDS = ['ranger1', 'ranger2', 'ranger3', 'dark_oracle3', 'ph_raven'];          // heroes offered as companion
-  const NEAR = { behind: 90, leash: 380, swing: 120, lane: .06, hit: .2, hold: 170, close: 110, back: .35, backWait: 1.2,
+  const NEAR = { behind: 90, leash: 380, swing: 120, short: 25, lane: .06, hit: .2, hold: 170, close: 110, back: .35, backWait: 1.2,
     side: .09, guard: 160, crowd: 3, crowdT: 4, low: .3, ok: .5, kite: 3, kiteEnd: 2 };
   // env = { view, targets, leader, speedX, speedY, top, bot, len }
   function create(env) {
@@ -42,6 +42,7 @@
     // the same dash limit as yours; safe while it lasts
     function dash(dx, dy) {
       if (a.gap > 0 || a.dashT > 0) return false;
+      f.cut(); env.cut(a); a.buf = false;
       const len = Math.hypot(dx, dy) || 1, D = env.dash;
       a.dx = dx / len; a.dy = dy / len; a.dashT = D.dur(); a.safe = a.dashT + D.grace(); a.act = 0;
       if (++a.dashes >= D.tune('dashN', 3)) { a.gap = D.tune('dashLock', 3); a.dashes = 0; } else a.gap = D.tune('dashCd', D.cd);
@@ -62,7 +63,8 @@
     const stepLegs = (dt, legT, dx) => ({ an: 'walk', t: legT + dt * Math.max(.6, f.p.spd / 100 * f.haste()) * (dx * a.facing < 0 ? -1 : 1) });
     const attack = () => { const an = typeof attackAnim === 'function' ? attackAnim(def()) : 'attack'; a.cd = a.act = f.attackTime(); a.anim = ''; play(an, false);
       // the lance and a slash flipbook: the animation speeds up to fit the attack time, as the player's does
-      if ((def().lance || def().slashFx) && Rig.has(def().spr, an)) a.rate = Math.max(1, Rig.dur(def().spr, an) / f.attackTime());
+      const slow = FRAttacks.of(def()).anim;
+      if ((def().lance || def().slashFx || slow) && Rig.has(def().spr, an)) a.rate = slow ? Rig.dur(def().spr, an) / Math.min(slow, f.attackTime()) : Math.max(1, Rig.dur(def().spr, an) / f.attackTime());
       f.attack(); };
 
     // a kit with `ally` (FRSkills), when it is ready: aimed at the enemy the command chose; its area can hit everyone
@@ -76,7 +78,8 @@
       return true;
     };
     // ---- the friend's controls, in place of everything below `if (a.remote)` ----
-    const strike = () => { a.doing = 'attack'; attack(); };
+    const locked = () => env.facesEnemy(def(), a);
+    const strike = () => { if (Math.abs(a.pad.x) > .1 && !locked()) a.facing = a.pad.x > 0 ? 1 : -1; a.doing = 'attack'; attack(); };      // each swing, as the player's
     function skill() {
       const sk = f.kit() && f.kit().skill;
       if (!sk || !f.skillReady() || (!sk.instant && (a.dashT > 0 || a.act > 0))) return;
@@ -93,7 +96,7 @@
       else if (kind === 'dash') { const moving = Math.hypot(a.pad.x, a.pad.y) > .15; if (dash(moving ? a.pad.x : a.facing, moving ? a.pad.y : 0)) a.buf = false; }
       else if (a.dashT > 0) return;
       else if (a.act > 0) { if (a.doing === 'attack' && a.act < f.attackTime() * .55) a.buf = true; }
-      else { if (Math.abs(a.pad.x) > .1) a.facing = a.pad.x > 0 ? 1 : -1; strike(); }      // a fresh press turns with the stick
+      else strike();
     };
     // after his dash he slides on and slows as you do; an attack or a skill stops it
     function slide(dt, x, y) {
@@ -108,7 +111,7 @@
       const { x, y } = a.pad, moving = Math.hypot(x, y) > .1;
       const g = FRMove.gait(x, y);
       if (a.sv) slide(dt, g.x, g.y);
-      // turn = false while attacking or holding ATK: the facing stays
+      // turn = false while swinging, or holding ATK with an enemy ahead: the facing stays
       const walk = (x, y, turn) => {
         const k = f.p.spd / 100 * f.haste() * dt;
         a.x = Math.max(60, Math.min(env.len - 60, a.x + x * env.speedX * k)); a.y = Math.max(env.top, Math.min(env.bot, a.y + y * env.speedX * FRMove.depth() * k / env.height()));
@@ -123,7 +126,7 @@
       }
       if (!moving) return play('idle', true);
       if (a.held) {
-        walk(slow.x, slow.y, false); play('walk', true);
+        walk(slow.x, slow.y, !locked()); play('walk', true);
         if (slow.x * a.facing < 0) a.animT -= 2 * dt * (a.rate || 1);      // update() ran the clock forward: run it back
       } else { walk(g.x, g.y, true); play(g.walk ? 'walk' : 'run', true); }
     }
@@ -199,7 +202,8 @@
         t = a.foe;
         if (t) {
           a.facing = t.x >= a.x ? 1 : -1;
-          const dist = Math.abs(t.x - a.x), reach = R ? R * .75 : NEAR.swing, stand = R ? R * .6 : NEAR.swing * .8;
+          const swing = FRAttacks.of(def()).reach - NEAR.short;      // melee: a little inside his weapon's reach
+          const dist = Math.abs(t.x - a.x), reach = R ? R * .75 : swing, stand = R ? R * .6 : swing * .8;
           if (dist <= reach && useSkill(t)) return;
           if (dist <= reach && Math.abs(t.y - a.y) <= (R ? .04 : NEAR.lane)) {      // holds his place
             if (a.cd <= 0) attack(); else play('idle', true);
@@ -225,7 +229,7 @@
       else { if (!t && !hold) a.facing = l.facing; if (!env.leaderMoving() || hold || t) play('idle', true); }
     };
     // the swing: every enemy in front and in reach
-    a.swing = (reach, dir, shot) => { for (const t of env.targets) { const d = (t.x - a.x) * dir; if (!t.dead && d > -30 && d <= reach && Math.abs(t.y - a.y) <= .09) f.land(shot, t, dir); } };
+    a.swing = (row, dir, shot) => { for (const t of env.targets) if (!t.dead && FRAttacks.inBox(row, (t.x - a.x) * dir, t.y - a.y)) f.land(shot, t, dir); };
     return a;
   }
   window.FRAlly = { create, IDS, NEAR };

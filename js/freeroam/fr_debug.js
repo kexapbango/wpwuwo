@@ -6,6 +6,7 @@
   const mine = {};                  // by hero id
   let heroId = null;                // the hero picked here; null = your active hero
   const of = id => mine[id] || (mine[id] = {});
+  const FAMS = ['sword', 'saber', 'spear', 'axe', 'cudgel', 'dagger'];      // melee families a melee hero can try
   const share = v => { const x = Math.min(90, Math.max(0, v)) / 100; return x / (1 - x) * kNow(); };      // blocked % -> DEF points
   const has = v => v != null;
 
@@ -141,17 +142,23 @@
       rank: has(y.rank) ? y.rank : upOf(h.id, 'ab').u };
     const hints = { lv: o.targets[0].lv, tier: 1, windup: FREnemy.AI.windup, flinch: FREnemy.AI.flinch, grace: 0.06, dashCd: 0.55, guard: 0.5, guardCd: 1, swing: 2, rush: 4, dashN: 3, dashReset: 1.5, dashLock: 3, swap: 5, size: 80, depth: 35, hpMul: 1, atkMul: 1, def: 'normal', mdef: 'normal' };
     const row = (group, [k, label, min, max], val, hint) => `<label>${label}<input type="number" inputmode="decimal" data-g="${group}" data-k="${k}" min="${min}" max="${max}" value="${has(val) ? val : ''}" placeholder="${hint}"></label>`;
-    show('Debug (blank = the real value)', `<div class="frCols"><div><h4>Enemies</h4>${FOE.map(f => row('foe', f, foe[f[0]], hints[f[0]])).join('')}<h4>Timing and movement</h4>${TIMES.map(f => row('time', f, times[f[0]], hints[f[0]])).join('')}</div>
-      <div><h4>${h.name}</h4>${GROW.map(f => row('you', f, y[f[0]], f[0] === 'lv' ? heroLv(h.id) : 'real')).join('')}${YOU.map(f => row('you', f, y[f[0]], now[f[0]])).join('')}${!o.allyId() ? '' : `<h4>Companion</h4>${GROW.map(f => row('ally', f, of(o.allyId())[f[0]], f[0] === 'lv' ? heroLv(o.allyId()) : 'real')).join('')}`}<h4>Goblins in the group</h4><div data-foes></div></div></div>`,
+    const allyDef = o.allyId() && HEROES.find(x => x.id === o.allyId());
+    const picks = [h, allyDef].filter(x => x && !x.ranged).map(x => `<div class="frPick" data-wpick="${x.id}"><span>${x.name} holds</span>${['', ...FAMS].map(f => `<button type="button" data-w="${f}" class="${(of(x.id).weapon || '') === f ? 'on' : ''}">${f ? WPACK[f].name : 'Own'}</button>`).join('')}</div>`).join('');
+    show('Debug (blank = the real value)', `${picks}<div class="frCols"><div><h4>Enemies</h4>${FOE.map(f => row('foe', f, foe[f[0]], hints[f[0]])).join('')}<h4>Timing and movement</h4>${TIMES.map(f => row('time', f, times[f[0]], hints[f[0]])).join('')}</div>
+      <div><h4>${h.name}</h4>${GROW.map(f => row('you', f, y[f[0]], f[0] === 'lv' ? heroLv(h.id) : 'real')).join('')}${YOU.map(f => row('you', f, y[f[0]], now[f[0]])).join('')}${!o.allyId() ? '' : `<h4>Companion</h4>${GROW.map(f => row('ally', f, of(o.allyId())[f[0]], f[0] === 'lv' ? heroLv(o.allyId()) : 'real')).join('')}`}<h4>Enemies in the group</h4><div data-foes></div></div></div>`,
       `<button type="button" data-chase>Stop chasing far: ${FREnemy.rules.giveUp ? 'on' : 'off'}</button><button type="button" data-reset>Reset</button><button type="button" data-ok>Apply</button>`);
     const foes = () => {
       const el = box.querySelector('[data-foes]');
       if (!o.group()) { el.textContent = 'Set Enemy to group to add or remove.'; return; }
-      el.innerHTML = [['', 'Goblin'], ['fast', 'Fast'], ['hard', 'Hard'], ['heavy', 'Heavy'], ['bow', 'Archer']].map(([k, n]) =>
+      el.innerHTML = [['', 'Goblin'], ['fast', 'Fast'], ['hard', 'Hard'], ['heavy', 'Heavy'], ['bow', 'Archer'], ['caster', 'Satyr']].map(([k, n]) =>
         `<label>${n}: ${o.count(k)} <span><button type="button" data-n="-1" data-f="${k}">−</button> <button type="button" data-n="1" data-f="${k}">+</button></span></label>`).join('');
       el.querySelectorAll('button').forEach(b => b.onclick = () => { o.add(b.dataset.f, +b.dataset.n); foes(); });
     };
     foes();
+    box.querySelectorAll('[data-wpick] [data-w]').forEach(b => b.onclick = () => {      // at once, no Apply needed
+      of(b.parentNode.dataset.wpick).weapon = b.dataset.w || null;
+      b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    });
     box.querySelector('[data-chase]').onclick = e => { FREnemy.rules.giveUp = !FREnemy.rules.giveUp; e.target.textContent = 'Stop chasing far: ' + (FREnemy.rules.giveUp ? 'on' : 'off'); };
     box.querySelector('[data-ok]').onclick = () => {
       box.querySelectorAll('input').forEach(i => {
@@ -164,5 +171,5 @@
     box.querySelector('[data-reset]').onclick = () => { FREnemy.rules.giveUp = true; for (const t of [foe, times, y, of(o.allyId() || h.id)]) for (const k in t) t[k] = null; o.setup(); close(); };
   }
 
-  window.FRDebug = { heroLv, withRank, player, level, tier, tune, dummy, mount, isOpen, close, pick: () => heroId && HEROES.find(h => h.id === heroId) };
+  window.FRDebug = { weapon: id => (mine[id] || {}).weapon || null, heroLv, withRank, player, level, tier, tune, dummy, mount, isOpen, close, pick: () => heroId && HEROES.find(h => h.id === heroId) };
 })();

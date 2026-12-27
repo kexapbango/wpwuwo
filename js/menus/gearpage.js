@@ -2,7 +2,7 @@
 // Classic script, loaded after js/menus/herosel.js. It works on the VIEWED hero (viewedHero()), so no swap is needed. Rules and numbers are in js/heroes/gear.js; the bag size is bought here.
 const gH = () => (window.viewedHero ? viewedHero() : hero());
 const GSIDE = { l: ['weapon', 'off', 'acc'], r: ['head', 'armor', 'boots'] };
-const gScore = it => it.r * 100 + gearU(it) * 10 + gearA(it);          // what Auto Equip ranks by: rarity, then upgrade level, then arc
+const gScore = it => it.r * 100 + gearU(it) * 10;          // what Auto Equip ranks by: rarity, then upgrade level
 const gMsg = t => { const m = $('gMsg'); if (m) m.textContent = t || ''; };
 const GROW = ['weapon', 'armor', 'head', 'acc', 'boots', 'off'];   // slot order of the row and the filter
 let gInfOn = false;              // See information: a tap on an item opens its window instead of picking it
@@ -22,7 +22,7 @@ const gearName = it => GEAR[it.id].name + (it.u ? ' +' + it.u : '');
 const gSlotSrc = sl => `assets/items/gear/${GSLOT_IC[sl]}.svg?v=${VER}`;
 const GLOCK = '<svg class="glk" viewBox="0 0 24 24" aria-label="Locked"><path d="M6 11h12v10H6z"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none"/></svg>';
 const gIcons = it => window.statIcon ? gearStats(it.c ? gearCopy(it) : it).map(x => statIcon(GSI[x.stat] || x.stat)).join('') : '';
-const gTile = (it, slot) => `${it.l ? GLOCK : ''}<span class="sis">${gIcons(it)}</span><img class="pic" style="filter:${gearTint(it.id)}" src="${gearIcon(it.id, it.r, gearLook(it))}?v=${VER}" alt=""><img class="sl" src="${gSlotSrc(slot)}" alt=""><em style="color:${gearRar(it.r).color}">${gearRar(it.r).name[0]}</em>${it.u ? `<i class="up">+${it.u}</i>` : ''}${gearA(it) ? `<i class="arc">A${gearA(it) + 1}</i>` : ''}`;
+const gTile = (it, slot) => `${it.l ? GLOCK : ''}<span class="sis">${gIcons(it)}</span><img class="pic" style="filter:${gearTint(it.id)}" src="${gearIcon(it.id, it.r, gearLook(it), gearD(it))}?v=${VER}" alt=""><img class="sl" src="${gSlotSrc(slot)}" alt=""><em style="color:${gearRar(it.r).color}">${gearRar(it.r).name[0]}</em>${it.u ? `<i class="up">+${it.u}</i>` : ''}`;
 function gearStatRows(h) {        // the hero's sheet, with what gear adds in gold
   $('gStats').innerHTML = statSheet(heroBase(h), h);
   const worn = S.gear.eq[h.id], bare = document.createElement('div');
@@ -91,10 +91,10 @@ function drawGear() {
   else { const s = S.gear.bag[gSel.i]; if (s) { gSel.j = Math.min(gSel.j || 0, s.n - 1); it = gearCopy(s, gSel.j); } }
   if (!it) return closeGear();
   const worn = !!gSel.slot, can = !run, cost = gearCost(it), slot = GEAR[it.id].slot, rar = gearRar(it.r);
-  drawGearPic(it); $('gPic').style.filter = $('gImg').style.filter = gearTint(it.id); $('gImg').style.display = $('gPic').style.display === 'none' ? '' : 'none'; $('gImg').src = gearIcon(it.id, it.r, gearLook(it)) + '?v=' + VER;
+  drawGearPic(it); $('gPic').style.filter = $('gImg').style.filter = gearTint(it.id); $('gImg').style.display = $('gPic').style.display === 'none' ? '' : 'none'; $('gImg').src = gearIcon(it.id, it.r, gearLook(it), gearD(it)) + '?v=' + VER;
   $('gPick').innerHTML = ''; $('gSlotIc').src = gSlotSrc(slot); $('gArt').classList.toggle('leg', it.r === 3);
   $('gTitle').innerHTML = `${GEAR[it.id].name} <em style="color:${rar.color}">${rar.name}</em>`;
-  $('gSub').textContent = [GSLOT_NAME[slot], GEAR[it.id].fam, gearArcTxt(it)].filter(x => x).join(' · ');
+  $('gSub').textContent = [GSLOT_NAME[slot], GEAR[it.id].fam, gearDesignTxt(it)].filter(x => x).join(' · ');
   $('gSub').insertAdjacentHTML('beforeend', ` <button class="gsw glock${it.l ? ' on' : ''}" data-lock="1" aria-pressed="${!!it.l}">${GLOCK} ${it.l ? 'Locked' : 'Lock'}</button>`);
   const all = gearStats(it), main = all[0], base = gearMain(it.id, it, 0), gain = main.v - base.v;
   const mainTxt = `${GSTAT[main.stat].n}${GSTAT[main.stat].k.startsWith('blk') ? ' blocked' : ''} ${gearNum(base)}` + (it.u ? ` <em>+${gearNum({ stat: main.stat, v: gain })}</em>` : '');
@@ -176,7 +176,7 @@ $('gRem').onclick = () => {          // everything this hero wears goes back to 
   for (const sl of [...GSIDE.l, ...GSIDE.r]) { if (!(S.gear.eq[h.id] || {})[sl]) continue; const m = gearUnequip(h, sl); if (m) { note = m; break; } n++; }
   SFX(note ? 'back_001' : 'click_001'); renderGear(); showStats(); save(); gMsg(note || (n ? '' : 'Nothing to remove.'));
 };
-$('gAuto').onclick = () => {          // the best usable item for each slot: higher rarity first, then higher arc
+$('gAuto').onclick = () => {          // the best usable item for each slot: higher rarity first, then higher upgrade
   const h = gH(); let note = '', n = 0;
   for (const sl of [...GSIDE.l, ...GSIDE.r]) {
     const cur = (S.gear.eq[h.id] || {})[sl]; let best = -1, bs = cur ? gScore(cur) : -1;
@@ -195,7 +195,7 @@ requestAnimationFrame(gearSd);
 // ---------- Gear Presets [DRAFT]: five slots per hero; a slot remembers what the hero wore when you saved it ----------
 // S.gear.pre = { heroId: [ { weapon: item, ... } | null x 5 ] } (the items are copies, like S.gear.eq). Equip finds the same copies in the bag (the same item, rarity, origin, design, arc and small stats).
 const PRE_N = 5, FLAG = '<svg viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></svg>';
-const gSig = it => it ? JSON.stringify([it.id, it.r, it.o == null ? null : it.o, it.d || 1, it.a || 0, it.m || '', it.s || null, gearP(it)]) : '';
+const gSig = it => it ? JSON.stringify([it.id, it.r, it.o == null ? null : it.o, it.d || 1, it.m || '', it.s || null, gearP(it)]) : '';
 const gPres = h => { const p = S.gear.pre = S.gear.pre || {}; return p[h.id] = p[h.id] || []; };
 const gWorn = h => GROW.map(sl => gSig((S.gear.eq[h.id] || {})[sl])).join();
 function presetDraw(h) {

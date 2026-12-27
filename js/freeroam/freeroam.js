@@ -240,8 +240,8 @@
 
   // live enemies (js/freeroam/fr_enemy.js): a group of five or one; or the still practice dummies. id = rig
   const ENEMY_DEFS = [{ id: 'goblin', name: 'Goblin', x: 900, y: 0.72, sc: 0.85, ai: true }];
-  const goblin = (x, y, key) => { const kind = FREnemy.KINDS[key]; return { ...ENEMY_DEFS[0], x, y, ...(kind && { kind, name: kind.name, sc: 0.85 * kind.size }) }; };
-  const GROUP_DEFS = [goblin(900, 0.72), goblin(1020, 0.61), goblin(1080, 0.82, 'fast'), goblin(1180, 0.68, 'hard'), goblin(1260, 0.78, 'heavy'), goblin(1340, 0.66, 'bow')];
+  const goblin = (x, y, key) => { const kind = FREnemy.KINDS[key]; return { ...ENEMY_DEFS[0], x, y, ...(kind && { kind, name: kind.name, sc: 0.85 * kind.size }), ...(kind && kind.rig && { id: kind.rig }) }; };      // a kind with its own rig (the caster) rides the same list
+  const GROUP_DEFS = [goblin(900, 0.72), goblin(1020, 0.61), goblin(1080, 0.82, 'fast'), goblin(1180, 0.68, 'hard'), goblin(1260, 0.78, 'heavy'), goblin(1340, 0.66, 'bow'), goblin(1420, 0.74, 'caster')];
   const DUMMY_DEFS = [
     { id: 'goblin', name: 'Goblin', x: 820, y: 0.72, sc: 0.85 },
     { id: 'satyr1', name: 'Satyr', x: 1140, y: 0.65, sc: 0.92 },
@@ -339,11 +339,11 @@
   const inReach = tg => Math.abs(tg.x - p.x) < 150 && Math.abs(tg.y - p.y) < 0.1;
   const heroY = () => p.y - 0.13;
 
-  const MELEE_REACH = 145;
   const swingAt = (shot, dir, homing) => {
+    const row = FRAttacks.of(getHeroDef());
     for (const tg of targets) {
       const dx = (tg.x - p.x) * dir;
-      if (homing ? tg === homing : (dx > -36 && dx < MELEE_REACH && Math.abs(tg.y - p.y) < 0.095)) fr.land(shot, tg, dir);
+      if (homing ? tg === homing : FRAttacks.inBox(row, dx, tg.y - p.y)) fr.land(shot, tg, dir);
     }
   };
   const fx = FRShots.create({ targets, land: (shot, tg, dir) => fr.land(shot, tg, dir), dust: (x, y) => spawnDust(x, y, 4, '#d8c49a') });
@@ -381,26 +381,37 @@
   function launch(shot, homing) {
     const def = getHeroDef();
     const dir = homing ? (homing.x >= p.x ? 1 : -1) : p.facing;
+    const on = fr.live(), hit = () => on() && swingAt(shot, dir, homing);
     if (isRanged(def)) {
       // a counter knife has no throw animation, so it leaves at once
       const wait = homing ? 0 : releaseTime(def);
       if (def.lance) fx.charge(p, dir, scaleAt(p.y), wait);
-      fx.later(wait, () => fx.fire({
-        kind: def.lance ? 'lance' : def.proj, shot, homing, dir, x: p.x, y: p.y, sc: scaleAt(p.y),
+      fx.later(wait, () => on() && fx.fire({
+        kind: def.lance ? 'lance' : def.proj, row: FRAttacks.of(def), shot, homing, dir, x: p.x, y: p.y, sc: scaleAt(p.y),
         th: def.proj === 'knife' && typeof heroThrown === 'function' ? heroThrown(def) : null,
       }));
       return;
     }
+    const row = FRAttacks.of(def);
     if (typeof heroHeld === 'function' && heroHeld(def).fam === 'spear') {
-      fx.thrust(p, dir, scaleAt(p.y), MELEE_REACH, shot.crit, () => swingAt(shot, dir, homing));
+      fx.thrust(p, dir, scaleAt(p.y), row.reach, shot.crit, hit, row.hit);
       return;
     }
-    if (def.slashFx) {
-      fx.slash(p, dir, scaleAt(p.y), fr.enhT > 0 ? def.slashFx + '_enh' : def.slashFx, () => swingAt(shot, dir, homing), p.act && p.act.kind === 'attack' ? p.act.rate : 1);
+    if (def.slashFx && heroHeld(def).fam === 'sword') {      // the flipbook is his sword's
+      fx.slash(p, dir, scaleAt(p.y), fr.enhT > 0 ? def.slashFx + '_enh' : def.slashFx, hit, p.act && p.act.kind === 'attack' ? p.act.rate : 1, row.hit);
       return;
     }
-    slashes.push({ x: p.x + p.facing * 32, y: p.y, dir: p.facing, radius: MELEE_REACH, skill: shot.charged, t: 0, dur: 0.18 });
-    swingAt(shot, dir, homing);
+    fx.later(row.hit, () => {
+      if (fr.down || !on()) return;
+      slashes.push({ who: p, x: p.x + dir * 32, y: p.y, dir, radius: row.reach, skill: shot.charged, t: 0, dur: 0.18 });
+      swingAt(shot, dir, homing);
+    });
+  }
+
+  // the pictures of a cancelled attack
+  function cutFx(who) {
+    fx.cancel(who); allyFx.cancel(who);
+    for (let i = slashes.length - 1; i >= 0; i--) if (slashes[i].who === who) slashes.splice(i, 1);
   }
 
   // what the combat rules show on screen
@@ -423,7 +434,7 @@
     killTarget: fell,
     safe: () => p.safeT > 0,
     swing(tg) { tg.atkT = 0; tg.facing = p.x >= tg.x ? 1 : -1; },
-    smiteFx(spot, judge) { bolts.push({ x: spot.x, y: spot.y, kind: judge ? 'judge' : 'smite', t: 0 }); },
+    smiteFx(spot, judge) { if (spot.x !== p.x) p.facing = spot.x > p.x ? 1 : -1; bolts.push({ x: spot.x, y: spot.y, kind: judge ? 'judge' : 'smite', t: 0 }); },
     pillarFx(spot, onHit) { if (spot.x !== p.x) p.facing = spot.x > p.x ? 1 : -1; pillars.cast(spot, onHit); },
     // Shadow Step: appear behind the nearest enemy in range, stab, then hop back. Returns him, or null when nobody is near
     blink(range) {
@@ -452,29 +463,32 @@
     const an = typeof attackAnim === 'function' ? attackAnim(def) : 'attack';
     const wait = def.lance && !homing && Rig.has(def.spr, an) ? Math.min(Rig.dur(def.spr, an), ally.fight.attackTime()) * 0.33 : 0;
     if (wait) allyFx.charge(a, dir, scaleAt(a.y), wait);
-    allyFx.later(wait, () => !ally.fight.down && allyFx.fire({ kind: def.lance ? 'lance' : def.proj, shot, homing, dir, x: a.x, y: a.y, sc: scaleAt(a.y), th: def.proj === 'knife' && typeof heroThrown === 'function' ? heroThrown(def) : null }));
+    const on = ally.fight.live();
+    allyFx.later(wait, () => on() && !ally.fight.down && allyFx.fire({ kind: def.lance ? 'lance' : def.proj, row: FRAttacks.of(def), shot, homing, dir, x: a.x, y: a.y, sc: scaleAt(a.y), th: def.proj === 'knife' && typeof heroThrown === 'function' ? heroThrown(def) : null }));
   }
   const allyFloat = (text, color) => addFloat(ally.x, ally.y - 0.13 - Math.random() * 0.05, text, color);
   const ally = FRAlly.create({
+    cut: who => cutFx(who),
     targets, leader: () => p, aimed: () => aimed, screen: () => ({ l: camX, r: camX + VW }),
     leaderHp: () => fr.hp / fr.p.maxhp, leaderMoving: () => Math.hypot(p.vx, p.vy) > 22 || !!readInput().x,
-    dash: { speed: DASH_SPEED, friction: FRICTION, cd: DASH_CD, dur: () => DASH_DUR, grace: () => FRDebug.tune('grace', DASH_GRACE), tune: (k, d) => FRDebug.tune(k, d) }, range: def => isRanged(def) ? { arrow: 600, knife: 380 }[def.proj] || 500 : 0, speedX: MOVE_SPEED_X, height: () => VH, leaderWalking: () => p.anim === 'walk', top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
+    facesEnemy: (def, who) => facesEnemy(def, who, { l: who.x - VW * .6, r: who.x + VW * .6 }), dash: { speed: DASH_SPEED, friction: FRICTION, cd: DASH_CD, dur: () => DASH_DUR, grace: () => FRDebug.tune('grace', DASH_GRACE), tune: (k, d) => FRDebug.tune(k, d) }, range: def => isRanged(def) ? FRAttacks.of(def).range : 0, speedX: MOVE_SPEED_X, height: () => VH, leaderWalking: () => p.anim === 'walk', top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
     view: (a, play) => ({
       targets,
       burstFx: bursts.add,
       launch: shot => {
-        const dir = a.facing, def = a.def(), hit = () => a.swing(MELEE_REACH, dir, shot);
+        const dir = a.facing, def = a.def(), row = FRAttacks.of(def), on = a.fight.live(), hit = () => on() && a.swing(row, dir, shot);
         // a sword slash starts with the swing, so it follows the blade like the player's
-        if (def.slashFx) { allyFx.slash(a, dir, scaleAt(a.y), a.fight.enhT > 0 ? def.slashFx + '_enh' : def.slashFx, hit, a.rate); return; }
-        fx.later(FRAlly.NEAR.hit, () => {
-          if (a.fight.down) return;
-          if (isRanged(def)) allyShot(a, shot, dir); else fx.thrust(a, dir, scaleAt(a.y), MELEE_REACH, shot.crit, hit);
+        if (def.slashFx && heroHeld(def).fam === 'sword') { allyFx.slash(a, dir, scaleAt(a.y), a.fight.enhT > 0 ? def.slashFx + '_enh' : def.slashFx, hit, a.rate, row.hit); return; }
+        fx.later(row.anim ? 0 : FRAlly.NEAR.hit, () => {      // a slow swing: the hit time alone, so it lands with the blade
+          if (a.fight.down || !on()) return;
+          if (isRanged(def)) allyShot(a, shot, dir); else if (typeof heroHeld === 'function' && heroHeld(def).fam === 'spear') fx.thrust(a, dir, scaleAt(a.y), row.reach, shot.crit, hit, row.hit);
+          else fx.later(row.hit, () => { if (!on()) return; slashes.push({ who: a, x: a.x + dir * 32, y: a.y, dir, radius: row.reach, skill: shot.charged, t: 0, dur: 0.18 }); hit(); });
         });
       },
       counter: (shot, tg) => allyShot(a, shot, tg.x >= a.x ? 1 : -1, tg),
       float: (tg, text, color, big) => addFloat(tg.x, tg.y - 0.09, text, color, big),
       heroFloat: allyFloat,
-      smiteFx(spot, judge) { bolts.push({ x: spot.x, y: spot.y, kind: judge ? 'judge' : 'smite', t: 0 }); },
+      smiteFx(spot, judge) { if (spot.x !== a.x) a.facing = spot.x > a.x ? 1 : -1; bolts.push({ x: spot.x, y: spot.y, kind: judge ? 'judge' : 'smite', t: 0 }); },
       pillarFx(spot, onHit) { if (spot.x !== a.x) a.facing = spot.x > a.x ? 1 : -1; pillars.cast(spot, onHit); },
       hurtTarget(tg, dir, big) {
         tg.flash = 0.9; tg.hurtT = 0.28; tg.off = (dir || 0) * 9;
@@ -507,7 +521,7 @@
     for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'k', 'idle', 'rgnT', 'stealth', 'skillCd', 'enhT', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
     for (const k of ['x', 'y', 'facing']) [p[k], ally[k]] = [ally[k], p[k]];
     const mine = getHeroDef().id; ctrl = ally.def(); ally.id = mine;
-    fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); pillars.clear(); bursts.clear(); foeArrows.length = 0; aimed = null;
+    fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); pillars.clear(); bursts.clear(); foeArrows.length = foeOrbs.length = 0; aimed = null;
     const other = id => id === 'you' ? 'ally' : id === 'ally' ? 'you' : id;      // enemies stay on the same hero
     for (const t of targets) { t.tgt = other(t.tgt); t.aim = other(t.aim); t.taunter = other(t.taunter); if (t.hits) t.hits = Object.fromEntries(Object.entries(t.hits).map(([k, v]) => [other(k), v])); }
     Object.assign(p, { act: null, bufAtk: false, legs: null, vx: 0, vy: 0, z: 0, hurtT: 0, safeT: 0, anim: fr.down ? 'die' : 'idle', animT: fr.down ? 9 : 0, loop: !fr.down });
@@ -523,7 +537,7 @@
     else (h.id === 'ally' ? ally.fight : fr).enemyHit(tg);
   }
 
-  function startAct(kind, chained) {      // chained = the queued next swing: it keeps the facing
+  function startAct(kind) {
     if (guest) { guest.presses[PRESS.indexOf(kind)]++; sendPad(true); return; }
     if (fr.down) return;
     if (kind === 'dash') {
@@ -540,6 +554,7 @@
       p.act = { kind, anim: an, grounded: hasSlide, t: 0, dur: DASH_DUR, dx: dx * DASH_SPEED, dy: dy * DASH_SPEED * 0.52 };
       p.anim = an; p.animT = 0; p.loop = !hasSlide && an === 'run';
       p.bufAtk = false;
+      fr.cut(); cutFx(p);      // a dash cancels the attack
       p.dashN = (p.dashN || 0) + 1; p.dashIdle = 0;
       if (p.dashN >= FRDebug.tune('dashN', 3)) { p.dashCd = FRDebug.tune('dashLock', 3); p.dashN = 0; p.dashLocked = true; }
       else { p.dashCd = FRDebug.tune('dashCd', DASH_CD); p.dashLocked = false; }
@@ -577,8 +592,9 @@
     const inp = readInput();
     const an = typeof attackAnim === 'function' ? attackAnim(def) : 'attack';
     const dur = fr.attackTime();                                  // Attack Speed sets how fast you attack
-    const rate = hasRig ? Math.max(1, Rig.dur(spr, an) / dur) : 1;
-    if (!chained && Math.abs(inp.x) > 0.1) p.facing = inp.x > 0 ? 1 : -1;
+    const slow = FRAttacks.of(def).anim;
+    const rate = !hasRig ? 1 : slow ? Rig.dur(spr, an) / Math.min(slow, dur) : Math.max(1, Rig.dur(spr, an) / dur);
+    if (Math.abs(inp.x) > 0.1 && !facesEnemy(def, p)) p.facing = inp.x > 0 ? 1 : -1;      // each swing: an enemy ahead keeps him facing it
     p.act = { kind: 'attack', anim: an, t: 0, dur, rate, dx: 0 };
     p.anim = an; p.animT = 0; p.loop = false;
     fr.attack();
@@ -601,6 +617,8 @@
     return target;
   }
 
+  // does `who` have an enemy ahead for his basic attack? (FRTarget.ahead) The view is his own screen, or about one around the friend
+  const facesEnemy = (def, who, view = { l: camX, r: camX + VW }) => FRTarget.ahead(targets, def, who.x, who.y, who.facing, view);
   const moveMul = () => fr.p.spd / 100 * fr.haste();      // Movement Speed: 100 = the pace above
 
   // one step toward a wanted speed, speeding up or slowing down
@@ -635,6 +653,7 @@
     FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + VW, h: VH });
     for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike, shoot: foeShoot });
     foeArrowStep(dt, heroes);
+    foeOrbStep(dt, heroes);
     if (p.skillRing > 0) p.skillRing = Math.max(0, p.skillRing - dt);
     if (comboT > 0) { comboT = Math.max(0, comboT - dt); if (comboT === 0) combo = 0; }
 
@@ -679,16 +698,16 @@
         p.bufAtk = false;
         p.act = null;
         p.z = 0;
-        if (chainAtk) startAct('attack', true);
+        if (chainAtk) startAct('attack');
         else { p.anim = !moving ? 'idle' : FRMove.gait(inp.x, inp.y).walk ? 'walk' : 'run'; p.animT = 0; p.loop = true; }
       }
     } else {
       p.z = 0;
-      // ATK held between swings: he still walks and keeps his facing
+      // ATK held between swings: walking pace, and he keeps facing an enemy ahead
       const g = p.held ? Object.assign(FRMove.stroll(inp.x, inp.y), { walk: true }) : FRMove.gait(inp.x, inp.y);
       steer(g.x * MOVE_SPEED_X * moveMul(), g.y * MOVE_SPEED_X * FRMove.depth() * moveMul(), dt);
       if (Math.hypot(p.vx, p.vy) > 22) {
-        if (!p.held && Math.abs(inp.x) > 0.08) p.facing = inp.x > 0 ? 1 : -1;
+        if (Math.abs(inp.x) > 0.08 && !(p.held && facesEnemy(getHeroDef(), p))) p.facing = inp.x > 0 ? 1 : -1;
         const an = g.walk || (!g.x && !g.y && p.anim === 'walk') ? 'walk' : 'run';      // slowing down keeps the gait
         if (p.anim !== an) { p.anim = an; p.animT = 0; p.loop = true; }
         const pace = Math.hypot(p.vx, p.vy / FRMove.depth()) / MOVE_SPEED_X;      // 1 = a plain run
@@ -835,12 +854,20 @@
   // an enemy about to strike: drawn alone on a spare canvas so one colour covers his whole body without seams, then leaned back and shaken
   const spare = document.createElement('canvas'), sctx = spare.getContext('2d');
   // the Goblin Archer holds the bow on the rig's own weapon part, fitted as in the fit screen
-  const bowOf = tg => tg.kind && tg.kind.ranged && weaponSheet('bow').complete ? weaponSpec(tg.id, 'bow', 1, 0, { always: true }) : null;
+  const bowOf = tg => tg.kind && tg.kind.ranged && !tg.kind.caster && weaponSheet('bow').complete ? weaponSpec(tg.id, 'bow', 1, 0, { always: true }) : null;
 
   // his arrows arc like the Archer's but stay in the lane he shot from: step up or down, or dash
   const FOE_ARROW = { speed: 520, range: 520, wide: 30, lane: .05, high: 55 };
   const foeArrows = [], arrowPic = Object.assign(new Image(), { src: 'assets/heroes/ranger1/10.png?v=' + VER });
+  // the Satyr's orb: the Oracle's old orb, straight at hand height. It bursts on the first hero it touches and hits everyone close to him.
+  // r = half width of the burst, ry = half depth [DRAFT]
+  const FOE_ORB = { speed: 450, range: 500, muzzle: 42, hand: 70, wide: 30, lane: .05, r: 70, ry: .06, size: 44 };
+  const foeOrbs = [], orbPic = Object.assign(new Image(), { src: 'assets/fx/default_orb.png?v=' + VER });
   function foeShoot(tg) {
+    if (tg.kind.caster) {
+      foeOrbs.push({ from: tg, x: tg.x + tg.facing * FOE_ORB.muzzle, y: tg.y, dir: tg.facing, d: 0, t: 0, sc: scaleAt(tg.y, HERO_SCALE) });
+      return;
+    }
     const x = tg.x + tg.facing * 30, sc = scaleAt(tg.y, HERO_SCALE);
     let aim = 0;      // the nearest hero ahead in the lane as the arrow leaves: it sets the arc only, no homing
     for (const h of [fr.down ? null : p, ally.on && !ally.fight.down ? ally : null]) {
@@ -864,22 +891,47 @@
       if (h || a.d >= FOE_ARROW.range) foeArrows.splice(i, 1);
     }
   }
-  // a red glow marks an enemy arrow, built once from the arrow's own shape; it pulses between medium and bright, never off
-  let arrowGlow = null;
-  function glowOf(im) {
-    if (arrowGlow || !im.complete || !im.naturalWidth) return arrowGlow;
-    const c = Object.assign(document.createElement('canvas'), { width: 400, height: 208 }), g = c.getContext('2d');      // 40 px of room around it
+  function foeOrbStep(dt, heroes) {
+    for (let i = foeOrbs.length - 1; i >= 0; i--) {
+      const o = foeOrbs[i], step = FOE_ORB.speed * dt;
+      o.t += dt; o.x += o.dir * step; o.d += step;
+      const first = heroes.find(h => !h.down && Math.abs(h.x - o.x) <= FOE_ORB.wide && Math.abs(h.y - o.y) <= FOE_ORB.lane);
+      if (first) {
+        for (const h of heroes) if (!h.down && Math.abs(h.x - first.x) <= FOE_ORB.r && Math.abs(h.y - first.y) <= FOE_ORB.ry) strike(o.from, h);
+        spawnDust(first.x, first.y, 12, '#ffd28a');
+      }
+      if (first || o.d >= FOE_ORB.range) foeOrbs.splice(i, 1);
+    }
+  }
+  // a red glow marks an enemy shot, built once from the shot's own shape and reused; it pulses between medium and bright, never off
+  const glows = new Map();
+  function glowOf(im, w, h) {
+    if (glows.has(im) || !im.complete || !im.naturalWidth) return glows.get(im);
+    const c = Object.assign(document.createElement('canvas'), { width: w + 80, height: h + 80 }), g = c.getContext('2d');      // 40 px of room around it
     g.shadowColor = '#ff2314'; g.shadowBlur = 22; g.shadowOffsetX = 1000;      // only the shadow lands on the canvas
-    for (let i = 0; i < 4; i++) g.drawImage(im, -960, 40, 320, 128);
-    return (arrowGlow = c);
+    for (let i = 0; i < 4; i++) g.drawImage(im, -960, 40, w, h);
+    glows.set(im, c);
+    return c;
+  }
+  const pulse = t => .8 + .2 * Math.sin(t * Math.PI * 10);      // 5 pulses a second
+  function drawFoeOrbs() {
+    for (const o of foeOrbs) {
+      const s = FOE_ORB.size, fade = Math.max(0, Math.min(1, (FOE_ORB.range - o.d) / (FOE_ORB.range * .15)));      // fades out at the end, as hers did
+      ctx.save(); ctx.translate(o.x - camX, o.y * VH - FOE_ORB.hand * o.sc); ctx.rotate(o.t * 14 * o.dir);
+      const glow = glowOf(orbPic, 64, 64), k = s / 64;
+      if (glow) { ctx.globalAlpha = fade * pulse(o.t); ctx.drawImage(glow, -72 * k, -72 * k, 144 * k, 144 * k); }
+      ctx.globalAlpha = fade;
+      if (orbPic.complete && orbPic.naturalWidth) ctx.drawImage(orbPic, -s / 2, -s / 2, s, s);
+      ctx.restore();
+    }
   }
   function drawFoeArrows() {
     for (const a of foeArrows) {
       const sc = scaleAt(a.y, HERO_SCALE), u = RIGS.ranger1.s * sc;
       ctx.save(); ctx.translate(a.x - camX, a.y * VH - Math.max(0, fx.height(a.path, a.d))); ctx.scale(a.dir, 1); ctx.rotate(foeAngle(a));
-      const glow = glowOf(arrowPic);
+      const glow = glowOf(arrowPic, 320, 128);
       if (glow) {
-        ctx.globalAlpha = .8 + .2 * Math.sin(a.d / FOE_ARROW.speed * Math.PI * 10);      // 5 pulses a second
+        ctx.globalAlpha = pulse(a.d / FOE_ARROW.speed);
         ctx.drawImage(glow, -203 * u, -104 * u, 400 * u, 208 * u);
         ctx.globalAlpha = 1;
       }
@@ -939,7 +991,7 @@
       else {      // creature rigs face left
         ctx.save();
         if (tg.rush && !tg.dead) { ctx.translate(sx, sy); ctx.rotate(tg.facing * 0.09); ctx.translate(-sx, -sy); }      // leans in when all may attack
-        Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing > 0, sc, tg.flash, null, bowOf(tg) || (skinOf(tg) && { skin: skinOf(tg) }));
+        Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing > 0, sc, tg.flash, null, bowOf(tg) || (tg.kind && tg.kind.caster && { hide: ['SlashFX'] }) || (skinOf(tg) && { skin: skinOf(tg) }));
         ctx.restore();
       }
     } else {
@@ -1219,6 +1271,7 @@
     fx.draw(ctx, camX, VH);
     allyFx.draw(ctx, camX, VH);
     drawFoeArrows();
+    drawFoeOrbs();
 
     // Smite
     for (const b of bolts) {
@@ -1282,7 +1335,7 @@
   // co-op, the friend's screen (js/freeroam/fr_sync.js): it shows the host's fight and takes no input
   let guest = null, sentAt = 0;      // guest = { team, sheets, x, y } while watching
   const sync = FRSync.create({
-    p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows },
+    p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows, foeOrbs },
     screen: () => ({ shakeT, shakeAmp, combo }),
     walk: { x: MOVE_SPEED_X, top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN },
     echo: () => friend && !friend.away ? [friend.n || 0, Math.round(performance.now() - friend.at), ally.fight.haste(), VH] : null,
@@ -1334,7 +1387,7 @@
   root.appendChild(camBtn);
   function guestFrame(dt) {
     const mine = guest.mine && ally.on;
-    const alive = sync.view(dt, mine && !FRNet.status() ? { ...readInput(), spd: guest.me.p.spd, held: p.held, atk: typeof attackAnim === 'function' ? attackAnim(ally.def()) : 'attack' } : null);
+    const alive = sync.view(dt, mine && !FRNet.status() ? { ...readInput(), spd: guest.me.p.spd, held: p.held, lock: p.held && facesEnemy(ally.def(), ally), atk: typeof attackAnim === 'function' ? attackAnim(ally.def()) : 'attack' } : null);
     if (!guest.watch) sendPad();
     const other = mine || (guest.watch && guest.eye && ally.on);      // whom the camera follows
     camBtn.hidden = !(guest.watch && guest.mate);
@@ -1396,7 +1449,7 @@
     ctrl = null; aimed = null; swapCd = 0; allyFx.clear(); Object.assign(p, { dashN: 0, dashLocked: false });
     fr.reset(getHeroDef(), targets);
     seatAlly();
-    slashes.length = floats.length = bolts.length = 0; fx.clear(); pillars.clear(); bursts.clear(); crows.clear(); foeArrows.length = 0; FREnemy.clearPress();
+    slashes.length = floats.length = bolts.length = 0; fx.clear(); pillars.clear(); bursts.clear(); crows.clear(); foeArrows.length = foeOrbs.length = 0; FREnemy.clearPress();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, legs: null, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     combo = 0;
     hud();
@@ -1541,5 +1594,5 @@
   window.addEventListener('blur', () => hold(false));
   window.addEventListener('resize', () => { if (running) resize(); });
 
-  window.FreeRoam = { open, close, isOpen: () => running, _test: { asFriend: on => { guest = on ? { sheets: '' } : null; if (!on) ally.remote = null; }, sync, lists: { dust, ghosts, slashes, floats, bolts, foeArrows }, fx2: allyFx, pillars, bursts, swap, ally, crows, step, fr, fx, targets, pos: p, act: startAct } };
+  window.FreeRoam = { open, close, isOpen: () => running, _test: { asFriend: on => { guest = on ? { sheets: '' } : null; if (!on) ally.remote = null; }, sync, lists: { dust, ghosts, slashes, floats, bolts, foeArrows, foeOrbs }, fx2: allyFx, pillars, bursts, swap, ally, crows, step, fr, fx, targets, pos: p, act: startAct } };
 })();

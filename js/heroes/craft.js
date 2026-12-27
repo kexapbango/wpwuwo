@@ -77,7 +77,7 @@
     const n = Math.min(qty, max); let made = 0;
     for (; made < n; made++) {
       const m = id === 'lucky_charm' ? gearPick(Object.keys(GCHARM)) : undefined;
-      if (!gearAdd(id, r, 1, r, 1, 0, m && m !== 'crit' ? { m } : {})) break;
+      if (!gearAdd(id, r, 1, r, 1, m && m !== 'crit' ? { m } : {})) break;
     }
     for (const [k] of MATS) S[k] = have(k) - c[k] * made;
     S.coins -= c.coins * made; save(); SFX('open_001');
@@ -126,7 +126,7 @@
       <div class="cft"><h3>${GEAR[it.id].name} ${letter(it.r)}</h3><div class="cfs"><img src="${gSlotSrc(GEAR[it.id].slot)}" alt="">${GSLOT_NAME[GEAR[it.id].slot]}</div>
       <h5>Basic Attributes</h5>${all.slice(0, k).map(s => `<p class="m">${stat(s.stat, s.v)}</p>`).join('')}
       <h5>Option</h5>${all.slice(k).map(s => `<p>◆ ${GSTAT[s.stat].n} ${gearNum(s)}</p>`).join('')}</div>
-      <div class="cfbig">${gearHasD(it.id) ? '<canvas></canvas>' : `<img src="${gearIcon(it.id, it.r)}?v=${VER}" alt="">`}</div></div>`;
+      <div class="cfbig">${gearHasD(it.id) ? '<canvas></canvas>' : `<img src="${gearIcon(it.id, it.r, it.r, gearD(it))}?v=${VER}" alt="">`}</div></div>`;
     paint(res.querySelector('.cfbig'), it.id, it.r);
     shown = performance.now(); last = 0; res.classList.add('on');
   }

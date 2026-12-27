@@ -21,7 +21,7 @@ const STATS = [
   { k: 'ppen',     n: 'Phys Pen',    f: 'p', basic: true, d: 'Share of enemy Physical DEF your attacks ignore.' },
   { k: 'mpen',     n: 'Magic Pen',   f: 'p', basic: true, d: 'Share of enemy Magical DEF your magic ignores.' },
   { k: 'spd',      n: 'Movement Speed', f: 'n', basic: true, d: 'How fast you walk (100 is normal). In the old Adventure, being faster than the enemy also gives extra actions.' },
-  { k: 'aspd',     n: 'Attack Speed',   f: 'p', basic: true, d: 'How often your basic attack can be used in Free Roam (100% is every 0.6 s).' },
+  { k: 'aspd',     n: 'Attack Speed',   f: 'p', basic: true, d: 'How often your basic attack can be used in Free Roam (at 100%: every 0.6 s with a sword; each weapon has its own time).' },
   { k: 'dodge',    n: 'Evasion',     f: 'p', basic: true, d: 'Chance to avoid a hit.' },
   { k: 'acc',      n: 'Accuracy',    f: 'p', basic: true, cardOnly: true, d: 'Cuts the enemy evasion against your attacks.' },
   { k: 'ddmg',     n: 'Domain DMG',  f: 'p', cardOnly: true, d: 'More damage dealt while your hero has a domain, on top of the domain matchup.' },

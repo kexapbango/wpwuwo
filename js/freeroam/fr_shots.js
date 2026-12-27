@@ -1,15 +1,14 @@
-// Free Roam flight and effects (FREEROAM 4): arrow, knife, orb and the spear thrust and sword slash flipbooks. Distances are screen px along the road, heights are px above the lane.
+// Free Roam flight and effects (FREEROAM 4; range, speed and lane: fr_attacks.js): arrow, knife, orb and the spear thrust and sword slash flipbooks. Distances are screen px along the road, heights are px above the lane.
 // freeroam.js calls create(), then later / fire / thrust / slash / update / draw / clear. Damage is applied through `land`. Loaded before js/freeroam/freeroam.js.
 (function () {
-  const KIND = { arrow: { range: 600, speed: 900 }, knife: { range: 380, speed: 900 }, default_orb: { range: 500, speed: 650 }, lance: { range: 500, speed: 650 } };
   // the 3rd Oracle's light lance: 256 px frames facing right, its center and hit point at (160, 128)
   const LANCE = { forming: { n: 8, cols: 4, fps: 32 }, flight: { n: 12, cols: 4, fps: 24 }, impact: { n: 10, cols: 5, fps: 32 } }, LANCE_SCALE = 0.8;
   const HAND = 70;           // launch height (the hands), rig design units
   const SPEAR_H = 45;        // height of the Warden's spear, rig design units
   const ARC = 100;           // arrow rise at full range, rig design units
   const DIP = 0.7;           // the knife flies level up to this share of its range
-  const LANE = 0.085, TOUCH = 42, MUZZLE = 42;
-  // sword slash flipbooks (HEROES[].slashFx): frames in a grid; x, y = the top-left corner from the feet, w, h, ang = its box (design units, degrees ccw), sized around the swing of the rig's own sword; delay = seconds before it shows, so it leads the blade slightly; hit = seconds to the hit
+  const TOUCH = 42, MUZZLE = 42;
+  // sword slash flipbooks (HEROES[].slashFx): frames in a grid; x, y = the top-left corner from the feet, w, h, ang = its box (design units, degrees ccw), sized around the swing of the rig's own sword; delay = seconds before it shows, so it leads the blade slightly; hit = the hit time the picture is drawn for
   const SLASH = { void: { src: 'assets/fx/slash_void.png', fw: 256, fh: 256, cols: 4, n: 16, fps: 60, hit: .1, delay: .033, x: -53, y: 314, w: 227, h: 428, ang: 26 } };
   SLASH.void_enh = Object.assign({}, SLASH.void, { src: 'assets/fx/slash_void_enhanced.png' });      // after Corvin's skill
   const THRUST = { fw: 512, fh: 256, cols: 5, n: 9, fps: 30, hit: 3, px: 51, tip: 359, back: 40, thick: 2.2 };      // tip = px from the pivot to the point on the hit frame
@@ -54,14 +53,14 @@
 
     const later = (sec, fn) => sec > 0 ? queue.push({ t: sec, fn }) : fn();
 
-    // a = { kind, shot, x, y (lane), sc (hero draw scale), dir, homing, th (heroThrown picture) }
+    // a = { kind, row (the hero's FRAttacks.of), shot, x, y (lane), sc (hero draw scale), dir, homing, th (heroThrown picture) }
     function fire(a) {
-      const k = KIND[a.kind] || KIND.arrow, x0 = a.x + a.dir * MUZZLE, h0 = HAND * a.sc, charged = a.shot.charged;
-      const pr = Object.assign({}, a, { x0, x: x0, h0, z: h0, d: 0, t: 0, y0: a.y, range: k.range, speed: k.speed * (charged ? 1.35 : 1), aim: 0, rise: 0 });
+      const k = a.row || FRAttacks.SHOT[a.kind] || FRAttacks.SHOT.arrow, x0 = a.x + a.dir * MUZZLE, h0 = HAND * a.sc, charged = a.shot.charged;
+      const pr = Object.assign({}, a, { x0, x: x0, h0, z: h0, d: 0, t: 0, y0: a.y, range: k.range, lane: k.lane, speed: k.speed * (charged ? 1.35 : 1), aim: 0, rise: 0 });
       if (a.kind === 'arrow') {                       // aims at the first enemy ahead in your lane; with none it lands at full range
         for (const tg of o.targets) {
           const D = (tg.x - x0) * a.dir;
-          if (!tg.dead && D > 0 && D <= k.range && Math.abs(tg.y - a.y) < LANE && (!pr.aim || D < pr.aim)) pr.aim = D;
+          if (!tg.dead && D > 0 && D <= k.range && Math.abs(tg.y - a.y) < k.lane && (!pr.aim || D < pr.aim)) pr.aim = D;
         }
         const u = (pr.aim || k.range) / k.range;
         pr.rise = ARC * a.sc * u * u * (charged ? 0.35 : 1);
@@ -92,7 +91,7 @@
       for (const tg of o.targets) {
         if (tg.dead || (pr.homing && tg !== pr.homing)) continue;
         if (tg.x < Math.min(prev, pr.x) - TOUCH || tg.x > Math.max(prev, pr.x) + TOUCH) continue;
-        if (!pr.homing && Math.abs(pr.y - tg.y) >= LANE) continue;
+        if (!pr.homing && Math.abs(pr.y - tg.y) >= pr.lane) continue;
         if (!hit || Math.abs(tg.x - prev) < Math.abs(hit.x - prev)) hit = tg;
       }
       if (hit) {
@@ -108,17 +107,17 @@
       return pr.d >= pr.range && (pr.kind === 'default_orb' || pr.kind === 'lance' || !!pr.homing);
     }
 
-    // the Warden's thrust: the flipbook follows `who` (x, y, z); hit() runs on the hit frame
-    function thrust(who, dir, sc, reach, crit, hit) {
-      thrusts.push({ who, dir, sc, reach, crit, t: 0 });
-      later(THRUST.hit / THRUST.fps, hit);
+    // the Warden's thrust: the flipbook follows `who` (x, y, z); hit() runs `delay` seconds after the press, on the hit frame
+    function thrust(who, dir, sc, reach, crit, hit, delay) {
+      thrusts.push({ who, dir, sc, reach, crit, t: THRUST.hit / THRUST.fps - delay });
+      later(delay, hit);
     }
 
-    // a sword slash: the flipbook follows `who`; hit() runs after the kind's `hit` seconds. rate = speed of the attack animation
-    function slash(who, dir, sc, kind, hit, rate) {
+    // a sword slash: the flipbook follows `who`; hit() runs `delay` seconds after the press. rate = speed of the attack animation
+    function slash(who, dir, sc, kind, hit, rate, delay) {
       const f = SLASH[kind];
-      slashes.push({ who, dir, sc, kind, t: -(f.delay || 0) / (rate || 1), dur: f.n / f.fps });
-      later(f.hit, hit);
+      slashes.push({ who, dir, sc, kind, t: -(f.delay || 0) / (rate || 1) - (delay - f.hit), dur: f.n / f.fps });
+      later(delay, hit);
     }
     function update(dt) {
       for (let i = queue.length - 1; i >= 0; i--) {
@@ -207,7 +206,7 @@
       }
       for (const t of thrusts) {
         const i = Math.floor(t.t * THRUST.fps), img = t.crit ? golden() : SPEAR;
-        if (i >= THRUST.n || !img || !ok(SPEAR)) continue;
+        if (i < 0 || i >= THRUST.n || !img || !ok(SPEAR)) continue;
         const u = (t.reach + 15 - THRUST.back) / THRUST.tip;
         ctx.save();
         ctx.translate(t.who.x + t.dir * THRUST.back - camX, t.who.y * H - t.who.z - SPEAR_H * t.sc);
@@ -218,13 +217,15 @@
       }
     }
 
+    // a cancelled attack of `who`: its thrust, slash and forming lance go; what already flies stays
+    const cancel = who => { for (const list of [thrusts, slashes, flashes]) for (let i = list.length - 1; i >= 0; i--) if (list[i].who === who) list.splice(i, 1); };
     const clear = () => { shots.length = stuck.length = thrusts.length = slashes.length = queue.length = flashes.length = 0; };
 
     // an enemy arrow flies the hero's arrow path: h0 = bow height, aim = distance to the hero ahead (0 = none)
-    const loft = (h0, aim, range, sc) => { const u = (aim || KIND.arrow.range) / KIND.arrow.range; return { kind: 'arrow', h0, aim, range, rise: aim ? ARC * sc * u * u : 0, full: true }; };
+    const loft = (h0, aim, range, sc) => { const u = (aim || FRAttacks.SHOT.arrow.range) / FRAttacks.SHOT.arrow.range; return { kind: 'arrow', h0, aim, range, rise: aim ? ARC * sc * u * u : 0, full: true }; };
 
-    return { loft, height, later, charge, fire, thrust, slash, update, draw, clear, shots, stuck, thrusts, slashes, flashes };
+    return { cancel, loft, height, later, charge, fire, thrust, slash, update, draw, clear, shots, stuck, thrusts, slashes, flashes };
   }
 
-  window.FRShots = { create, KIND };
+  window.FRShots = { create };
 })();
