@@ -1215,7 +1215,7 @@
     const paused = FRDebug.isOpen() || FRNet.isOpen() || Loading.busy();
     if (guest) guestFrame(dt);
     else {
-      if (friend && ts - friend.at > 1500) ally.pad = { x: 0, y: 0 };      // his phone went quiet: he stands still
+      if (friend) friendCheck();
       if (!paused) step(dt);      // the game waits while a panel or the loading screen is open
       if (ts - sentAt >= 1000 / 15 && FRNet.wantsState()) { sentAt = ts; FRNet.send(sync.pack(paused)); }
     }
@@ -1280,7 +1280,7 @@
     const look = me.facing * Math.min(110, W * 0.12);
     lookAhead += (look - lookAhead) * Math.min(1, dt * 3.5);
     camX += (Math.max(0, Math.min(Math.max(0, WORLD_LEN - W), me.x + lookAhead - W * 0.5)) - camX) * Math.min(1, dt * 8.5);
-    setText(infoEl, !alive ? 'Waiting for the host…' : `${def.name} · Lv ${mine ? guest.me.lv : guest.lv} · HP ${f.hp} / ${f.p.maxhp}`);
+    setText(infoEl, !alive || FRNet.status() ? FRNet.status() || 'Waiting for the host…' : `${def.name} · Lv ${mine ? guest.me.lv : guest.lv} · HP ${f.hp} / ${f.p.maxhp}`);
     hpFill.style.width = (100 * f.hp / f.p.maxhp) + '%';
     const kit = FRSkills.of(guest.me.p), label = kit ? kit.skill.label : '', cd = ally.fight.skillCd || 0;
     btnSkill.style.display = label ? '' : 'none';
@@ -1304,23 +1304,30 @@
   }
 
   // ---- co-op, the host's side: the friend's hero takes the companion slot (FREEROAM 7) ----
-  let friend = null;      // { def, p, seen, at } = his hero with his weapon, his build, the presses already done, when we last heard
+  let friend = null, friendLost = false;      // friend = { def, p, seen, at, away } = his hero with his weapon, his build, the presses already done, when we last heard
   const PRESS = ['attack', 'dash', 'skill'];
-  const hello = () => JSON.stringify({ hero: getHeroDef().id, weapon: heroHeld(getHeroDef()).it, p: fr.p, lv: FRDebug.heroLv(getHeroDef().id) });
+  const hello = () => JSON.stringify({ id: Date.now(), hero: getHeroDef().id, weapon: heroHeld(getHeroDef()).it, p: fr.p, lv: FRDebug.heroLv(getHeroDef().id) });
   function friendIn(text) {
     const m = JSON.parse(text), h = HEROES.find(h => h.id === m.hero);
     if (!h) return;
-    friend = { def: Object.assign({}, h, { net: m.weapon }), p: m.p, seen: [0, 0, 0], at: 0 };
+    friend = { def: Object.assign({}, h, { net: m.weapon }), p: m.p, seen: null, at: performance.now(), away: false };
     seatAlly(); hud();
   }
   function friendPad(text) {
     if (!friend) return;
     const [x, y, ...n] = JSON.parse(text);
+    friend.seen = friend.seen || n.slice(0, 3);      // the first message only sets the count: an old press is not replayed
     friend.at = performance.now();
     ally.pad = { x, y };
     PRESS.forEach((kind, i) => { if (n[i] > friend.seen[i] && !FRDebug.isOpen() && !FRNet.isOpen()) ally.press(kind); friend.seen[i] = n[i]; });
   }
-  function friendOut() { if (!friend) return; friend = null; seatAlly(); hud(); }
+  // lost = the database saw him drop; silent = his game stopped sending (app in the background)
+  function friendCheck() {
+    const away = friendLost || performance.now() - friend.at > 5000;
+    if (away !== friend.away) { friend.away = away; ally.buf = false; ally.foe = null; }
+    if (away || performance.now() - friend.at > 1500) ally.pad = { x: 0, y: 0 };      // quiet for a moment: he stands still
+  }
+  function friendOut() { friendLost = false; if (!friend) return; friend = null; seatAlly(); hud(); }
 
   function setup() {
     ctrl = null; aimed = null; swapCd = 0; allyFx.clear(); Object.assign(p, { dashN: 0, dashLocked: false });
@@ -1361,7 +1368,7 @@
     setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
 
   FRNet.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), onState: watch, onEnd: () => { stopWatching(); friendOut(); },
-    hello: () => (myHello = hello()), onFriend: friendIn, onPad: friendPad, onGone: friendOut });
+    hello: () => (myHello = hello()), onFriend: friendIn, onPad: friendPad, onGone: friendOut, onAway: lost => { friendLost = lost; } });
   let myHello = '';
 
   function open() {
@@ -1372,6 +1379,7 @@
     lastTs = 0;
     root.classList.add('on');
     raf = requestAnimationFrame(loop);
+    FRNet.resume();
   }
 
   function close() {

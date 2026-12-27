@@ -117,7 +117,7 @@
         a.x = Math.max(60, Math.min(env.len - 60, a.x + a.dx * v * dt)); a.y = Math.max(env.top, Math.min(env.bot, a.y + a.dy * v * .52 * dt / env.height()));
         return;
       }
-      if (a.remote) return drive(dt);
+      if (a.remote && !a.remote.away) return drive(dt);      // away: the AI plays the friend's hero until he is back
       const l = env.leader(), hold = a.mode === 'hold', R = range(), tank = def().role === 'tank';
       const share = f.hp / f.p.maxhp, mine = env.leaderHp(), was = a.low;
       a.low = a.low ? share <= NEAR.ok : share < NEAR.low;

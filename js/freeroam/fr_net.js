@@ -2,10 +2,15 @@
 // The Firebase SDK is loaded only when the panel is first opened, so solo play stays offline.
 // Database: rooms/CODE = { host, ver, guest, ping: { q, a, ms }, s, pad: { me, in } }. The guest writes q, the host copies it to a; s = the state;
 // me = the friend's hero and build, in = his stick and presses (both written by the guest only). Each is one string.
+// A lost connection does not end the room: the database sets away (host) or pad/away (guest), and coming back clears it.
+// Only Leave room / Exit removes things. The room is also remembered on the device, so a reloaded page can rejoin for GRACE.
 (function () {
   const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
   const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';      // no O/0, I/1
   const LEN = 6, EVERY = 1000, LOST = 3500;
+  const GRACE = 60000, SAVE = 'wb_coop';      // [DRAFT] how long a lost host is waited for
+  const remember = v => { try { v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch (e) {} };
+  const recall = () => { try { const v = JSON.parse(localStorage.getItem(SAVE)); return v && Date.now() - v.at < GRACE ? v : null; } catch (e) { return null; } };
 
   const st = document.createElement('style');
   st.textContent = `
@@ -59,17 +64,25 @@
 
   function enter(code, host) {
     const ref = db.ref('rooms/' + code);
-    const r = room = { code, host, me: host ? '' : hooks.hello(), ref, offs: [], timer: 0, peer: false, ms: null, heard: 0, sent: new Map(), n: 0 };
+    const r = room = { code, host, me: host ? '' : hooks.hello(), ref, offs: [], timer: 0, beat: 0, offline: false, peerAway: false, awayAt: 0, peer: false, ms: null, heard: 0, sent: new Map(), n: 0 };
     const on = (path, fn) => { const at = path.startsWith('.') ? db.ref(path) : ref.child(path), cb = at.on('value', s => { if (room === r) fn(s.val()); }, e => { err = why(e); paint(); }); r.offs.push(() => at.off('value', cb)); };
     // Firebase drops our entry when the connection is lost (the app was in the background): write it again on every connect
     on('.info/connected', async up => {
+      r.offline = !up;
       if (!up) { msg = 'Connection lost, reconnecting…'; paint(); return; }
       msg = '';
       try {
-        if (host) { await ref.update({ host: user.uid, ver: VER }); if (room === r) await ref.onDisconnect().remove(); }      // the rules want the room to exist first
-        else {
+        // the rules want the room to exist before anything is set to happen on disconnect
+        if (host) {
+          await ref.update({ host: user.uid, ver: VER });
+          if (room !== r) return;
+          await ref.child('away').remove(); await ref.child('away').onDisconnect().set(true);
+        } else {
+          if ((await ref.child('host').get()).val() === null) throw new Error('The host left the room.');
           await claim(ref);
-          if (room === r) { await ref.child('pad').onDisconnect().remove(); await ref.child('guest').onDisconnect().remove(); await ref.child('pad/me').set(r.me); }
+          if (room !== r) return;
+          await ref.child('pad/away').onDisconnect().set(true);
+          await ref.child('pad/away').remove(); await ref.child('pad/me').set(r.me);
         }
       } catch (e) { if (room === r) { leave(); err = why(e); } }
       paint();
@@ -78,10 +91,15 @@
       on('guest', g => { r.peer = !!g; if (!g) { r.ms = null; hooks.onGone(); } paint(); });
       on('pad/me', s => { if (s) hooks.onFriend(s); });
       on('pad/in', s => { if (s) hooks.onPad(s); });
+      on('pad/away', a => { r.peerAway = !!a; hooks.onAway(!!a); paint(); });
       on('ping/q', n => { if (n != null && r.peer) ref.child('ping/a').set(n).catch(() => {}); });
       on('ping/ms', ms => { r.ms = ms; paint(); });
     } else {
-      on('host', h => { if (h) { r.peer = true; paint(); } else if (r.peer) { leave(); err = 'The host left the room.'; paint(); } });
+      on('away', a => {
+        r.peerAway = !!a; r.awayAt = a ? performance.now() : 0;
+        msg = a ? 'The host lost connection, waiting…' : ''; paint();
+      });
+      on('host', h => { if (h) { r.peer = true; paint(); } else if (r.peer) ended('The host left the room.'); });
       on('ping/a', n => {
         const t = r.sent.get(n);
         if (t === undefined) return;
@@ -93,13 +111,30 @@
       r.heard = performance.now();
       r.timer = setInterval(() => {
         const now = performance.now(), n = Date.now();      // a new number even after rejoining
+        if (r.awayAt && !r.offline && now - r.awayAt > GRACE) { ended('The host did not come back.'); return; }
         r.sent.set(n, now);
         for (const [k, t] of r.sent) if (now - t > 10000) r.sent.delete(k);
         ref.child('ping/q').set(n).catch(() => {});
         if (now - r.heard > LOST && r.ms !== null) { r.ms = null; paint(); }
       }, EVERY);
     }
+    const beat = () => remember({ code, host, at: Date.now() });
+    beat(); r.beat = setInterval(beat, EVERY);
     paint();
+  }
+
+  // a page that was reloaded or closed a moment ago goes back into its room
+  async function resume() {
+    const v = recall();
+    if (!v || room || typeof FIREBASE_CONFIG === 'undefined' || !FIREBASE_CONFIG) return;
+    try {
+      await load();
+      if (!user || room) return;
+      const d = (await db.ref('rooms/' + v.code).get()).val();
+      if (room) return;
+      if (!d || d.ver !== VER || (v.host ? d.host !== user.uid : !d.host || (d.guest && d.guest !== user.uid))) { remember(null); return; }
+      enter(v.code, v.host);
+    } catch (e) { err = why(e); paint(); }
   }
 
   // take the one guest place, or keep it if it is already ours
@@ -124,15 +159,20 @@
     enter(code, false);
   });
 
+  // the room ended on the other side: say why, even with the panel closed
+  function ended(text) { leave(); err = text; root.classList.add('on'); paint(); }
+
   function leave() {
     const r = room;
     if (!r) return;
     room = null; msg = ''; pending = 0;
+    remember(null); clearInterval(r.beat);
     hooks.onEnd();
     clearInterval(r.timer); r.offs.forEach(f => f());
     const mine = r.host ? r.ref : r.ref.child('guest');
-    if (!r.host) { r.ref.child('pad').onDisconnect().cancel().catch(() => {}); r.ref.child('pad').remove().catch(() => {}); }      // while we are still the guest
+    if (!r.host) r.ref.child('pad').remove().catch(() => {});      // while we are still the guest
     mine.onDisconnect().cancel().catch(() => {});
+    r.ref.child(r.host ? 'away' : 'pad/away').onDisconnect().cancel().catch(() => {});
     mine.remove().catch(() => {});
     paint();
   }
@@ -166,7 +206,7 @@
       input.oninput = () => { typed = input.value; };
       kids.push(el('div', 'Signed in as ' + (user.displayName || user.email)), line(button('Create room', create, busy)), line(input, button('Join', join, busy)));
     } else {
-      if (room.host) kids.push(el('div', 'Send this code to your friend'), el('b', room.code, 'code'), el('div', room.peer ? 'Friend joined.' : 'Waiting for your friend…'));
+      if (room.host) kids.push(el('div', 'Send this code to your friend'), el('b', room.code, 'code'), el('div', !room.peer ? 'Waiting for your friend…' : room.peerAway ? 'Friend lost connection. The AI plays their hero.' : 'Friend joined.'));
       else kids.push(el('div', 'Joined room ' + room.code));
       if (room.peer) kids.push(el('div', ping ? 'Ping ' + ping : 'No answer yet (is the other game on screen?)'));
       kids.push(line(button('Leave room', leave)));
@@ -188,7 +228,7 @@
   function close() { if (root) root.classList.remove('on'); }
 
   // o = { root: the Free Roam screen, bar: its top-right HUD, before: the button it goes before, onState(text), onEnd(),
-  //       hello() -> text (the friend's hero), onFriend(text), onPad(text), onGone() (host: the friend left) }
+  //       hello() -> text (the friend's hero), onFriend(text), onPad(text), onGone() (host: the friend left), onAway(lost) (host) }
   function mount(o) {
     hooks = o;
     btn = el('button', '2P', 'frTog'); btn.type = 'button'; btn.id = 'frNetBtn'; btn.onclick = open;
@@ -198,5 +238,7 @@
     root.appendChild(box); o.root.appendChild(root);
   }
 
-  window.FRNet = { mount, open, close, isOpen, leave, wantsState, send, sendPad };
+  const status = () => msg;
+
+  window.FRNet = { mount, open, close, isOpen, leave, wantsState, send, sendPad, resume, status };
 })();
