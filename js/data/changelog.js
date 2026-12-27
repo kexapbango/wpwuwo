@@ -1,6 +1,11 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '11z', lines: [
+    'Free Roam: you walk while attacking. Hold ATK to keep facing your target and back away.',
+    'A basic attack no longer pushes you forward.',
+    'Smite, Judgement and Void Pillar are back to full size.',
+  ] },
   { v: '11y', lines: [
     'Free Roam: characters, enemies and their effects are smaller, so the road has more room.',
     'A light drag walks, a far drag runs. Moving up and down the road is slower.',

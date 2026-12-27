@@ -54,6 +54,12 @@ const Rig = (() => {
     for (const o of mk.o) { const w = unmap(add(val(an, o, t, loop), oAdd && oAdd[o[0]]), o[1] >= 0 ? bones[o[1]] : null); w.z = o[4]; w.n = an.tn[o[2]]; out.push(w); }
     return out.sort((p, q) => p.z - q.z);
   }
+  // the legs of walk pose `an` under another pose: they keep its draw order and move along with its body
+  const LEG = /^(Left|Right) Leg$/;
+  function stepping(objs, an, t) {
+    const walk = pose(an, t, true), body = list => list.find(o => o.n === 'Body'), a = body(objs), b = body(walk), dx = a && b ? a.x - b.x : 0;
+    return objs.map(o => { const w = LEG.test(o.n) && walk.find(q => q.n === o.n); return w ? Object.assign(w, { x: w.x + dx, z: o.z }) : o; });
+  }
   function paintWeapon(ctx, o, wp, x, feet, face, S, alpha) {       // the weapon picture at the weapon part's pivot (the hand), turned and scaled by the fit
     const im = wp.img; if (!ok(im)) return;
     ctx.save(); ctx.globalAlpha = alpha * (wp.always ? 1 : o.a);
@@ -182,9 +188,9 @@ const Rig = (() => {
     dur: (id, an) => get(id, an).len / 1000,                 // length of an animation in seconds
     top: id => RIGS[id].bb[2],                                // height of the idle pose above the feet (design units)
     box: id => RIGS[id].bb,                                   // [left, right, top] of the idle pose around the feet origin
-    draw(ctx, id, an, t, loop, x, feet, turn, u, flash, ov, wp) {
+    draw(ctx, id, an, t, loop, x, feet, turn, u, flash, ov, wp, legs) {      // legs = { an, t }: the legs walk under `an`
       if (!ready(id)) return; const m = RIGS[id], a = get(id, an), face = (m.mir !== !!turn) ? -1 : 1, S = u * m.s;
-      const objs = pose(a, t * 1000, loop, ov), base = ctx.globalAlpha;
+      const objs = legs ? stepping(pose(a, t * 1000, loop, ov), get(id, legs.an), legs.t * 1000) : pose(a, t * 1000, loop, ov), base = ctx.globalAlpha;
       ctx.imageSmoothingQuality = 'high';
       paint(ctx, id, objs, x, feet, face, S, base, wp);
       if (flash > 0) { ctx.globalCompositeOperation = 'lighter'; paint(ctx, id, objs, x, feet, face, S, base * flash, wp); ctx.globalCompositeOperation = 'source-over'; }

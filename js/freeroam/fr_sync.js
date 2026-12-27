@@ -8,7 +8,7 @@
   //       walk: { x, top, bot, len }, echo() -> host: [last pad number, ms since it came, the friend's haste, screen height] }
   function create(c) {
     const { p, ally, fr, targets, lists } = c;
-    const BODY = ['x', 'y', 'z', 'facing', 'anim', 'animT', 'loop', 'hurtT'];
+    const BODY = ['x', 'y', 'z', 'facing', 'anim', 'animT', 'loop', 'hurtT', 'legs'];
     const FIGHT = ['hp', 'down', 'guard', 'stealth', 'enhT'];
     const FOE = ['id', 'name', 'sc', 'ai', 'x', 'y', 'facing', 'curHp', 'hp', 'lv', 'tier', 'st', 'stT', 'moving', 'rush', 'dead', 'deadT', 'flash', 'hurtT', 'atkT', 'off', 'animT', 'stunT', 'vulnT', 'paraT', 'blindT'];
     const SHOT = ['kind', 'x', 'y', 'z', 'd', 't', 'dir', 'sc', 'range', 'speed', 'rise', 'aim', 'h0', 'full'];
@@ -73,26 +73,27 @@
     function reset() { sent.clear(); path.length = 0; echo = own = null; for (const o of [p, ally]) o.netX = o.netAt = undefined; }
 
     // the friend's own hero: the host's position plus the steps taken since the stick position the host has used
-    // me = { x, y (the stick), spd, ranged }
+    // me = { x, y (the stick), spd, held, atk (his attack animation) }
     function walk(dt, me) {
       if (ally.dashT) { path.length = 0; own = null; return null; }      // a dash is the host's alone
       const [seen, since, haste, height] = echo, now = performance.now(), w = c.walk;
-      const free = !ally.fight.down && (ally.anim === 'idle' || ally.anim === 'walk' || ally.anim === 'run'), shooting = me.ranged && ally.anim === 'attack';
+      const free = !ally.fight.down && (ally.anim === 'idle' || ally.anim === 'walk' || ally.anim === 'run'), attacking = !ally.fight.down && ally.anim === me.atk;
       const moving = Math.hypot(me.x, me.y) > .1, g = FRMove.gait(me.x, me.y);
-      if (moving && (free || shooting)) {
-        const k = me.spd / 100 * haste * (shooting ? .92 : 1) * dt;
-        const s = shooting ? me : g;
-        path.push([now, s.x * w.x * k, s.y * w.x * FRMove.depth() * k / height]);
+      const slow = FRMove.stroll(me.x, me.y), v = attacking || me.held ? slow : g;
+      if (moving && (free || attacking)) {
+        const k = me.spd / 100 * haste * dt;
+        path.push([now, v.x * w.x * k, v.y * w.x * FRMove.depth() * k / height]);
       }
+      const back = v.x * ally.facing < 0 ? -1 : 1;
       const left = sent.get(seen), from = Math.max(left === undefined ? now : left + since, now - 1200);
       while (path.length && path[0][0] <= from) path.shift();
       let x = ally.netX, y = ally.netY;
       for (const [, dx, dy] of path) { x += dx; y += dy; }
       if (free) {
-        const anim = !moving ? 'idle' : g.walk ? 'walk' : 'run';
+        const anim = !moving ? 'idle' : me.held || g.walk ? 'walk' : 'run';
         if (!own || own.anim !== anim) own = { anim, t: moving || !own ? 0 : ally.animT };
-        ally.anim = anim; ally.animT = own.t += dt; ally.loop = true;
-        if (Math.abs(me.x) > .08) ally.facing = me.x > 0 ? 1 : -1;
+        ally.anim = anim; ally.animT = own.t += me.held && anim === 'walk' ? dt * back : dt; ally.loop = true;
+        if (!me.held && Math.abs(me.x) > .08) ally.facing = me.x > 0 ? 1 : -1;
       } else own = null;
       return [Math.max(60, Math.min(w.len - 60, x)), Math.max(w.top, Math.min(w.bot, y))];
     }
@@ -143,7 +144,11 @@
         const [x, y] = o === ally && mine ? mine : [o.netX + o.netVX * lead, o.netY + o.netVY * lead];
         o.x += (x - o.x) * g; o.y += (y - o.y) * g;
       }
-      for (const o of [p, ally]) { o.animT += dt; o.hurtT = Math.max(0, o.hurtT - dt); }
+      for (const o of [p, ally]) {
+        const back = o.netVX * o.facing < 0 ? -1 : 1;      // a backward walk runs its clock down
+        o.animT += dt * (o.anim === 'walk' ? back : 1); o.hurtT = Math.max(0, o.hurtT - dt);
+        if (o.legs) o.legs.t += dt * back;
+      }
       for (const f of [fr, ally.fight]) if (f.guard > 0) f.guard = Math.max(0, f.guard - dt);
       for (const t of targets) { t.animT += dt; t.atkT += dt; t.stT += dt; if (t.dead) t.deadT += dt; t.flash = Math.max(0, t.flash - dt * 5.2); t.hurtT = Math.max(0, t.hurtT - dt); }
       for (const f of [c.fx, c.allyFx]) {

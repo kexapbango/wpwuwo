@@ -12,7 +12,7 @@
 
     // spot = the centre { x, y }; hit(tg) deals one hit
     const cast = (spot, hit) => list.push({ x: spot.x, y: spot.y, hit, t: 0, n: 0 });
-    const inside = (tg, a) => !tg.dead && !tg.boss && Math.abs(tg.x - a.x) <= RULE.r && Math.abs(tg.y - a.y) <= RULE.ry;
+    const inside = (tg, a) => !tg.dead && !tg.boss && Math.abs(tg.x - a.x) <= FRMove.full(RULE.r) && Math.abs(tg.y - a.y) <= RULE.ry;
 
     function update(dt) {
       for (let i = list.length - 1; i >= 0; i--) {
@@ -45,7 +45,7 @@
       let f = Math.floor((a.t - from) * FPS);
       f = kind === 'loop' ? f % SHEET.loop : Math.min(SHEET[kind] - 1, f);
       if (!im.complete || !im.naturalWidth) return;
-      const s = H * SIZE;
+      const s = FRMove.full(H * SIZE);
       ctx.drawImage(Sheets.pic(im), (f % COLS) * CELL, Math.floor(f / COLS) * CELL, CELL, CELL, a.x - camX - s / 2, a.y * VH - s * FOOT / CELL, s, s);
     }
 

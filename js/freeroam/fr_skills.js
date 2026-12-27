@@ -96,7 +96,7 @@
       skill: {
         label: 'SMITE', cd: 8, stun: 1.5, debuff: 4.5, range: 560,
         ally: { busy: .5 },      // a companion casts it by herself, when an enemy her command chose is in reach (s = her cast time)
-        // [DRAFT] half width along the road and depth. Inside r / judge: all of it. Out to the outer size: half damage, stun and debuffs
+        // [DRAFT] half width along the road (full size, FRMove.full) and depth. Inside r / judge: all of it. Out to the outer size: half damage, stun and debuffs
         area: { r: 115, judge: 175, ry: .09, outer: 200, outerJudge: 300, outerRy: .14 },
         // c.targets = what it can be aimed at, c.area = what it can hit (default: the same)
         cast(c) {
@@ -108,7 +108,7 @@
           const judge = Math.random() < (p.smJudge || .3) || (p.smite.guar && !!F.k.smiteFail);
           F.k.smiteFail = !judge;
           // it is cast where he stands now and stays there: whoever is inside when it lands takes it, so it can be walked out of
-          const spot = { x: main.x, y: main.y }, A = this.area, r = judge ? A.judge : A.r, out = judge ? A.outerJudge : A.outer;
+          const spot = { x: main.x, y: main.y }, A = this.area, r = FRMove.full(judge ? A.judge : A.r), out = FRMove.full(judge ? A.outerJudge : A.outer);
           c.smiteFx(spot, judge);
           c.later(SmiteFX.HIT[judge ? 'judge' : 'smite'], () => {
             const inside = (t, w, d) => Math.abs(t.x - spot.x) <= w && Math.abs(t.y - spot.y) <= d;

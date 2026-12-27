@@ -270,6 +270,8 @@
     anim: 'idle', animT: 0, loop: true,
     act: null,
     bufAtk: false,
+    held: false,      // ATK is held down: the facing stays
+    legs: null,       // { an: 'walk', t } while he walks under his own attack
     hurtT: 0,
     dashCd: 0,
     safeT: 0,
@@ -508,8 +510,8 @@
     fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); pillars.clear(); bursts.clear(); foeArrows.length = 0; aimed = null;
     const other = id => id === 'you' ? 'ally' : id === 'ally' ? 'you' : id;      // enemies stay on the same hero
     for (const t of targets) { t.tgt = other(t.tgt); t.aim = other(t.aim); t.taunter = other(t.taunter); if (t.hits) t.hits = Object.fromEntries(Object.entries(t.hits).map(([k, v]) => [other(k), v])); }
-    Object.assign(p, { act: null, bufAtk: false, vx: 0, vy: 0, z: 0, hurtT: 0, safeT: 0, anim: fr.down ? 'die' : 'idle', animT: fr.down ? 9 : 0, loop: !fr.down });
-    Object.assign(ally, { anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, back: 0 }); ally.command(ally.mode);
+    Object.assign(p, { act: null, bufAtk: false, legs: null, vx: 0, vy: 0, z: 0, hurtT: 0, safeT: 0, anim: fr.down ? 'die' : 'idle', animT: fr.down ? 9 : 0, loop: !fr.down });
+    Object.assign(ally, { legs: null, anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, back: 0 }); ally.command(ally.mode);
     swapCd = FRDebug.tune('swap', 5);
     hud();
   }
@@ -521,7 +523,7 @@
     else (h.id === 'ally' ? ally.fight : fr).enemyHit(tg);
   }
 
-  function startAct(kind) {
+  function startAct(kind, chained) {      // chained = the queued next swing: it keeps the facing
     if (guest) { guest.presses[PRESS.indexOf(kind)]++; sendPad(true); return; }
     if (fr.down) return;
     if (kind === 'dash') {
@@ -573,14 +575,11 @@
     const spr = def.spr;
     const hasRig = typeof Rig !== 'undefined' && !def.legacy;
     const inp = readInput();
-    const moving = Math.hypot(inp.x, inp.y) > 0.15;
-    const baseAn = typeof attackAnim === 'function' ? attackAnim(def) : 'attack';
-    const useRunShoot = moving && hasRig && Rig.has(spr, 'run_shoot');
-    const an = useRunShoot ? 'run_shoot' : baseAn;
+    const an = typeof attackAnim === 'function' ? attackAnim(def) : 'attack';
     const dur = fr.attackTime();                                  // Attack Speed sets how fast you attack
     const rate = hasRig ? Math.max(1, Rig.dur(spr, an) / dur) : 1;
-    if (Math.abs(inp.x) > 0.1) p.facing = inp.x > 0 ? 1 : -1;
-    p.act = { kind: 'attack', anim: an, freeMove: useRunShoot, t: 0, dur, rate, dx: useRunShoot ? 0 : p.facing * 90, dy: 0 };
+    if (!chained && Math.abs(inp.x) > 0.1) p.facing = inp.x > 0 ? 1 : -1;
+    p.act = { kind: 'attack', anim: an, t: 0, dur, rate, dx: 0 };
     p.anim = an; p.animT = 0; p.loop = false;
     fr.attack();
   }
@@ -603,6 +602,16 @@
   }
 
   const moveMul = () => fr.p.spd / 100 * fr.haste();      // Movement Speed: 100 = the pace above
+
+  // one step toward a wanted speed, speeding up or slowing down
+  function steer(tvx, tvy, dt) {
+    p.vx = approach(p.vx, tvx, (Math.abs(tvx) > Math.abs(p.vx) ? ACCEL : FRICTION) * dt);
+    p.vy = approach(p.vy, tvy, (Math.abs(tvy) > Math.abs(p.vy) ? ACCEL : FRICTION) * dt);
+    p.x += p.vx * dt;
+    p.y += (p.vy / VH) * dt;
+  }
+  // the walk cycle's clock step: with the ground covered, backwards when he backs away
+  const stepTime = dt => dt * Math.max(.6, Math.hypot(p.vx, p.vy / FRMove.depth()) / MOVE_SPEED_X / FRMove.WALK) * (p.vx * p.facing < -5 ? -1 : 1);
 
   function step(dt) {
     if (shakeT > 0) shakeT = Math.max(0, shakeT - dt);
@@ -631,6 +640,8 @@
 
     const inp = fr.down ? { x: 0, y: 0 } : readInput();
     const moving = Math.hypot(inp.x, inp.y) > 0.1;
+    const legT = p.legs ? p.legs.t : 0;
+    p.legs = null;
 
     if (fr.down) {
       p.animT += dt;
@@ -648,20 +659,13 @@
           p.afterT = 0.045;
           ghosts.push({ x: p.x, y: p.y, z: p.z, facing: p.facing, anim: p.anim, animT: p.animT, loop: p.loop, t: 0, dur: 0.2 });
         }
-      } else if (p.act.freeMove) {
-        const tvx = inp.x * MOVE_SPEED_X * moveMul() * 0.92;
-        const tvy = inp.y * MOVE_SPEED_X * FRMove.depth() * moveMul() * 0.92;
-        p.vx = approach(p.vx, tvx, (Math.abs(tvx) > Math.abs(p.vx) ? ACCEL : FRICTION) * dt);
-        p.vy = approach(p.vy, tvy, (Math.abs(tvy) > Math.abs(p.vy) ? ACCEL : FRICTION) * dt);
-        p.x += p.vx * dt;
-        p.y += (p.vy / VH) * dt;
-        if (Math.abs(inp.x) > 0.08) p.facing = inp.x > 0 ? 1 : -1;
+      } else if (p.act.kind === 'attack') {      // walks while he swings, facing where he attacks
+        const g = FRMove.stroll(inp.x, inp.y);
+        steer(g.x * MOVE_SPEED_X * moveMul(), g.y * MOVE_SPEED_X * FRMove.depth() * moveMul(), dt);
+        if (Math.hypot(p.vx, p.vy) > 22) p.legs = { an: 'walk', t: legT + stepTime(dt) };
         p.z = 0;
       } else {
-        const k = Math.max(0, 1 - p.act.t / p.act.dur);
-        p.vx = p.act.dx * k * 0.65;
-        p.vy = 0;
-        p.x += p.vx * dt;
+        p.vx = p.vy = 0;
         p.z = p.act.kind === 'skill' ? Math.sin(Math.min(1, p.act.t / p.act.dur) * Math.PI) * 20 : 0;
       }
       p.anim = p.act.anim;
@@ -675,24 +679,20 @@
         p.bufAtk = false;
         p.act = null;
         p.z = 0;
-        if (chainAtk) startAct('attack');
+        if (chainAtk) startAct('attack', true);
         else { p.anim = !moving ? 'idle' : FRMove.gait(inp.x, inp.y).walk ? 'walk' : 'run'; p.animT = 0; p.loop = true; }
       }
     } else {
       p.z = 0;
-      const g = FRMove.gait(inp.x, inp.y);
-      const tvx = g.x * MOVE_SPEED_X * moveMul();
-      const tvy = g.y * MOVE_SPEED_X * FRMove.depth() * moveMul();
-      p.vx = approach(p.vx, tvx, (Math.abs(tvx) > Math.abs(p.vx) ? ACCEL : FRICTION) * dt);
-      p.vy = approach(p.vy, tvy, (Math.abs(tvy) > Math.abs(p.vy) ? ACCEL : FRICTION) * dt);
-      p.x += p.vx * dt;
-      p.y += (p.vy / VH) * dt;
+      // ATK held between swings: he still walks and keeps his facing
+      const g = p.held ? Object.assign(FRMove.stroll(inp.x, inp.y), { walk: true }) : FRMove.gait(inp.x, inp.y);
+      steer(g.x * MOVE_SPEED_X * moveMul(), g.y * MOVE_SPEED_X * FRMove.depth() * moveMul(), dt);
       if (Math.hypot(p.vx, p.vy) > 22) {
-        if (Math.abs(inp.x) > 0.08) p.facing = inp.x > 0 ? 1 : -1;
+        if (!p.held && Math.abs(inp.x) > 0.08) p.facing = inp.x > 0 ? 1 : -1;
         const an = g.walk || (!g.x && !g.y && p.anim === 'walk') ? 'walk' : 'run';      // slowing down keeps the gait
         if (p.anim !== an) { p.anim = an; p.animT = 0; p.loop = true; }
         const pace = Math.hypot(p.vx, p.vy / FRMove.depth()) / MOVE_SPEED_X;      // 1 = a plain run
-        p.animT += dt * (an === 'walk' ? Math.max(.6, pace / FRMove.WALK) : Math.max(.75, pace));
+        p.animT += an === 'walk' ? stepTime(dt) : dt * Math.max(.75, pace);
         if (an === 'run' && Math.random() < dt * 9) spawnDust(p.x - p.facing * 12, p.y, 1, 'rgba(235,218,185,0.6)');
       } else {
         if (p.anim !== 'idle') { p.anim = 'idle'; p.animT = 0; p.loop = true; }
@@ -975,16 +975,17 @@
 
   // nothing can hurt you: the hero fades to white and back, on the spare canvas like a warning
   function drawGuarded(id, an, x, y, sc, wp, who = p, f = fr) {
+    const legs = who.legs;
     const half = 260 * sc, up = 340 * sc, h = up + 60 * sc, pw = Math.ceil(half * 2 * dpr), ph = Math.ceil(h * dpr);
     if (FRGfx.low()) {
       FRGfx.ring(ctx, '#ffffff', .5 - .5 * Math.cos(Math.PI * 8 * f.guard), x, y, sc);
-      Rig.draw(ctx, id, an, who.animT, who.loop, x, y, who.facing < 0, sc, who.hurtT * 3, null, wp);
+      Rig.draw(ctx, id, an, who.animT, who.loop, x, y, who.facing < 0, sc, who.hurtT * 3, null, wp, legs);
       return;
     }
     if (spare.width < pw || spare.height < ph) { spare.width = Math.max(spare.width, pw); spare.height = Math.max(spare.height, ph); }
     sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, spare.width, spare.height);
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    Rig.draw(sctx, id, an, who.animT, who.loop, half, up, who.facing < 0, sc, who.hurtT * 3, null, wp);
+    Rig.draw(sctx, id, an, who.animT, who.loop, half, up, who.facing < 0, sc, who.hurtT * 3, null, wp, legs);
     sctx.globalCompositeOperation = 'source-atop'; sctx.globalAlpha = .8 * (.5 - .5 * Math.cos(Math.PI * 8 * f.guard)); sctx.fillStyle = '#ffffff';
     sctx.fillRect(0, 0, half * 2, h);
     sctx.globalCompositeOperation = 'source-over'; sctx.globalAlpha = 1;
@@ -1011,7 +1012,7 @@
     ctx.fillStyle = 'rgba(0, 0, 0, 0.36)'; ctx.beginPath(); ctx.ellipse(x, y, 34 * sc, 11 * sc, 0, 0, Math.PI * 2); ctx.fill();
     if (f.stealth > 0) ctx.globalAlpha = .3;
     if (f.guard > 0 && !f.down && !(f.stealth > 0)) drawGuarded(def.spr, an, x, y, sc, wp, ally, f);
-    else Rig.draw(ctx, def.spr, an, ally.animT, ally.loop, x, y, ally.facing < 0, sc, ally.hurtT * 3, null, wp);
+    else Rig.draw(ctx, def.spr, an, ally.animT, ally.loop, x, y, ally.facing < 0, sc, ally.hurtT * 3, null, wp, ally.legs);
     ctx.globalAlpha = 1;
     const by = y - Rig.top(def.spr) * sc - 10;
     ctx.fillStyle = 'rgba(18,13,9,0.78)'; ctx.fillRect(x - 33, by - 1, 66, 8);
@@ -1064,7 +1065,7 @@
       ctx.save();
       if (fr.stealth > 0) ctx.globalAlpha = .3;      // hidden: faint
       if (fr.guard > 0 && !fr.down && !(fr.stealth > 0)) drawGuarded(def.spr, an, hx, hy - p.z, sc, wp);
-      else Rig.draw(ctx, def.spr, an, p.animT, p.loop, hx, hy - p.z, p.facing < 0, sc, p.hurtT * 3, null, wp);
+      else Rig.draw(ctx, def.spr, an, p.animT, p.loop, hx, hy - p.z, p.facing < 0, sc, p.hurtT * 3, null, wp, p.legs);
       ctx.restore();
     } else {
       ctx.fillStyle = '#f5d98e';
@@ -1223,7 +1224,7 @@
     for (const b of bolts) {
       const f = SMITE_FX[b.kind];
       if (!imgOk(f.img)) continue;
-      const i = Math.min(f.n - 1, Math.floor(b.t * 24)), u = H * f.size, x = b.x - camX, y = b.y * VH;
+      const i = Math.min(f.n - 1, Math.floor(b.t * 24)), u = FRMove.full(H * f.size), x = b.x - camX, y = b.y * VH;
       ctx.drawImage(Sheets.pic(f.img), (i % f.cols) * f.fw, Math.floor(i / f.cols) * f.fh, f.fw, f.fh, x - f.ax * u, y - f.ay * u, f.fw * u, f.fh * u);
       if (b.kind === 'judge') SmiteFX.shafts(ctx, b.t - SmiteFX.HIT.judge, x, y, u);
       // rays and flash only when the strike is in this view (your screen, or the companion's window)
@@ -1303,7 +1304,7 @@
       guest.watch = FRNet.watching();
       for (const e of [btnAtk, btnSkill, btnDash, cmdEl]) e.classList.add('frWatchHide');
       root.classList.add('guest'); root.classList.toggle('watching', guest.watch);
-      joy.id = null; joy.dx = joy.dy = 0; keys.clear(); p.act = null;
+      joy.id = null; joy.dx = joy.dy = 0; keys.clear(); p.act = null; p.held = false; p.legs = null;
       FRDebug.close(); FRNet.close();
     }
     sync.apply(text);
@@ -1319,7 +1320,7 @@
   // the stick and the press counts: at once on a change (20 a second at most), and every 0.4 s so the host knows we are here
   function sendPad(press) {
     const inp = readInput(), now = performance.now();
-    const state = JSON.stringify([+inp.x.toFixed(2), +inp.y.toFixed(2), ...guest.presses]);
+    const state = JSON.stringify([+inp.x.toFixed(2), +inp.y.toFixed(2), ...guest.presses, +p.held]);
     if (!press && !(state !== guest.sent && now - guest.at >= 50) && now - guest.at < 400) return;
     guest.sent = state; guest.at = now;
     FRNet.sendPad(state.slice(0, -1) + ',' + ++guest.n + ']');      // the number makes every message a new value
@@ -1333,7 +1334,7 @@
   root.appendChild(camBtn);
   function guestFrame(dt) {
     const mine = guest.mine && ally.on;
-    const alive = sync.view(dt, mine && !FRNet.status() ? { ...readInput(), spd: guest.me.p.spd, ranged: isRanged(ally.def()) } : null);
+    const alive = sync.view(dt, mine && !FRNet.status() ? { ...readInput(), spd: guest.me.p.spd, held: p.held, atk: typeof attackAnim === 'function' ? attackAnim(ally.def()) : 'attack' } : null);
     if (!guest.watch) sendPad();
     const other = mine || (guest.watch && guest.eye && ally.on);      // whom the camera follows
     camBtn.hidden = !(guest.watch && guest.mate);
@@ -1379,15 +1380,15 @@
     if (!friend) return;
     const [x, y, ...n] = JSON.parse(text);
     friend.seen = friend.seen || n.slice(0, 3);      // the first message only sets the count: an old press is not replayed
-    friend.at = performance.now(); friend.n = n[3];
-    ally.pad = { x, y };
+    friend.at = performance.now(); friend.n = n[4];
+    ally.pad = { x, y }; ally.held = !!n[3];
     PRESS.forEach((kind, i) => { if (n[i] > friend.seen[i] && !FRDebug.isOpen() && !FRNet.isOpen()) ally.press(kind); friend.seen[i] = n[i]; });
   }
   // lost = the database saw him drop; silent = his game stopped sending (app in the background)
   function friendCheck() {
     const away = friendLost || performance.now() - friend.at > 5000;
     if (away !== friend.away) { friend.away = away; ally.buf = false; ally.foe = null; }
-    if (away || performance.now() - friend.at > 1500) ally.pad = { x: 0, y: 0 };      // quiet for a moment: he stands still
+    if (away || performance.now() - friend.at > 1500) { ally.pad = { x: 0, y: 0 }; ally.held = false; }      // quiet for a moment: he stands still
   }
   function friendOut() { friendLost = false; if (!friend) return; friend = null; seatAlly(); hud(); }
 
@@ -1396,7 +1397,7 @@
     fr.reset(getHeroDef(), targets);
     seatAlly();
     slashes.length = floats.length = bolts.length = 0; fx.clear(); pillars.clear(); bursts.clear(); crows.clear(); foeArrows.length = 0; FREnemy.clearPress();
-    Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
+    Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, legs: null, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
     combo = 0;
     hud();
   }
@@ -1500,13 +1501,20 @@
   joyZone.addEventListener('pointercancel', endJoy);
 
   // Action buttons
+  const ATK_KEYS = ['KeyJ', 'KeyZ'];
+  function hold(on) {
+    if (p.held === on) return;
+    p.held = on;
+    if (guest) sendPad(true);
+  }
   const bindAct = (el, kind) => {
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
       el.classList.add('down');
       startAct(kind);
+      if (kind === 'attack') hold(true);      // after the press: a fresh swing still turns with the stick
     });
-    const up = () => el.classList.remove('down');
+    const up = () => { el.classList.remove('down'); if (kind === 'attack') hold(false); };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
     el.addEventListener('pointerleave', up);
@@ -1523,13 +1531,14 @@
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
-    if (e.code === 'KeyJ' || e.code === 'KeyZ') startAct('attack');
+    if (ATK_KEYS.includes(e.code)) { startAct('attack'); hold(true); }
     else if (e.code === 'KeyK' || e.code === 'KeyX') startAct('skill');
     else if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') startAct('dash');
     else if (e.code === 'KeyQ') swap();
     else if (e.code === 'Escape') close();
   });
-  window.addEventListener('keyup', e => keys.delete(e.code));
+  window.addEventListener('keyup', e => { keys.delete(e.code); if (ATK_KEYS.includes(e.code) && !ATK_KEYS.some(k => keys.has(k))) hold(false); });
+  window.addEventListener('blur', () => hold(false));
   window.addEventListener('resize', () => { if (running) resize(); });
 
   window.FreeRoam = { open, close, isOpen: () => running, _test: { asFriend: on => { guest = on ? { sheets: '' } : null; if (!on) ally.remote = null; }, sync, lists: { dust, ghosts, slashes, floats, bolts, foeArrows }, fx2: allyFx, pillars, bursts, swap, ally, crows, step, fr, fx, targets, pos: p, act: startAct } };

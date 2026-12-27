@@ -16,7 +16,7 @@
       const l = env.leader();
       Object.assign(a, { x: l.x - NEAR.behind, y: l.y, facing: 1, anim: 'idle', animT: 0, loop: true, hurtT: 0, act: 0, cd: 0, foe: null, back: 0, safe: 0, dashT: 0, gap: 0, dashes: 0, since: 9, crowdT: 0, low: false, help: false, kite: false, going: false });
       a.command(a.mode);
-      a.pad = { x: 0, y: 0 }; a.buf = false; a.doing = ''; a.sv = null;
+      a.pad = { x: 0, y: 0 }; a.held = false; a.buf = false; a.doing = ''; a.sv = null; a.legs = null; a.goal = null;
       if (!a.on) return;
       f.reset(def(), []);
       if (a.remote) { f.p = Object.assign({}, a.remote.p); f.hp = f.p.maxhp; }
@@ -58,6 +58,8 @@
       a.x = Math.max(60, Math.min(env.len - 60, a.x + dx)); a.y = Math.max(env.top, Math.min(env.bot, a.y + dy));
       return Math.abs(dx) > .3 || Math.abs(dy) > .0005;
     };
+    // walking under his own attack; the legs play backwards when he backs away
+    const stepLegs = (dt, legT, dx) => ({ an: 'walk', t: legT + dt * Math.max(.6, f.p.spd / 100 * f.haste()) * (dx * a.facing < 0 ? -1 : 1) });
     const attack = () => { const an = typeof attackAnim === 'function' ? attackAnim(def()) : 'attack'; a.cd = a.act = f.attackTime(); a.anim = ''; play(an, false);
       // the lance and a slash flipbook: the animation speeds up to fit the attack time, as the player's does
       if ((def().lance || def().slashFx) && Rig.has(def().spr, an)) a.rate = Math.max(1, Rig.dur(def().spr, an) / f.attackTime());
@@ -91,7 +93,7 @@
       else if (kind === 'dash') { const moving = Math.hypot(a.pad.x, a.pad.y) > .15; if (dash(moving ? a.pad.x : a.facing, moving ? a.pad.y : 0)) a.buf = false; }
       else if (a.dashT > 0) return;
       else if (a.act > 0) { if (a.doing === 'attack' && a.act < f.attackTime() * .55) a.buf = true; }
-      else strike();
+      else { if (Math.abs(a.pad.x) > .1) a.facing = a.pad.x > 0 ? 1 : -1; strike(); }      // a fresh press turns with the stick
     };
     // after his dash he slides on and slows as you do; an attack or a skill stops it
     function slide(dt, x, y) {
@@ -102,27 +104,35 @@
       a.x = Math.max(60, Math.min(env.len - 60, a.x + ex * dt)); a.y = Math.max(env.top, Math.min(env.bot, a.y + ey * dt / env.height()));
       if (Math.abs(ex) + Math.abs(ey) < 1) a.sv = null;
     }
-    function drive(dt) {
+    function drive(dt, legT) {
       const { x, y } = a.pad, moving = Math.hypot(x, y) > .1;
       const g = FRMove.gait(x, y);
       if (a.sv) slide(dt, g.x, g.y);
-      const walk = (mul, x, y) => {
-        const k = f.p.spd / 100 * f.haste() * mul * dt;
+      // turn = false while attacking or holding ATK: the facing stays
+      const walk = (x, y, turn) => {
+        const k = f.p.spd / 100 * f.haste() * dt;
         a.x = Math.max(60, Math.min(env.len - 60, a.x + x * env.speedX * k)); a.y = Math.max(env.top, Math.min(env.bot, a.y + y * env.speedX * FRMove.depth() * k / env.height()));
-        if (Math.abs(x) > .08) a.facing = x > 0 ? 1 : -1;
+        if (turn && Math.abs(x) > .08) a.facing = x > 0 ? 1 : -1;
       };
+      const slow = FRMove.stroll(x, y);
       if (a.act > 0) {
         a.act -= dt;
-        if (moving && a.doing === 'attack' && range()) walk(.92, x, y);      // a ranged hero shoots on the move
+        if (moving && a.doing === 'attack') { walk(slow.x, slow.y, false); a.legs = stepLegs(dt, legT, slow.x); }
         if (a.act <= 0 && a.buf) { a.buf = false; strike(); }
         return;
       }
-      if (moving) { walk(1, g.x, g.y); play(g.walk ? 'walk' : 'run', true); } else play('idle', true);
+      if (!moving) return play('idle', true);
+      if (a.held) {
+        walk(slow.x, slow.y, false); play('walk', true);
+        if (slow.x * a.facing < 0) a.animT -= 2 * dt * (a.rate || 1);      // update() ran the clock forward: run it back
+      } else { walk(g.x, g.y, true); play(g.walk ? 'walk' : 'run', true); }
     }
     a.update = dt => {
       f.update(dt, [], null);                  // his timers only: protection, ability, getting up
       a.animT += dt * (a.rate || 1); a.hurtT = Math.max(0, a.hurtT - dt); a.cd -= dt; a.back -= dt; a.gap -= dt; a.safe = Math.max(0, a.safe - dt);
       if ((a.since += dt) >= env.dash.tune('dashReset', 1.5)) a.dashes = 0;
+      const legT = a.legs ? a.legs.t : 0;
+      a.legs = null;
       if (f.down) { a.dashT = 0; a.sv = null; return; }
       if (a.dashT > 0) {
         // the friend dashes as far as you do; the AI's dash is shorter and slows down
@@ -131,7 +141,7 @@
         a.x = Math.max(60, Math.min(env.len - 60, a.x + a.dx * v * dt)); a.y = Math.max(env.top, Math.min(env.bot, a.y + a.dy * v * .52 * dt / env.height()));
         return;
       }
-      if (a.remote && !a.remote.away) return drive(dt);      // away: the AI plays the friend's hero until he is back
+      if (a.remote && !a.remote.away) return drive(dt, legT);      // away: the AI plays the friend's hero until he is back
       const l = env.leader(), hold = a.mode === 'hold', R = range(), tank = def().role === 'tank';
       const share = f.hp / f.p.maxhp, mine = env.leaderHp(), was = a.low;
       a.low = a.low ? share <= NEAR.ok : share < NEAR.low;
@@ -161,7 +171,14 @@
           if (a.back < -NEAR.backWait) { a.back = NEAR.back; a.away = away(close); a.act = 0; }      // no dash left: steps back
         }
       }
-      if (a.act > 0) { a.act -= dt; return; }
+      if (a.act > 0) {
+        a.act -= dt;
+        // an attack started on the move: he walks on to where he was heading
+        if (a.goal) { const dx = a.goal[0] - a.x; if (move(a.goal[0], a.goal[1], dt, FRMove.WALK)) a.legs = stepLegs(dt, legT, dx); }
+        return;
+      }
+      const heading = a.goal;
+      a.goal = null;
 
       let gx = a.x, gy = a.y, t = null;
       if (a.back > 0) gx = a.x + a.away * 100;
@@ -169,7 +186,7 @@
         // keeps moving around the screen, shooting whoever is in his lane
         const shot = chasers.find(e => Math.abs(e.x - a.x) <= R * .75 && Math.abs(e.y - a.y) <= .05);
         if (shot && useSkill(shot)) return;
-        if (shot && a.cd <= 0) { a.facing = shot.x >= a.x ? 1 : -1; attack(); return; }
+        if (shot && a.cd <= 0) { a.goal = heading; a.facing = shot.x >= a.x ? 1 : -1; attack(); return; }
         // Follow circles your screen; Attack circles where the chase began, so he can stay away from you
         const s = env.screen(), half = (s.r - s.l) / 2, c = Math.max(half, Math.min(env.len - half, a.home));
         const v = a.mode === 'follow' ? s : { l: c - half, r: c + half }, way = [[v.l + 90, env.top + .03], [v.r - 90, env.top + .03], [v.r - 90, env.bot - .03], [v.l + 90, env.bot - .03]];
@@ -203,6 +220,7 @@
       // strolls beside a walking leader; runs to catch up or to fight
       a.stroll = !t && !a.kite && a.back <= 0 && env.leaderWalking() && Math.abs(gx - a.x) < (a.stroll ? 180 : 120);
       const moved = a.going && move(gx, gy, dt, a.stroll ? FRMove.WALK : 1);
+      if (moved) a.goal = [gx, gy];
       if (moved) { if (!t && a.back <= 0 && Math.abs(gx - a.x) > 8) a.facing = gx > a.x ? 1 : -1; play(a.stroll ? 'walk' : 'run', true); }
       else { if (!t && !hold) a.facing = l.facing; if (!env.leaderMoving() || hold || t) play('idle', true); }
     };

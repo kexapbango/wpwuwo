@@ -10,5 +10,12 @@
     const walk = m < RUN_AT, f = (walk ? WALK : 1) / m;
     return { x: x * f, y: y * f, walk };
   }
-  window.FRMove = { WALK, size, depth, gait };
+  // the stick while attacking: walking pace whatever the drag
+  function stroll(x, y) {
+    const m = Math.hypot(x, y), f = m < .1 ? 0 : WALK / m;
+    return { x: x * f, y: y * f };
+  }
+  // a big area skill keeps its full size: its width and art are divided by size(), which the world's drawing multiplies back
+  const full = v => v / size();
+  window.FRMove = { WALK, size, depth, gait, stroll, full };
 })();
