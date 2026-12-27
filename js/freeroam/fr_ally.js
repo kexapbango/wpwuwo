@@ -52,8 +52,9 @@
     // away from an enemy; toward the other side when the world ends there
     const away = t => { const d = a.x >= t.x ? 1 : -1; return (d > 0 ? a.x > env.len - 200 : a.x < 200) ? -d : d; };
     const move = (gx, gy, dt, mul = 1) => {
-      const k = f.p.spd / 100 * f.haste() * mul, mx = env.speedX * k * dt, my = env.speedY * k * dt / env.height();
-      const dx = Math.max(-mx, Math.min(mx, gx - a.x)), dy = Math.max(-my, Math.min(my, gy - a.y));
+      // one straight step toward the goal; depth counts as longer, so it is slower
+      const deep = env.height() / FRMove.depth(), wx = gx - a.x, wy = (gy - a.y) * deep, far = Math.hypot(wx, wy);
+      const u = far ? Math.min(1, env.speedX * f.p.spd / 100 * f.haste() * mul * dt / far) : 0, dx = wx * u, dy = wy * u / deep;
       a.x = Math.max(60, Math.min(env.len - 60, a.x + dx)); a.y = Math.max(env.top, Math.min(env.bot, a.y + dy));
       return Math.abs(dx) > .3 || Math.abs(dy) > .0005;
     };
@@ -95,7 +96,7 @@
     // after his dash he slides on and slows as you do; an attack or a skill stops it
     function slide(dt, x, y) {
       if (a.act > 0) { a.sv = null; return; }
-      const k = f.p.spd / 100 * f.haste(), want = [x * env.speedX * k, y * env.speedY * k], step = env.dash.friction * dt;
+      const k = f.p.spd / 100 * f.haste(), want = [x * env.speedX * k, y * env.speedX * FRMove.depth() * k], step = env.dash.friction * dt;
       a.sv = a.sv.map((v, i) => v + Math.max(-step, Math.min(step, want[i] - v)));
       const ex = a.sv[0] - want[0], ey = a.sv[1] - want[1];      // what is on top of his walking
       a.x = Math.max(60, Math.min(env.len - 60, a.x + ex * dt)); a.y = Math.max(env.top, Math.min(env.bot, a.y + ey * dt / env.height()));
@@ -103,19 +104,20 @@
     }
     function drive(dt) {
       const { x, y } = a.pad, moving = Math.hypot(x, y) > .1;
-      if (a.sv) slide(dt, moving ? x : 0, moving ? y : 0);
-      const walk = mul => {
+      const g = FRMove.gait(x, y);
+      if (a.sv) slide(dt, g.x, g.y);
+      const walk = (mul, x, y) => {
         const k = f.p.spd / 100 * f.haste() * mul * dt;
-        a.x = Math.max(60, Math.min(env.len - 60, a.x + x * env.speedX * k)); a.y = Math.max(env.top, Math.min(env.bot, a.y + y * env.speedY * k / env.height()));
+        a.x = Math.max(60, Math.min(env.len - 60, a.x + x * env.speedX * k)); a.y = Math.max(env.top, Math.min(env.bot, a.y + y * env.speedX * FRMove.depth() * k / env.height()));
         if (Math.abs(x) > .08) a.facing = x > 0 ? 1 : -1;
       };
       if (a.act > 0) {
         a.act -= dt;
-        if (moving && a.doing === 'attack' && range()) walk(.92);      // a ranged hero shoots on the move
+        if (moving && a.doing === 'attack' && range()) walk(.92, x, y);      // a ranged hero shoots on the move
         if (a.act <= 0 && a.buf) { a.buf = false; strike(); }
         return;
       }
-      if (moving) { walk(1); play('run', true); } else play('idle', true);
+      if (moving) { walk(1, g.x, g.y); play(g.walk ? 'walk' : 'run', true); } else play('idle', true);
     }
     a.update = dt => {
       f.update(dt, [], null);                  // his timers only: protection, ability, getting up
@@ -198,8 +200,10 @@
       // starts once he is clearly off his spot, then keeps going until he is on it, so he walks in step with you
       const off = Math.abs(gx - a.x) + Math.abs(gy - a.y) * 400;
       a.going = !!t || a.kite || a.back > 0 || (a.going ? off > 1 || env.leaderMoving() : off > 30);
-      const moved = a.going && move(gx, gy, dt);
-      if (moved) { if (!t && a.back <= 0 && Math.abs(gx - a.x) > 8) a.facing = gx > a.x ? 1 : -1; play('run', true); }
+      // strolls beside a walking leader; runs to catch up or to fight
+      a.stroll = !t && !a.kite && a.back <= 0 && env.leaderWalking() && Math.abs(gx - a.x) < (a.stroll ? 180 : 120);
+      const moved = a.going && move(gx, gy, dt, a.stroll ? FRMove.WALK : 1);
+      if (moved) { if (!t && a.back <= 0 && Math.abs(gx - a.x) > 8) a.facing = gx > a.x ? 1 : -1; play(a.stroll ? 'walk' : 'run', true); }
       else { if (!t && !hold) a.facing = l.facing; if (!env.leaderMoving() || hold || t) play('idle', true); }
     };
     // the swing: every enemy in front and in reach

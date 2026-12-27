@@ -49,7 +49,7 @@
       add: spot => list.push({ x: spot.x, y: spot.y, t: 0 }),
       update(dt) { for (let i = list.length - 1; i >= 0; i--) if ((list[i].t += dt) >= BURST.frames / BURST.fps) list.splice(i, 1); },
       // for the y-sorted draw list: just in front of the enemy it came from
-      items: (ctx, camX, H) => list.map(a => ({ y: a.y + 1e-3, fn: () => frame(ctx, 'burst_void', BURST, Math.floor(a.t * BURST.fps), a.x - camX, a.y * H - H * BURST.up, H * BURST.size) })),
+      items: (ctx, camX, VH, H) => list.map(a => ({ y: a.y + 1e-3, fn: () => frame(ctx, 'burst_void', BURST, Math.floor(a.t * BURST.fps), a.x - camX, a.y * VH - H * BURST.up, H * BURST.size) })),
       clear() { list.length = 0; },
     };
   }

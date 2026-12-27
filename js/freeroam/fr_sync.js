@@ -5,7 +5,7 @@
 (function () {
   // c = { p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows },
   //       screen() -> { shakeT, shakeAmp, combo }, setScreen(o), team() -> { hero, mate, sheets }, setTeam(o),
-  //       walk: { x, y, top, bot, len }, echo() -> host: [last pad number, ms since it came, the friend's haste, screen height] }
+  //       walk: { x, top, bot, len }, echo() -> host: [last pad number, ms since it came, the friend's haste, screen height] }
   function create(c) {
     const { p, ally, fr, targets, lists } = c;
     const BODY = ['x', 'y', 'z', 'facing', 'anim', 'animT', 'loop', 'hurtT'];
@@ -77,18 +77,19 @@
     function walk(dt, me) {
       if (ally.dashT) { path.length = 0; own = null; return null; }      // a dash is the host's alone
       const [seen, since, haste, height] = echo, now = performance.now(), w = c.walk;
-      const free = !ally.fight.down && (ally.anim === 'idle' || ally.anim === 'run'), shooting = me.ranged && ally.anim === 'attack';
-      const moving = Math.hypot(me.x, me.y) > .1;
+      const free = !ally.fight.down && (ally.anim === 'idle' || ally.anim === 'walk' || ally.anim === 'run'), shooting = me.ranged && ally.anim === 'attack';
+      const moving = Math.hypot(me.x, me.y) > .1, g = FRMove.gait(me.x, me.y);
       if (moving && (free || shooting)) {
         const k = me.spd / 100 * haste * (shooting ? .92 : 1) * dt;
-        path.push([now, me.x * w.x * k, me.y * w.y * k / height]);
+        const s = shooting ? me : g;
+        path.push([now, s.x * w.x * k, s.y * w.x * FRMove.depth() * k / height]);
       }
       const left = sent.get(seen), from = Math.max(left === undefined ? now : left + since, now - 1200);
       while (path.length && path[0][0] <= from) path.shift();
       let x = ally.netX, y = ally.netY;
       for (const [, dx, dy] of path) { x += dx; y += dy; }
       if (free) {
-        const anim = moving ? 'run' : 'idle';
+        const anim = !moving ? 'idle' : g.walk ? 'walk' : 'run';
         if (!own || own.anim !== anim) own = { anim, t: moving || !own ? 0 : ally.animT };
         ally.anim = anim; ally.animT = own.t += dt; ally.loop = true;
         if (Math.abs(me.x) > .08) ally.facing = me.x > 0 ? 1 : -1;

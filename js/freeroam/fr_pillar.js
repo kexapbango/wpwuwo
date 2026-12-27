@@ -38,7 +38,7 @@
       }
     }
 
-    function draw(ctx, a, camX, H) {
+    function draw(ctx, a, camX, VH, H) {
       const fadeAt = RULE.time - SHEET.fade / FPS, strikeEnd = SHEET.strike / FPS;
       const kind = a.t < strikeEnd ? 'strike' : a.t < fadeAt ? 'loop' : 'fade';
       const from = kind === 'strike' ? 0 : kind === 'loop' ? strikeEnd : fadeAt, im = img[kind];
@@ -46,11 +46,11 @@
       f = kind === 'loop' ? f % SHEET.loop : Math.min(SHEET[kind] - 1, f);
       if (!im.complete || !im.naturalWidth) return;
       const s = H * SIZE;
-      ctx.drawImage(Sheets.pic(im), (f % COLS) * CELL, Math.floor(f / COLS) * CELL, CELL, CELL, a.x - camX - s / 2, a.y * H - s * FOOT / CELL, s, s);
+      ctx.drawImage(Sheets.pic(im), (f % COLS) * CELL, Math.floor(f / COLS) * CELL, CELL, CELL, a.x - camX - s / 2, a.y * VH - s * FOOT / CELL, s, s);
     }
 
     // for the y-sorted draw list: just behind whoever stands at its centre
-    const items = (ctx, camX, H) => list.map(a => ({ y: a.y - 1e-3, fn: () => draw(ctx, a, camX, H) }));
+    const items = (ctx, camX, VH, H) => list.map(a => ({ y: a.y - 1e-3, fn: () => draw(ctx, a, camX, VH, H) }));
     const clear = () => { list.length = 0; };
 
     return { cast, update, items, clear, sheets: img, list };

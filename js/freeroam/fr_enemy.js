@@ -8,7 +8,8 @@
   const AI = {
     notice: 420,          // px along the road
     speed: 170,           // px/s at Speed 100
-    depth: 0.22,          // lane depth per second (share of the screen height)
+    accel: 900,           // px/s² to get going and to stop
+    curve: 80,            // beyond this far, the path bends a little
     reach: 105, lane: 0.06,
     windup: 0.5,          // seconds from the tell to the hit
     release: 0.05,        // the last part of the wind-up, where the axe comes down
@@ -30,7 +31,7 @@
   // the Goblin Archer: keeps `stand` px away, shoots within `range`, backs off (slower) when a hero is within `close` [DRAFT]
   const BOW = { stand: 300, range: 450, close: 150, lane: .04, rest: 1.2, back: .7 };
   const ranged = t => !!(t.kind && t.kind.ranged);
-  let gap = 0, clock = 0;
+  let gap = 0, clock = 0, tall = 1;      // tall = the world height in px (lane shares -> px)
   const press = {};      // hero id -> { t: s in the crowd, out: s clear of it }
   const POSE = 0.1, IMPACT = 0.14;               // seconds into the rig's attack: axe raised (held), and axe down
 
@@ -39,7 +40,7 @@
     return { hp: Math.round(atk * HITS_TO_KILL), atk: hp / HITS_TO_DIE / (1 - r.def) };
   }
 
-  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null, guess: null, guessT: 0, tauntT: 0, taunter: null }); }
+  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, vx: 0, vy: 0, walkT: Math.random(), pace: .9 + Math.random() * .2, bend: Math.random() * .5 - .25, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null, guess: null, guessT: 0, tauntT: 0, taunter: null }); }
 
   const set = (tg, st) => { tg.st = st; tg.stT = 0; };
   // TURN = hits from another hero that turn a fighting enemy (a chasing one turns after 1)
@@ -67,7 +68,7 @@
 
   // who may start a wind-up and where each one presses in; call once a frame, before update(). view = { l, r } of the screen
   function direct(list, dt, heroes, view) {
-    clock += dt; gap -= dt;
+    clock += dt; gap -= dt; tall = view.h;
     const foes = list.filter(t => t.ai && !t.dead);
     seen = heroes;
     for (const t of foes) pick(t, heroes);
@@ -119,12 +120,23 @@
     if (tg.st !== 'windup') set(tg, 'flinch');
   }
 
-  function move(tg, x, y, dt) {
-    const k = tg.spd / 100 * (tg.paraT > 0 ? .8 : 1) * (1 - (tg.slow || 0));
-    const dx = x - tg.x, dy = y - tg.y, mx = AI.speed * k * dt, my = AI.depth * k * dt;
-    tg.moving = Math.abs(dx) > 4 || Math.abs(dy) > .006;
-    tg.x += Math.max(-mx, Math.min(mx, dx));
-    tg.y += Math.max(-my, Math.min(my, dy));
+  // walks toward (x, y) in one direction; depth counts as longer, so it is slower. Each enemy has its own pace and bend
+  function move(tg, x, y, dt, mul = 1) {
+    const max = AI.speed * mul * tg.pace * tg.spd / 100 * (tg.paraT > 0 ? .8 : 1) * (1 - (tg.slow || 0));
+    const deep = tall / FRMove.depth();
+    let dx = x - tg.x, dy = (y - tg.y) * deep;
+    const far = Math.hypot(dx, dy), v = far < 4 ? 0 : Math.min(max, far * 6);      // eases in at the end
+    if (far > AI.curve) {
+      const a = tg.bend * Math.min(1, (far - AI.curve) / 200), c = Math.cos(a), s = Math.sin(a);
+      [dx, dy] = [dx * c - dy * s, dx * s + dy * c];
+    }
+    const step = AI.accel * dt, ease = (from, to) => from + Math.max(-step, Math.min(step, to - from));
+    tg.vx = ease(tg.vx, far ? dx / far * v : 0); tg.vy = ease(tg.vy, far ? dy / far * v : 0);
+    tg.x += tg.vx * dt; tg.y += tg.vy * dt / deep;
+    const speed = Math.hypot(tg.vx, tg.vy);
+    tg.moving = speed > 12; tg.stepped = true;
+    // the legs follow the ground covered (a bigger body strides longer), and run backwards when he backs up
+    if (tg.moving) tg.walkT += (tg.vx * tg.facing < -12 ? -1 : 1) * speed * dt / (AI.speed * (tg.kind ? tg.kind.size : 1));
   }
 
   // Blinded: he only guesses where his target is, stumbles there and swings or shoots at the guess
@@ -143,6 +155,11 @@
 
   // env = { heroes, strike(tg, hero), shoot(tg) }
   function update(tg, dt, env) {
+    tg.stepped = false;
+    act(tg, dt, env);
+    if (!tg.stepped) tg.vx = tg.vy = 0;      // anything but walking stops him at once
+  }
+  function act(tg, dt, env) {
     tg.stT += dt; tg.moving = false;
     if (tg.cool > 0) tg.cool -= dt * (tg.paraT > 0 ? .8 : 1) * (1 - (tg.slow || 0));
     if (tg.stunT > 0) { set(tg, 'idle'); tg.aim = null; return; }      // Smite's stun breaks a wind-up
@@ -165,11 +182,11 @@
     tg.angry = true;
     if (tg.blindT > 0) { grope(tg, h, dt); return; }
     tg.guess = null;
-    tg.facing = h.x >= tg.x ? 1 : -1;
+    if (Math.abs(h.x - tg.x) > 6) tg.facing = h.x > tg.x ? 1 : -1;
     if (ranged(tg)) {
       if (tg.go && gap <= 0) { gap = GROUP.gap; set(tg, 'windup'); return; }
       const d = Math.abs(h.x - tg.x), away = d < BOW.close;
-      if (away) move(tg, tg.x - tg.facing * AI.speed * dt * BOW.back, h.y, dt);
+      if (away) move(tg, tg.x - tg.facing * 100, h.y, dt, BOW.back);
       else move(tg, d > BOW.stand + 30 || d < BOW.stand - 80 ? h.x - tg.facing * BOW.stand : tg.x, h.y, dt);
       tg.x = Math.max(60, Math.min(3740, tg.x));
       if (tg.st !== 'recover' || tg.cool <= BOW.rest - .2) set(tg, 'idle');
@@ -208,7 +225,7 @@
     }
     if (tg.st === 'recover' && tg.stT < .2) return ['attack', IMPACT + tg.stT, false];
     if (tg.st === 'flinch' && has('hurt')) return ['hurt', tg.stT, false];
-    if (tg.moving) { const an = has('walk') ? 'walk' : has('run') ? 'run' : null; if (an) return [an, tg.animT, true]; }
+    if (tg.moving) { const an = has('walk') ? 'walk' : has('run') ? 'run' : null; if (an) { const d = Rig.dur(tg.id, an); return [an, (tg.walkT % d + d) % d, true]; } }
     return ['idle', tg.animT, true];
   }
 

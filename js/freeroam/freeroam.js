@@ -3,7 +3,6 @@
 (function () {
   const WORLD_LEN = 3800;
   const MOVE_SPEED_X = 415;   // design units / sec
-  const MOVE_SPEED_Y = 245;   // depth axis speed (scaled by viewport)
   const ACCEL = 2200;
   const FRICTION = 1900;
   const DASH_SPEED = 1040;
@@ -259,6 +258,8 @@
 
   // State
   let running = false, raf = 0, lastTs = 0, W = 0, H = 0, dpr = 1;
+  let ZM = 1, VW = 0, VH = 1;      // characters' size, and the world's view in its own px (the screen / ZM)
+  const fitView = () => { ZM = FRMove.size(); VW = W / ZM; VH = H / ZM; };
   let camX = 0, lookAhead = 0;
   let hitStop = 0, shakeT = 0, shakeAmp = 0;
   let combo = 0, comboT = 0;
@@ -287,6 +288,7 @@
     dpr = Math.min(window.devicePixelRatio || 1, FRGfx.low() ? 1 : 2);
     W = window.innerWidth;
     H = window.innerHeight;
+    fitView();
     cv.width = Math.max(1, Math.round(W * dpr));
     cv.height = Math.max(1, Math.round(H * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -452,9 +454,9 @@
   }
   const allyFloat = (text, color) => addFloat(ally.x, ally.y - 0.13 - Math.random() * 0.05, text, color);
   const ally = FRAlly.create({
-    targets, leader: () => p, aimed: () => aimed, screen: () => ({ l: camX, r: camX + W }),
+    targets, leader: () => p, aimed: () => aimed, screen: () => ({ l: camX, r: camX + VW }),
     leaderHp: () => fr.hp / fr.p.maxhp, leaderMoving: () => Math.hypot(p.vx, p.vy) > 22 || !!readInput().x,
-    dash: { speed: DASH_SPEED, friction: FRICTION, cd: DASH_CD, dur: () => DASH_DUR, grace: () => FRDebug.tune('grace', DASH_GRACE), tune: (k, d) => FRDebug.tune(k, d) }, range: def => isRanged(def) ? { arrow: 600, knife: 380 }[def.proj] || 500 : 0, speedX: MOVE_SPEED_X, speedY: MOVE_SPEED_Y, height: () => Math.max(1, H), top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
+    dash: { speed: DASH_SPEED, friction: FRICTION, cd: DASH_CD, dur: () => DASH_DUR, grace: () => FRDebug.tune('grace', DASH_GRACE), tune: (k, d) => FRDebug.tune(k, d) }, range: def => isRanged(def) ? { arrow: 600, knife: 380 }[def.proj] || 500 : 0, speedX: MOVE_SPEED_X, height: () => VH, leaderWalking: () => p.anim === 'walk', top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
     view: (a, play) => ({
       targets,
       burstFx: bursts.add,
@@ -548,7 +550,7 @@
     if (kind === 'skill') {
       const kit = fr.kit(), instant = kit && kit.skill.instant;
       if (!instant && p.act && p.act.kind === 'dash') return;
-      if (!kit || !fr.cast({ foes: targets.filter(t => t.x >= camX && t.x <= camX + W), targets, x: p.x, y: p.y, facing: p.facing, by: 'you' })) return;
+      if (!kit || !fr.cast({ foes: targets.filter(t => t.x >= camX && t.x <= camX + VW), targets, x: p.x, y: p.y, facing: p.facing, by: 'you' })) return;
       if (kit.skill.dropBuffered) p.bufAtk = false;
       if (instant) { spawnDust(p.x, p.y, 12, instant); return; }      // no cast animation
       const spr = getHeroDef().spr;
@@ -621,7 +623,7 @@
     if (ally.on) heroes.push(Object.assign(ally.entry(), { hidden: ally.fight.stealth > 0 }));
     crows.update(dt);
     heroes.push(...crows.heroes());
-    FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + W });
+    FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + VW, h: VH });
     for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike, shoot: foeShoot });
     foeArrowStep(dt, heroes);
     if (p.skillRing > 0) p.skillRing = Math.max(0, p.skillRing - dt);
@@ -638,7 +640,7 @@
         p.vx = p.act.dx;
         p.vy = p.act.dy;
         p.x += p.vx * dt;
-        p.y += (p.vy / Math.max(1, H)) * dt;
+        p.y += (p.vy / VH) * dt;
         p.z = p.act.grounded ? 0 : Math.sin(Math.min(1, p.act.t / p.act.dur) * Math.PI) * 28;
         if (p.act.grounded && Math.random() < dt * 28) spawnDust(p.x - p.facing * 16, p.y, 1, 'rgba(245,217,142,0.75)');
         p.afterT -= dt;
@@ -648,11 +650,11 @@
         }
       } else if (p.act.freeMove) {
         const tvx = inp.x * MOVE_SPEED_X * moveMul() * 0.92;
-        const tvy = inp.y * MOVE_SPEED_Y * moveMul() * 0.92;
+        const tvy = inp.y * MOVE_SPEED_X * FRMove.depth() * moveMul() * 0.92;
         p.vx = approach(p.vx, tvx, (Math.abs(tvx) > Math.abs(p.vx) ? ACCEL : FRICTION) * dt);
         p.vy = approach(p.vy, tvy, (Math.abs(tvy) > Math.abs(p.vy) ? ACCEL : FRICTION) * dt);
         p.x += p.vx * dt;
-        p.y += (p.vy / Math.max(1, H)) * dt;
+        p.y += (p.vy / VH) * dt;
         if (Math.abs(inp.x) > 0.08) p.facing = inp.x > 0 ? 1 : -1;
         p.z = 0;
       } else {
@@ -674,21 +676,24 @@
         p.act = null;
         p.z = 0;
         if (chainAtk) startAct('attack');
-        else { p.anim = moving ? 'run' : 'idle'; p.animT = 0; p.loop = true; }
+        else { p.anim = !moving ? 'idle' : FRMove.gait(inp.x, inp.y).walk ? 'walk' : 'run'; p.animT = 0; p.loop = true; }
       }
     } else {
       p.z = 0;
-      const tvx = inp.x * MOVE_SPEED_X * moveMul();
-      const tvy = inp.y * MOVE_SPEED_Y * moveMul();
+      const g = FRMove.gait(inp.x, inp.y);
+      const tvx = g.x * MOVE_SPEED_X * moveMul();
+      const tvy = g.y * MOVE_SPEED_X * FRMove.depth() * moveMul();
       p.vx = approach(p.vx, tvx, (Math.abs(tvx) > Math.abs(p.vx) ? ACCEL : FRICTION) * dt);
       p.vy = approach(p.vy, tvy, (Math.abs(tvy) > Math.abs(p.vy) ? ACCEL : FRICTION) * dt);
       p.x += p.vx * dt;
-      p.y += (p.vy / Math.max(1, H)) * dt;
+      p.y += (p.vy / VH) * dt;
       if (Math.hypot(p.vx, p.vy) > 22) {
         if (Math.abs(inp.x) > 0.08) p.facing = inp.x > 0 ? 1 : -1;
-        if (p.anim !== 'run') { p.anim = 'run'; p.animT = 0; p.loop = true; }
-        p.animT += dt * Math.max(0.75, Math.hypot(p.vx, p.vy) / MOVE_SPEED_X);
-        if (Math.random() < dt * 9) spawnDust(p.x - p.facing * 12, p.y, 1, 'rgba(235,218,185,0.6)');
+        const an = g.walk || (!g.x && !g.y && p.anim === 'walk') ? 'walk' : 'run';      // slowing down keeps the gait
+        if (p.anim !== an) { p.anim = an; p.animT = 0; p.loop = true; }
+        const pace = Math.hypot(p.vx, p.vy / FRMove.depth()) / MOVE_SPEED_X;      // 1 = a plain run
+        p.animT += dt * (an === 'walk' ? Math.max(.6, pace / FRMove.WALK) : Math.max(.75, pace));
+        if (an === 'run' && Math.random() < dt * 9) spawnDust(p.x - p.facing * 12, p.y, 1, 'rgba(235,218,185,0.6)');
       } else {
         if (p.anim !== 'idle') { p.anim = 'idle'; p.animT = 0; p.loop = true; }
         p.animT += dt;
@@ -727,15 +732,15 @@
     for (let i = bolts.length - 1; i >= 0; i--) {
       const b = bolts[i];
       b.t += dt;
-      if (b.kind === 'judge' && !b.shook && b.t >= SmiteFX.HIT.judge) { b.shook = true; if (b.x > camX && b.x < camX + W) { shakeT = .25; shakeAmp = 7; } }
+      if (b.kind === 'judge' && !b.shook && b.t >= SmiteFX.HIT.judge) { b.shook = true; if (b.x > camX && b.x < camX + VW) { shakeT = .25; shakeAmp = 7; } }
       if (b.t * 24 >= SMITE_FX[b.kind].n) bolts.splice(i, 1);
     }
 
     // Camera look-ahead
-    const targetLook = p.facing * Math.min(110, W * 0.12);
+    const targetLook = p.facing * Math.min(110, VW * 0.12);
     lookAhead += (targetLook - lookAhead) * Math.min(1, dt * 3.5);
-    const maxCam = Math.max(0, WORLD_LEN - W);
-    const targetCam = Math.max(0, Math.min(maxCam, p.x + lookAhead - W * 0.5));
+    const maxCam = Math.max(0, WORLD_LEN - VW);
+    const targetCam = Math.max(0, Math.min(maxCam, p.x + lookAhead - VW * 0.5));
     camX += (targetCam - camX) * Math.min(1, dt * 8.5);
 
     for (let i = dust.length - 1; i >= 0; i--) {
@@ -799,7 +804,7 @@
     if (!imgOk(im)) return false;
     const scale = h / im.naturalHeight;
     const tw = Math.max(1, im.naturalWidth * scale);
-    const off = -(((camX * parallax) % tw) + tw) % tw;
+    const off = -(((camX * ZM * parallax) % tw) + tw) % tw;
     for (let x = off - tw; x < W + tw; x += tw) ctx.drawImage(im, x, y, tw + 0.5, h);
     return true;
   }
@@ -812,12 +817,12 @@
   function drawProp(pr) {
     const im = BG[pr.key];
     if (!imgOk(im)) return;
-    const sc = (H / 520) * pr.s;
+    const sc = (H / 520) * pr.s / ZM;      // scenery keeps its size
     const pw = im.naturalWidth * sc;
     const ph = im.naturalHeight * sc;
     const sx = pr.x - camX - pw / 2;
-    if (sx > W + 40 || sx + pw < -40) return;
-    const sy = pr.y * H;
+    if (sx > VW + 40 || sx + pw < -40) return;
+    const sy = pr.y * VH;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.beginPath();
@@ -871,7 +876,7 @@
   function drawFoeArrows() {
     for (const a of foeArrows) {
       const sc = scaleAt(a.y, HERO_SCALE), u = RIGS.ranger1.s * sc;
-      ctx.save(); ctx.translate(a.x - camX, a.y * H - Math.max(0, fx.height(a.path, a.d))); ctx.scale(a.dir, 1); ctx.rotate(foeAngle(a));
+      ctx.save(); ctx.translate(a.x - camX, a.y * VH - Math.max(0, fx.height(a.path, a.d))); ctx.scale(a.dir, 1); ctx.rotate(foeAngle(a));
       const glow = glowOf(arrowPic);
       if (glow) {
         ctx.globalAlpha = .8 + .2 * Math.sin(a.d / FOE_ARROW.speed * Math.PI * 10);      // 5 pulses a second
@@ -909,8 +914,8 @@
 
   function drawTarget(tg) {
     const sx = tg.x + tg.off - camX;
-    if (sx < -140 || sx > W + 140) return;
-    const sy = tg.y * H;
+    if (sx < -140 || sx > VW + 140) return;
+    const sy = tg.y * VH;
     const sc = scaleAt(tg.y, HERO_SCALE * tg.sc);
     const alpha = tg.dead ? Math.max(0, 1 - tg.deadT / 0.9) : 1;
     if (alpha <= 0.02) return;
@@ -953,7 +958,7 @@
       ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       ctx.fillStyle = '#e05344';
       ctx.fillRect(bx, by, bw * (tg.curHp / tg.hp), bh);
-      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.font = '700 ' + 11 / ZM + 'px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(18,13,9,0.85)';
@@ -995,12 +1000,12 @@
 
   // two players: the player's name above the hero's name
   function playerTag(name, x, y) {
-    ctx.font = '800 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3;
+    ctx.font = '800 ' + 12 / ZM + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(18,13,9,0.85)'; ctx.strokeText(name, x, y); ctx.fillStyle = '#ffd28a'; ctx.fillText(name, x, y);
   }
 
   function drawAlly() {
-    const def = ally.def(), x = ally.x - camX, y = ally.y * H, sc = scaleAt(ally.y), f = ally.fight;
+    const def = ally.def(), x = ally.x - camX, y = ally.y * VH, sc = scaleAt(ally.y), f = ally.fight;
     const wp = enhWeapon(def, typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null, f), an = Rig.has(def.spr, ally.anim) ? ally.anim : 'idle';
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.36)'; ctx.beginPath(); ctx.ellipse(x, y, 34 * sc, 11 * sc, 0, 0, Math.PI * 2); ctx.fill();
@@ -1011,7 +1016,7 @@
     const by = y - Rig.top(def.spr) * sc - 10;
     ctx.fillStyle = 'rgba(18,13,9,0.78)'; ctx.fillRect(x - 33, by - 1, 66, 8);
     ctx.fillStyle = '#6fce6a'; ctx.fillRect(x - 32, by, 64 * f.hp / f.p.maxhp, 6);
-    ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#cfeecb'; ctx.fillText(def.name, x, by - 5);
+    ctx.font = '700 ' + 11 / ZM + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#cfeecb'; ctx.fillText(def.name, x, by - 5);
     if (def.pname) playerTag(def.pname, x, by - 18);
     ctx.restore();
   }
@@ -1026,13 +1031,13 @@
         const a = Math.max(0, 1 - g.t / g.dur) * 0.4;
         ctx.save();
         ctx.globalAlpha = a;
-        Rig.draw(ctx, def.spr, g.anim, g.animT, g.loop, g.x - camX, g.y * H - g.z, g.facing < 0, scaleAt(g.y), 0.35, null, wp);
+        Rig.draw(ctx, def.spr, g.anim, g.animT, g.loop, g.x - camX, g.y * VH - g.z, g.facing < 0, scaleAt(g.y), 0.35, null, wp);
         ctx.restore();
       }
     }
 
     const hx = p.x - camX;
-    const hy = p.y * H;
+    const hy = p.y * VH;
     const sc = scaleAt(p.y);
 
     if (p.skillRing > 0) {
@@ -1070,7 +1075,7 @@
     if (owner) {
       const shown = guest ? ctrl : def, y = hy - p.z - (canRig ? Rig.top(shown.spr) * sc : 72) - 10;
       ctx.save();
-      ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#cfeecb'; ctx.fillText(shown.name, hx, y - 5);
+      ctx.font = '700 ' + 11 / ZM + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#cfeecb'; ctx.fillText(shown.name, hx, y - 5);
       playerTag(owner, hx, y - 18);
       ctx.restore();
     }
@@ -1078,19 +1083,20 @@
 
   // two players: emoji rise from over the sender's name
   function drawEmotes() {
-    const over = (who, def, z) => who.y * H - z - Rig.top(def.spr) * scaleAt(who.y) - 46;
+    const over = (who, def, z) => who.y * VH - z - Rig.top(def.spr) * scaleAt(who.y) - 46;
     const lead = guest ? ctrl : getHeroDef();
     FREmote.draw(ctx, 'host', p.x - camX, over(p, lead, p.z));
     if (ally.on) FREmote.draw(ctx, 'friend', ally.x - camX, over(ally, ally.def(), 0));
   }
 
   function draw() {
+    fitView();
     ctx.save();
     if (shakeT > 0) {
       ctx.translate((Math.random() - 0.5) * shakeAmp * 2, (Math.random() - 0.5) * shakeAmp * 2);
     }
     drawScene();
-    drawEmotes();
+    ctx.save(); ctx.scale(ZM, ZM); drawEmotes(); ctx.restore();
     ctx.restore();
     drawAway();
   }
@@ -1100,11 +1106,11 @@
   const AWAY = { w: 180, h: 85, top: .28 };      // window size, share of the height cut off above
   function drawAway() {
     const who = guest && guest.mine ? p : ally, sx = who.x - camX, m = away ? -40 : 10;      // two edges, so it does not flicker at the border
-    away = ally.on && (sx < -m || sx > W + m);
+    away = ally.on && (sx < -m || sx > VW + m);
     if (!away) return;
     // between your HP and the command buttons, whatever the screen height
     const x = cmdEl.offsetLeft, y = abilEl.getBoundingClientRect().bottom + 5, bw = AWAY.w;
-    const bh = Math.max(40, Math.min(AWAY.h, cmdEl.offsetTop - 5 - y)), k = bh / (H * (1 - AWAY.top)), w = bw / k, keep = camX;
+    const bh = Math.max(40, Math.min(AWAY.h, cmdEl.offsetTop - 5 - y)), k = bh / (H * (1 - AWAY.top)), w = bw / k / ZM, keep = camX;
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, bw, bh); ctx.clip();
     ctx.translate(x, y - H * AWAY.top * k); ctx.scale(k, k);
@@ -1141,7 +1147,7 @@
       const sc = (H / 520) * h.s;
       const hw = im.naturalWidth * sc;
       const hh = im.naturalHeight * sc;
-      const sx = h.x - camX * 0.82 - hw / 2;
+      const sx = h.x - camX * ZM * 0.82 - hw / 2;
       if (sx > W + 80 || sx + hw < -80) continue;
       ctx.drawImage(im, sx, laneTopY - hh + 8, hw, hh);
     }
@@ -1167,13 +1173,14 @@
     ctx.stroke();
     ctx.restore();
 
+    ctx.save(); ctx.scale(ZM, ZM);
     // Y-sorted draw list: props, targets, hero
     const drawList = PROPS.map(pr => ({ y: pr.y, fn: () => drawProp(pr) }));
     const front = ally.on ? [p.y, ally.y] : [p.y];
     for (const tg of targets) drawList.push({ y: tg.st !== 'windup' ? tg.y : Math.min(tg.y + 1, ...front.filter(y => y > tg.y).map(y => y - 1e-4)), fn: () => drawTarget(tg) });      // a wind-up is over the other enemies, never over a hero who is in front of it
     drawList.push({ y: p.y, fn: drawHeroAndGhosts });
     if (ally.on) drawList.push({ y: ally.y, fn: drawAlly });
-    drawList.push(...pillars.items(ctx, camX, H), ...bursts.items(ctx, camX, H), ...crows.items(ctx, camX, H, scaleAt));
+    drawList.push(...pillars.items(ctx, camX, VH, H), ...bursts.items(ctx, camX, VH, H), ...crows.items(ctx, camX, VH, H, scaleAt));
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.fn();
 
@@ -1184,7 +1191,7 @@
       ctx.globalAlpha = Math.max(0, 1 - u);
       ctx.fillStyle = d.color;
       ctx.beginPath();
-      ctx.arc(d.x - camX, d.yNorm * H + d.vy * u * 0.35, d.r * (1 + u * 0.6), 0, Math.PI * 2);
+      ctx.arc(d.x - camX, d.yNorm * VH + d.vy * u * 0.35, d.r * (1 + u * 0.6), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -1193,7 +1200,7 @@
     for (const sl of slashes) {
       const u = sl.t / sl.dur;
       const sx = sl.x - camX;
-      const sy = sl.y * H - 48;
+      const sy = sl.y * VH - 48;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - u);
       ctx.strokeStyle = sl.skill ? '#8ad4ff' : '#fff0bd';
@@ -1208,25 +1215,27 @@
     }
 
     // Arrows, knives, orbs, spear thrusts
-    fx.draw(ctx, camX, H);
-    allyFx.draw(ctx, camX, H);
+    fx.draw(ctx, camX, VH);
+    allyFx.draw(ctx, camX, VH);
     drawFoeArrows();
 
     // Smite
     for (const b of bolts) {
       const f = SMITE_FX[b.kind];
       if (!imgOk(f.img)) continue;
-      const i = Math.min(f.n - 1, Math.floor(b.t * 24)), u = H * f.size, x = b.x - camX, y = b.y * H;
+      const i = Math.min(f.n - 1, Math.floor(b.t * 24)), u = H * f.size, x = b.x - camX, y = b.y * VH;
       ctx.drawImage(Sheets.pic(f.img), (i % f.cols) * f.fw, Math.floor(i / f.cols) * f.fh, f.fw, f.fh, x - f.ax * u, y - f.ay * u, f.fw * u, f.fh * u);
       if (b.kind === 'judge') SmiteFX.shafts(ctx, b.t - SmiteFX.HIT.judge, x, y, u);
       // rays and flash only when the strike is in this view (your screen, or the companion's window)
-      if (x > -100 && x < W + 100) SmiteFX.draw(ctx, b.kind === 'judge', b.t - SmiteFX.HIT[b.kind], x, y, W, H);
+      if (x > -100 && x < VW + 100) SmiteFX.draw(ctx, b.kind === 'judge', b.t - SmiteFX.HIT[b.kind], x, y, VW, VH);
     }
 
-    // Floating damage numbers
+    ctx.restore();
+
+    // Floating damage numbers (screen px: the text keeps its size)
     for (const f of floats) {
       const u = f.t / f.dur;
-      const sx = f.x - camX;
+      const sx = (f.x - camX) * ZM;
       const sy = f.yNorm * H - u * 54;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - u * u);
@@ -1274,8 +1283,8 @@
   const sync = FRSync.create({
     p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, lists: { dust, ghosts, slashes, floats, bolts, foeArrows },
     screen: () => ({ shakeT, shakeAmp, combo }),
-    walk: { x: MOVE_SPEED_X, y: MOVE_SPEED_Y, top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN },
-    echo: () => friend && !friend.away ? [friend.n || 0, Math.round(performance.now() - friend.at), ally.fight.haste(), Math.max(1, H)] : null,
+    walk: { x: MOVE_SPEED_X, top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN },
+    echo: () => friend && !friend.away ? [friend.n || 0, Math.round(performance.now() - friend.at), ally.fight.haste(), VH] : null,
     setScreen: s => { ({ shakeT, shakeAmp, combo } = s); },
     team: () => guest ? { hero: ctrl } : { hero: getHeroDef(), name: playerName(), lv: FRDebug.heroLv(getHeroDef().id), sheets: teamSheets(), friend: !!friend, pal: friend && friend.def.pname },
     setTeam(t) {
@@ -1329,9 +1338,9 @@
     const other = mine || (guest.watch && guest.eye && ally.on);      // whom the camera follows
     camBtn.hidden = !(guest.watch && guest.mate);
     const me = other ? ally : p, def = other ? ally.def() : ctrl, f = other ? ally.fight : fr;
-    const look = me.facing * Math.min(110, W * 0.12);
+    const look = me.facing * Math.min(110, VW * 0.12);
     lookAhead += (look - lookAhead) * Math.min(1, dt * 3.5);
-    camX += (Math.max(0, Math.min(Math.max(0, WORLD_LEN - W), me.x + lookAhead - W * 0.5)) - camX) * Math.min(1, dt * 8.5);
+    camX += (Math.max(0, Math.min(Math.max(0, WORLD_LEN - VW), me.x + lookAhead - VW * 0.5)) - camX) * Math.min(1, dt * 8.5);
     setText(infoEl, !alive || FRNet.status() ? FRNet.status() || 'Waiting for the host…' : `${def.name} · Lv ${mine ? guest.me.lv : guest.lv} · HP ${f.hp} / ${f.p.maxhp}`);
     hpFill.style.width = (100 * f.hp / f.p.maxhp) + '%';
     const kit = FRSkills.of(guest.me.p), label = kit ? kit.skill.label : '', cd = ally.fight.skillCd || 0;

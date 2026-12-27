@@ -68,20 +68,20 @@
         if (c.cd <= 0 && Math.abs(c.x - gx) < 20 && Math.abs(c.y - tg.y) < .04) { c.cd = RULE.swing; c.foe = tg; play(c, 'attack'); }
       }
     }
-    function draw(ctx, c, camX, H, s) {
+    function draw(ctx, c, camX, VH, s) {
       const S = SHEET[c.anim], im = img[c.anim];
       let f = Math.floor(c.t * S.fps);
       f = c.anim === 'fly' ? f % S.n : Math.min(S.n - 1, f);
       if (!im.complete || !im.naturalWidth) return;
       ctx.save();
-      ctx.translate(c.x - camX, c.y * H);
+      ctx.translate(c.x - camX, c.y * VH);
       ctx.scale(c.facing < 0 ? -1 : 1, 1);
       if (c.flash > 0) ctx.globalAlpha = .45;
       ctx.drawImage(im, (f % S.cols) * CELL, Math.floor(f / S.cols) * CELL, CELL, CELL, -s / 2, -s * FOOT / CELL, s, s);
       ctx.restore();
     }
     // for the y-sorted draw list; scale(y) = the size of a body at that depth
-    const items = (ctx, camX, H, scale) => list.map(c => ({ y: c.y + 2e-3, fn: () => draw(ctx, c, camX, H, H * RULE.size * scale(c.y)) }));
+    const items = (ctx, camX, VH, H, scale) => list.map(c => ({ y: c.y + 2e-3, fn: () => draw(ctx, c, camX, VH, H * RULE.size * scale(c.y)) }));
     const clear = () => { list.length = 0; };
 
     return { slain, update, heroes, hit, items, clear, list };

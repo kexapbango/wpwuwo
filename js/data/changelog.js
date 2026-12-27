@@ -1,6 +1,11 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '11y', lines: [
+    'Free Roam: characters, enemies and their effects are smaller, so the road has more room.',
+    'A light drag walks, a far drag runs. Moving up and down the road is slower.',
+    'Enemies walk more naturally.',
+  ] },
   { v: '11x', lines: [
     'Watching: send emoji, chat, switch whose fight you follow, and ask to join with the Join button.',
     'The host can hide watchers from the 2P panel.',
