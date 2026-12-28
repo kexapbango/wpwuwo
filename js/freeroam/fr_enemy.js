@@ -80,7 +80,7 @@
   // TURN = hits from another hero that turn a fighting enemy (a chasing one turns after 1)
   const TURN = 3, rules = { giveUp: true };      // giveUp: drops a target who gets out of range (Debug)
   let seen = [];                                 // the heroes of this frame
-  const drop = AI.notice * 2;
+  const drop = () => AI.notice * 2;      // read live: Debug changes notice
   const retarget = (tg, id) => { tg.tgt = id; tg.hits = {}; };
   // an enemy keeps its target until he is down or out of range; a new one: highest threat among those noticed, then the nearest
   function pick(tg, heroes) {
@@ -90,8 +90,8 @@
       if (t) { if (tg.tgt !== t.id) retarget(tg, t.id); return t; }
     }
     const cur = heroes.find(h => h.id === tg.tgt);
-    if (cur && !cur.down && !cur.hidden && (!rules.giveUp || tg.hunt || Math.abs(cur.x - tg.x) <= drop)) return cur;
-    const h = heroes.filter(h => !h.down && !h.hidden && Math.abs(h.x - tg.x) <= (tg.hunt ? Infinity : tg.angry ? drop : AI.notice))      // a wave knows where you are
+    if (cur && !cur.down && !cur.hidden && (!rules.giveUp || tg.hunt || Math.abs(cur.x - tg.x) <= drop())) return cur;
+    const h = heroes.filter(h => !h.down && !h.hidden && Math.abs(h.x - tg.x) <= (tg.hunt ? Infinity : tg.angry ? drop() : AI.notice))      // a wave knows where you are
       .sort((a, b) => b.threat - a.threat || Math.abs(a.x - tg.x) - Math.abs(b.x - tg.x))[0] || null;
     retarget(tg, h && h.id);
     return h;

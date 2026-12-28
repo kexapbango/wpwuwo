@@ -109,7 +109,7 @@
     #frSwap.out i { filter: grayscale(1) brightness(.55); }
     #frDots { position: absolute; left: 0; right: 0; bottom: 5px; font: normal 8px system-ui; letter-spacing: 1px; }
     #frCmd { position: absolute; z-index: 5; left: max(16px, env(safe-area-inset-left)); bottom: 172px; display: flex; gap: 6px; }
-    #frCmd .frTog { padding: 6px 10px; font-size: 11px; }
+    #frCmd .frTog { min-width: 76px; min-height: 38px; font-size: 12px; }
     #frLeftHud { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
     #frHpBar { width: 180px; height: 10px; border-radius: 6px; background: rgba(18,13,9,0.8); border: 1px solid rgba(212,168,79,0.55); overflow: hidden; }
     #frHpFill { display: block; height: 100%; width: 100%; background: #5fc46b; }
@@ -218,7 +218,7 @@
     </div>
     <div id="frJoyZone" aria-label="Move area"></div>
     <div id="frJoy"><div id="frKnob"></div></div>
-    <div id="frCmd"><button type="button" class="frTog" data-m="follow">Follow</button><button type="button" class="frTog" data-m="attack">Attack</button><button type="button" class="frTog" data-m="hold">Hold</button></div>
+    <div id="frCmd"><button type="button" class="frTog" data-m="follow">Follow</button></div>
     <div id="frBtns">
       <button id="frSwap" class="frAct" type="button"><i></i><u></u><em></em></button>
       <button id="frDash" class="frAct" type="button">Dash<i id="frDots"></i><span class="frCd" id="frDashCd"></span></button>
@@ -533,7 +533,7 @@
     cut: who => cutFx(who),
     targets, leader: () => p, aimed: () => aimed, screen: () => ({ l: camX, r: camX + VW }),
     leaderHp: () => fr.hp / fr.p.maxhp, leaderMoving: () => Math.hypot(p.vx, p.vy) > 22 || !!readInput().x,
-    facesEnemy: (def, who) => facesEnemy(def, who, { l: who.x - VW * .6, r: who.x + VW * .6 }), dash: { speed: DASH_SPEED, friction: FRICTION, cd: DASH_CD, dur: () => DASH_DUR, grace: () => FRDebug.tune('grace', DASH_GRACE), tune: (k, d) => FRDebug.tune(k, d) }, range: def => isRanged(def) ? FRAttacks.of(def).range : 0, speedX: MOVE_SPEED_X, height: () => VH, leaderWalking: () => p.anim === 'walk', top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
+    facesEnemy: (def, who) => facesEnemy(def, who, { l: who.x - VW * .6, r: who.x + VW * .6 }), dash: { get speed() { return FRDebug.tune('dashSpeed', DASH_SPEED); }, friction: FRICTION, cd: DASH_CD, dur: () => FRDebug.tune('dashDur', DASH_DUR), grace: () => FRDebug.tune('grace', DASH_GRACE), tune: (k, d) => FRDebug.tune(k, d) }, range: def => isRanged(def) ? FRAttacks.of(def).range : 0, speedX: MOVE_SPEED_X, height: () => VH, leaderWalking: () => p.anim === 'walk', top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN,
     view: (a, play) => ({
       targets,
       burstFx: bursts.add,
@@ -625,14 +625,14 @@
       const hasRig = typeof Rig !== 'undefined' && !def.legacy;
       const hasSlide = hasRig && Rig.has(def.spr, 'slide');
       const an = hasSlide ? 'slide' : (hasRig && Rig.has(def.spr, 'jump') ? 'jump' : 'run');
-      p.act = { kind, anim: an, grounded: hasSlide, t: 0, dur: DASH_DUR, dx: dx * DASH_SPEED, dy: dy * DASH_SPEED * 0.52 };
+      p.act = { kind, anim: an, grounded: hasSlide, t: 0, dur: FRDebug.tune('dashDur', DASH_DUR), dx: dx * FRDebug.tune('dashSpeed', DASH_SPEED), dy: dy * FRDebug.tune('dashSpeed', DASH_SPEED) * 0.52 };
       p.anim = an; p.animT = 0; p.loop = !hasSlide && an === 'run';
       p.bufAtk = false;
       fr.cut(); cutFx(p);      // a dash cancels the attack
       p.dashN = (p.dashN || 0) + 1; p.dashIdle = 0;
       if (p.dashN >= FRDebug.tune('dashN', 3)) { p.dashCd = FRDebug.tune('dashLock', 3); p.dashN = 0; p.dashLocked = true; }
       else { p.dashCd = FRDebug.tune('dashCd', DASH_CD); p.dashLocked = false; }
-      p.safeT = DASH_DUR + FRDebug.tune('grace', DASH_GRACE);
+      p.safeT = p.act.dur + FRDebug.tune('grace', DASH_GRACE);
       p.afterT = 0;
       spawnDust(p.x, p.y, 9, '#f5d98e');
       return;
@@ -862,7 +862,7 @@
     dotsEl.textContent = '●'.repeat(Math.max(0, left)) + '○'.repeat(Math.max(0, max - left));
     cmdEl.style.display = btnSwap.style.display = ally.on ? '' : 'none';
     if (ally.on) {
-      for (const b of cmdEl.children) b.classList.toggle('on', b.dataset.m === ally.mode);
+      const cmd = cmdEl.firstChild; cmd.dataset.m = ally.mode; setText(cmd, { follow: 'Follow', attack: 'Attack', hold: 'Hold' }[ally.mode]);
       const face = `url("${portrait(ally.def().spr)}")`, cool = fr.down ? 0 : swapCd;
       const [pic, ring, text] = btnSwap.children, f = ally.fight;
       if (btnSwap.dataset.face !== face) { btnSwap.dataset.face = face; pic.style.backgroundImage = face; }
@@ -1424,7 +1424,7 @@
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
     const began = performance.now();
-    const paused = panelOpen() && !friend || FRDebug.isOpen() || FRNet.isOpen() || Loading.busy();
+    const paused = panelOpen() && !friend || FRDebug.isOpen() || FRPicker.isOpen() || FRNet.isOpen() || Loading.busy();
     if (guest) guestFrame(dt);
     else {
       if (friend) friendCheck();
@@ -1480,7 +1480,7 @@
     rest.filter(e => !first.includes(e.id)).forEach(e => debug.appendChild(e));
     panel.addEventListener('click', e => {      // anything that opens its own window closes the panel
       const b = e.target.closest('button');
-      if (b && !['frAlly', 'frMode', 'frHitBack'].includes(b.id)) setPanel(false);
+      if (b && !['frMode', 'frHitBack'].includes(b.id)) setPanel(false);
     });
     document.getElementById('frMenu').onclick = () => setPanel(true);
   }
@@ -1521,7 +1521,7 @@
       for (const e of [btnAtk, btnSkill, btnDash, cmdEl]) e.classList.add('frWatchHide');
       root.classList.add('guest'); root.classList.toggle('watching', guest.watch);
       joy.id = null; joy.dx = joy.dy = 0; keys.clear(); p.act = null; p.held = false; p.legs = null;
-      FRDebug.close(); FRNet.close();
+      FRDebug.close(); FRPicker.close(); FRNet.close();
     }
     sync.apply(text);
   }
@@ -1588,6 +1588,7 @@
   const playerName = () => typeof profileName === 'function' ? profileName() : 'Wanderer';
   const hello = () => JSON.stringify({ id: Date.now(), name: playerName(), hero: getHeroDef().id, weapon: heroHeld(getHeroDef()).it, p: fr.p, lv: FRDebug.heroLv(getHeroDef().id) });
   function friendIn(text) {
+    FRPicker.close();      // his hero takes the companion's place
     const m = JSON.parse(text), h = HEROES.find(h => h.id === m.hero);
     if (!h) return;
     friend = { def: Object.assign({}, h, { net: m.weapon, pname: String(m.name || '').slice(0, 14) }), p: m.p, seen: null, at: performance.now(), away: false };
@@ -1599,7 +1600,7 @@
     friend.seen = friend.seen || n.slice(0, 3);      // the first message only sets the count: an old press is not replayed
     friend.at = performance.now(); friend.n = n[4];
     ally.pad = { x, y }; ally.held = !!n[3];
-    PRESS.forEach((kind, i) => { if (n[i] > friend.seen[i] && !FRDebug.isOpen() && !FRNet.isOpen()) { if (!ally.fight.down && (kind === 'attack' || kind === 'skill' && !(ally.fight.skillCd > 0))) parry('ally', n[5]); ally.press(kind); } friend.seen[i] = n[i]; });
+    PRESS.forEach((kind, i) => { if (n[i] > friend.seen[i] && !FRDebug.isOpen() && !FRPicker.isOpen() && !FRNet.isOpen()) { if (!ally.fight.down && (kind === 'attack' || kind === 'skill' && !(ally.fight.skillCd > 0))) parry('ally', n[5]); ally.press(kind); } friend.seen[i] = n[i]; });
   }
   // lost = the database saw him drop; silent = his game stopped sending (app in the background)
   function friendCheck() {
@@ -1629,12 +1630,14 @@
   const stage = FRStage.create({ targets, say: text => waves.say(text) });      // shares the waves' words, which the friend also sees
   btnHit.onclick = () => { fr.hitBack = !fr.hitBack; hud(); };
   btnAlly.onclick = () => {
-    ctrl = null;
-    const list = [null, ...FRAlly.IDS.filter(id => id !== getHeroDef().id)];
-    allyPick = list[(list.indexOf(ally.on ? ally.id : null) + 1) % list.length]; setup();
+    const own = (FRDebug.pick() || hero()).id;      // your own hero, also while you control the companion
+    FRPicker.open({ title: 'Companion', ids: FRAlly.IDS.filter(id => id !== own), cur: ally.on && ally.id !== own ? ally.id : allyPick, none: true, lv: FRDebug.heroLv,
+      pick: id => { ctrl = null; allyPick = id; setup(); } });
   };
+  FRPicker.build(root);
   btnSwap.addEventListener('pointerdown', e => { e.preventDefault(); swap(); });
-  for (const b of cmdEl.children) b.addEventListener('pointerdown', e => { e.preventDefault(); ally.command(b.dataset.m); hud(); });
+  const CMDS = { follow: 'Follow', attack: 'Attack', hold: 'Hold' };      // one button: each tap gives the next command
+  cmdEl.firstChild.addEventListener('pointerdown', e => { e.preventDefault(); const m = Object.keys(CMDS); ally.command(m[(m.indexOf(ally.mode) + 1) % m.length]); hud(); });
   btnMode.onclick = () => {
     const names = Object.keys(MODES); mode = names[(names.indexOf(mode) + 1) % names.length];
     targets.length = 0; targets.push(...MODES[mode].map(make));
@@ -1719,7 +1722,7 @@
     FRPerf.close();
     setPanel(false);
     showMenu(true);
-    FRDebug.close();
+    FRDebug.close(); FRPicker.close();
     FRNet.close(); FRNet.leave();
     Sheets.keep([]);
     cancelAnimationFrame(raf);
@@ -1796,6 +1799,7 @@
   buildPanel();
   window.addEventListener('keydown', e => {
     if (!running) return;
+    if (FRPicker.isOpen()) { if (e.code === 'Escape') FRPicker.close(); return; }
     if (FRDebug.isOpen()) { if (e.code === 'Escape') FRDebug.close(); return; }
     if (FRNet.isOpen()) { if (e.code === 'Escape') FRNet.close(); return; }      // typing the room code is not playing
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();

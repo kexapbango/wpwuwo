@@ -1,6 +1,9 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '13h', lines: ['Glossary rewritten for Free Roam in simpler words, with new entries for fighting and companions.'] },
+  { v: '13g', lines: ['Free Roam: pick your hero and companion from character cards. One button now gives the companion’s command: tap to change it.'] },
+  { v: '13f', lines: ['Free Roam Debug: skill cooldowns and numbers, enemy speed, reach and notice range, dash speed and length, and Reset tab.'] },
   { v: '13e', lines: ['Free Roam Debug: new look, headings, a Companion tab and many more stats.', 'Accuracy now cuts enemy Evasion (no enemy has Evasion yet).', 'Ally heal removed.'] },
   { v: '13d', lines: [
     'Free Roam Debug is sorted into tabs, with new settings for the Boar King and the waves.',

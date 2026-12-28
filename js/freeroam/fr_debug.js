@@ -16,13 +16,13 @@
   const GROW = [['lv', 'Level', 1, 100], ['tier', 'Tier (1 level, 2 upgraded, 3 geared)', 1, 3]];
   // hero stats by heading; PCT = typed as a percent. Names come from STATS
   const YOU = [['Core', ['maxhp', 'atk', 'mp', 'def', 'mdef']], ['Attack', ['crit', 'critDmg', 'acc', 'ppen', 'mpen', 'combo', 'aspd', 'spd', 'ddmg']],
-    ['Defense', ['dodge', 'block', 'dr', 'dres', 'thorns']], ['Healing', ['steal', 'vamp', 'rgn']], ['Special', ['opening', 'lastStand', 'swChance', 'rank']]];
-  const PCT = ['crit', 'critDmg', 'acc', 'ppen', 'mpen', 'combo', 'aspd', 'ddmg', 'dodge', 'block', 'dr', 'dres', 'thorns', 'steal', 'vamp', 'rgn', 'opening', 'lastStand', 'swChance'];
-  const SPEC = { opening: 'opening', lastStand: 'lastStand', swChance: 'secondWind' };      // shown only to the hero who has it
-  const RANGE = { maxhp: [1, 999999], atk: [1, 999999], mp: [0, 999999], def: [0, 90], mdef: [0, 90], critDmg: [100, 1000], aspd: [20, 500], spd: [10, 300], rank: [0, 5] };
+    ['Defense', ['dodge', 'block', 'dr', 'dres', 'thorns']], ['Healing', ['steal', 'vamp', 'rgn']], ['Special', ['opening', 'lastStand', 'swChance', 'sear', 'devour', 'prey', 'skdmg', 'smdmg', 'smvamp', 'rank']]];
+  const PCT = ['crit', 'critDmg', 'acc', 'ppen', 'mpen', 'combo', 'aspd', 'ddmg', 'dodge', 'block', 'dr', 'dres', 'thorns', 'steal', 'vamp', 'rgn', 'opening', 'lastStand', 'swChance', 'sear', 'prey', 'skdmg', 'smdmg', 'smvamp'];
+  const SPEC = { opening: 'opening', lastStand: 'lastStand', swChance: 'secondWind', sear: 'searVoid', devour: 'devour', prey: 'prey', skdmg: 'skillDmg', smdmg: 'skillDmg', smvamp: 'spellDrain' };      // shown only to the hero who has it
+  const RANGE = { maxhp: [1, 999999], atk: [1, 999999], mp: [0, 999999], def: [0, 90], mdef: [0, 90], critDmg: [100, 1000], aspd: [20, 500], spd: [10, 300], rank: [0, 5], devour: [0, 60], sear: [0, 1000], prey: [0, 1000], skdmg: [0, 1000], smdmg: [0, 1000] };
   const field = k => [k, k === 'rank' ? 'Ability rank' : statName(k) + (k === 'def' || k === 'mdef' ? ' blocked %' : PCT.includes(k) ? ' %' : ''), ...(RANGE[k] || [0, 100])];
 
-  const TIMES = [['windup', 'Enemy wind-up (s)', 0.15, 2], ['flinch', 'Enemy flinch (s)', 0, 1], ['grace', 'Safe after a dash (s)', 0, 1], ['dashCd', 'Gap between dashes (s)', 0.22, 3], ['dashN', 'Dashes before cooldown', 1, 10], ['dashReset', 'Dash count resets after (s)', 0, 10], ['dashLock', 'Dash cooldown (s)', 0, 20], ['swap', 'Swap cooldown (s)', 0, 30], ['guard', 'Safe after a hit (s)', 0, 2], ['guardCd', 'Protection cooldown (s)', 0, 5], ['size', 'Character size %', 60, 100], ['depth', 'Depth speed %', 20, 80], ['swing', 'Attackers at once', 1, 5], ['rush', 'All attack after (s in crowd)', 0, 60]];
+  const TIMES = [['windup', 'Enemy wind-up (s)', 0.15, 2], ['flinch', 'Enemy flinch (s)', 0, 1], ['grace', 'Safe after a dash (s)', 0, 1], ['dashCd', 'Gap between dashes (s)', 0.22, 3], ['dashN', 'Dashes before cooldown', 1, 10], ['dashReset', 'Dash count resets after (s)', 0, 10], ['dashLock', 'Dash cooldown (s)', 0, 20], ['swap', 'Swap cooldown (s)', 0, 30], ['guard', 'Safe after a hit (s)', 0, 2], ['guardCd', 'Protection cooldown (s)', 0, 5], ['size', 'Character size %', 60, 100], ['depth', 'Depth speed %', 20, 80], ['dashSpeed', 'Dash speed (px/s)', 200, 3000], ['dashDur', 'Dash length (s)', 0.05, 1], ['swing', 'Attackers at once', 1, 5], ['rush', 'All attack after (s in crowd)', 0, 60]];
   // Boar King and Waves: these write into the game's own tables (fr_boss.js, fr_waves.js); `real` keeps what a change replaced
   // [path, label, min, max, whole number]
   const LIVE = {
@@ -31,9 +31,29 @@
       ['R.window', 'Parry window (s)', .05, 1], ['R.stun', 'Stun after a parry (s)', 0, 10], ['R.run.chance', 'Run chance (0-1)', 0, 1], ['S.mad', 'Rage below HP (0-1)', 0, 1]],
     wave: [['W.0.budget', 'Wave 1 points', 1, 24, 1], ['W.1.budget', 'Wave 2 points', 1, 24, 1], ['W.2.budget', 'Wave 3 points', 1, 24, 1], ['R.ranged', 'Most shooters per wave', 0, 10, 1], ['R.heavy', 'Most Ogres per wave', 0, 5, 1], ['R.rest', 'Break between waves (s)', 0, 10], ['R.back', 'Pincer: second group delay (s)', 0, 10]],
   };
+  LIVE.enemy = [['A.speed', 'Move speed (px/s)', 0, 800], ['A.reach', 'Attack reach (px)', 20, 600], ['A.notice', 'Notice range (px)', 0, 4000], ['H.front', 'Camp: sight ahead (px)', 0, 2000], ['H.run', 'Camp: hears running (px)', 0, 2000], ['H.dash', 'Camp: hears a dash (px)', 0, 2000]];
+  // skill numbers by kit: these write into FRSkills.KITS (and FRPillar.RULE), so yours and the companion's use them
+  const CD = ['K.skill.cd', 'Skill cooldown (s, 0 = none)', 0, 120];
+  Object.assign(LIVE, {
+    k_eagle: [CD, ['K.skill.time', 'Rush lasts (s)', 0, 60], ['K.skill.speed', 'Rush speed bonus (0.3 = 30%)', 0, 3]],
+    k_resolve: [CD, ['K.skill.time', 'Taunt lasts (s)', 0, 60], ['K.skill.hits', 'Taunt hits', 1, 20, 1], ['K.skill.gap', 'Time between hits (s)', 0, 2]],
+    k_shadow: [CD, ['K.skill.time', 'Hidden for (s)', .1, 60], ['K.skill.cut', 'Dodge takes off cooldown (s)', 0, 60], ['K.skill.range', 'Blink range (px)', 0, 3000], ['K.skill.stun', 'Stab stun, rank 5 (s)', 0, 20], ['K.skill.near', 'Stun nearby on kill (s)', 0, 20]],
+    k_smite: [CD, ['K.skill.range', 'Cast range (px)', 0, 3000], ['K.skill.stun', 'Stun (s)', 0, 20], ['K.skill.debuff', 'Judgement debuffs (s)', 0, 60], ['K.skill.area.r', 'Hit half width (px)', 10, 1000], ['K.skill.area.outer', 'Edge half width (px)', 10, 1500], ['K.skill.area.judge', 'Judgement half width (px)', 10, 1500], ['K.skill.area.outerJudge', 'Judgement edge half width (px)', 10, 2000]],
+    k_pillar: [CD, ['K.skill.range', 'Cast range (px)', 0, 3000], ['P.time', 'Pillar lasts (s)', .5, 30], ['P.hits', 'Pillar hits', 1, 60, 1], ['P.r', 'Pillar half width (px)', 10, 1000], ['K.skill.enh', 'Void sword lasts (s)', 0, 60], ['K.skill.slow.hit', 'Pillar hit slow (0-1)', 0, .5], ['K.skill.slow.basic', 'Void slash slow (0-1)', 0, .5]],
+  });
+  // ability numbers by hero: [key in p, label, min, max, typed as %, whole number]; applied on top of the ability's rank
+  const ABIL = [['eagle.n', 'Charged arrow every Nth attack', 1, 20, 0, 1], ['eagle.mul', 'Charged arrow bonus %', 0, 2000, 1], ['resolve.def', 'DEF per stack %', 0, 20, 1], ['resolve.max', 'Most stacks', 0, 100, 0, 1], ['resolve.heal', 'Heal from Thorns damage %', 0, 500, 1],
+    ['shadow.back', 'Damage from behind %', 0, 1000, 1], ['shadow.stab', 'Stab bonus %', 0, 2000, 1], ['smite.mul', 'Smite, % of Magic Power', 0, 5000, 1], ['smJudge', 'Judgement chance %', 0, 100, 1], ['pillar', 'Pillar hit, % of ATK', 0, 2000, 1]];
+  const bare = h => {      // a stand-in p with only the ability on it: which kit a hero has, and its numbers
+    const p = { thorns: 0 }, r = has(of(h.id).rank) ? of(h.id).rank : upOf(h.id, 'ab').u;
+    if (h.ab) UP_ABILITY[h.ab].f(p, Math.max(1, r)); else if (h.skill) p[h.skill] = 1;
+    return p;
+  };
+  const read = (p, key) => key === 'smJudge' ? (p.smite ? p.smJudge || .3 : undefined) : key.split('.').reduce((o, k) => o == null ? o : o[k], p);
   const real = {};                  // 'boss R.speed' -> the game's own value, only while changed
   function spot(g, path) {
-    const keys = path.split('.'), last = keys.pop(), root = g === 'boss' ? { R: FRBoss.RULE, S: FRBoss.SP } : { R: FRWaves.RULE, W: FRWaves.WAVES };
+    const keys = path.split('.'), last = keys.pop(), root = g === 'boss' ? { R: FRBoss.RULE, S: FRBoss.SP } : g === 'wave' ? { R: FRWaves.RULE, W: FRWaves.WAVES }
+      : g === 'enemy' ? { A: FREnemy.AI, H: FREnemy.STEALTH } : { K: FRSkills.KITS.find(k => 'k_' + k.stat === g), P: FRPillar.RULE };
     return [keys.reduce((o, k) => o[k], root), last];
   }
   function setLive(g, path, v) {      // v = null: back to the game's own value
@@ -90,6 +110,12 @@
     for (const k of PCT) if (has(o[k])) p[k] = o[k] / 100;
     if (has(o.mp) && p.atype === 'hyb') p.mp = o.mp;
     if (has(o.spd)) p.spd = o.spd;
+    if (has(o.devour)) p.devour = o.devour;
+    for (const [key, , , , pct] of ABIL) {
+      if (!has(o[key]) || read(p, key) === undefined) continue;
+      const [a, b] = key.split('.'), v = pct ? o[key] / 100 : o[key];
+      if (b) p[a][b] = v; else p[a] = v;
+    }
     return p;
   }
   const level = def => has(foe.lv) ? foe.lv : def;
@@ -143,10 +169,8 @@
     box.classList.add('on'); box.scrollTop = 0;
   }
 
-  function heroes(o) {
-    const cur = o.hero().id, list = HEROES.filter(h => h.spr && !h.legacy && !h.ph);
-    show('Hero (Free Roam only)', `<div class="frPick">${list.map(h => `<button type="button" data-h="${h.id}" class="${h.id === cur ? 'on' : ''}">${h.name}</button>`).join('')}</div>`);
-    box.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { heroId = b.dataset.h; o.setup(); close(); });
+  function heroes(o) {      // the card picker (fr_picker.js)
+    FRPicker.open({ title: 'Hero', ids: HEROES.filter(h => h.spr && !h.legacy && !h.ph).map(h => h.id), cur: o.hero().id, lv: heroLv, pick: id => { heroId = id; o.setup(); } });
   }
 
   function stats(o) {
@@ -167,19 +191,25 @@
   function debug(o) {
     const h = o.hero(), p = o.fr.p, y = of(h.id), bl = v => Math.round(100 * v);
     const now = { maxhp: p.maxhp, atk: Math.round(p.atype === 'mag' ? p.mp : p.atype === 'hyb' ? p.atk + p.mp : p.atk), mp: Math.round(p.mp), def: bl(p.def), mdef: bl(p.mdef),
-      spd: Math.round(p.spd), rank: has(y.rank) ? y.rank : upOf(h.id, 'ab').u };
+      spd: Math.round(p.spd), devour: p.devour || 0, rank: has(y.rank) ? y.rank : upOf(h.id, 'ab').u };
     for (const k of PCT) now[k] = Math.round((p[k] || 0) * 1000) / 10;
-    const hints = { lv: o.targets[0].lv, tier: 1, windup: FREnemy.AI.windup, flinch: FREnemy.AI.flinch, grace: 0.06, dashCd: 0.55, guard: 0.5, guardCd: 1, swing: 2, rush: 4, dashN: 3, dashReset: 1.5, dashLock: 3, swap: 5, size: 80, depth: 35, hpMul: 1, atkMul: 1, dodge: 0, resil: 0, eres: 0, def: 'normal', mdef: 'normal' };
+    const hints = { dashSpeed: 1040, dashDur: .22, lv: o.targets[0].lv, tier: 1, windup: FREnemy.AI.windup, flinch: FREnemy.AI.flinch, grace: 0.06, dashCd: 0.55, guard: 0.5, guardCd: 1, swing: 2, rush: 4, dashN: 3, dashReset: 1.5, dashLock: 3, swap: 5, size: 80, depth: 35, hpMul: 1, atkMul: 1, dodge: 0, resil: 0, eres: 0, def: 'normal', mdef: 'normal' };
     const row = (group, [k, label, min, max], val, hint) => `<label>${label}<input type="number" inputmode="decimal" data-g="${group}" data-k="${k}" min="${min}" max="${max}" value="${has(val) ? val : ''}" placeholder="${hint}"></label>`;
     const allyDef = o.allyId() && HEROES.find(x => x.id === o.allyId());
     const picks = [h, allyDef].filter(x => x && !x.ranged).map(x => `<div class="frPick" data-wpick="${x.id}"><span>${x.name} holds</span>${['', ...FAMS].map(f => `<button type="button" data-w="${f}" class="${(of(x.id).weapon || '') === f ? 'on' : ''}">${f ? WPACK[f].name : 'Own'}</button>`).join('')}</div>`).join('');
     const live = g => LIVE[g].map(f => { const [o2, k] = spot(g, f[0]), id = g + ' ' + f[0]; return row(g, f, id in real ? o2[k] : null, id in real ? real[id] : o2[k]); }).join('');
+    const abil = (x, group, src) => {      // one hero's skill and ability numbers
+      const kit = FRSkills.of(bare(x));
+      if (!kit) return '';
+      const rows = ABIL.filter(f => read(src, f[0]) !== undefined).map(f => row(group, f, of(x.id)[f[0]], Math.round(read(src, f[0]) * (f[4] ? 1000 : 1)) / (f[4] ? 10 : 1))).join('');
+      return `<h4>${kit.skill.label} skill</h4>${live('k_' + kit.stat)}${rows}`;
+    };
     const timeRows = keys => TIMES.filter(f => keys.includes(f[0])).map(f => row('time', f, times[f[0]], hints[f[0]])).join('');
     const FOE_TIMES = ['windup', 'flinch', 'swing', 'rush'];
     const panes = [
-      ['you', 'Hero', `${picks}<h4>${h.name}</h4>${GROW.map(f => row('you', f, y[f[0]], f[0] === 'lv' ? heroLv(h.id) : 'real')).join('')}${YOU.map(([title, keys]) => `<h4>${title}</h4>${keys.filter(k => !(SPEC[k] && !(h.sp || []).includes(SPEC[k])) && !(k === 'mp' && p.atype !== 'hyb')).map(k => row('you', field(k), y[k], now[k])).join('')}`).join('')}`],
-      ...(o.allyId() ? [['ally', 'Companion', GROW.map(f => row('ally', f, of(o.allyId())[f[0]], f[0] === 'lv' ? heroLv(o.allyId()) : 'real')).join('')]] : []),
-      ['foe', 'Enemies', `${FOE.map(f => row('foe', f, foe[f[0]], hints[f[0]])).join('')}${timeRows(FOE_TIMES)}<div class="frPick"><button type="button" data-chase>Stop chasing far: ${FREnemy.rules.giveUp ? 'on' : 'off'}</button></div><h4>Enemies in the group</h4><div data-foes></div>`],
+      ['you', 'Hero', `${picks}<h4>${h.name}</h4>${GROW.map(f => row('you', f, y[f[0]], f[0] === 'lv' ? heroLv(h.id) : 'real')).join('')}${YOU.map(([title, keys]) => `<h4>${title}</h4>${keys.filter(k => !(SPEC[k] && !(h.sp || []).includes(SPEC[k])) && !(k === 'mp' && p.atype !== 'hyb')).map(k => row('you', field(k), y[k], now[k])).join('')}`).join('')}${abil(h, 'you', p)}`],
+      ...(o.allyId() ? [['ally', 'Companion', GROW.map(f => row('ally', f, of(o.allyId())[f[0]], f[0] === 'lv' ? heroLv(o.allyId()) : 'real')).join('') + row('ally', field('rank'), of(o.allyId()).rank, upOf(o.allyId(), 'ab').u) + abil(allyDef, 'ally', bare(allyDef))]] : []),
+      ['foe', 'Enemies', `${FOE.map(f => row('foe', f, foe[f[0]], hints[f[0]])).join('')}${timeRows(FOE_TIMES)}<h4>Movement and senses</h4>${live('enemy')}<div class="frPick"><button type="button" data-chase>Stop chasing far: ${FREnemy.rules.giveUp ? 'on' : 'off'}</button></div><h4>Enemies in the group</h4><div data-foes></div>`],
       ['boss', 'Boar King', live('boss')],
       ['wave', 'Waves', live('wave')],
       ['move', 'Movement', timeRows(TIMES.map(f => f[0]).filter(k => !FOE_TIMES.includes(k)))],
@@ -187,7 +217,7 @@
     ];
     if (!panes.some(x => x[0] === tab)) tab = 'you';
     show('Debug <small>blank = real value</small>', `<div class="frTabs">${panes.map(([k, n]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div>${panes.map(([k, , html]) => `<div class="frPane${k === tab ? ' on' : ''}" data-pane="${k}">${html}</div>`).join('')}`,
-      `<button type="button" data-reset>Reset all</button><button type="button" class="main" data-ok>Apply</button>`);
+      `<button type="button" data-tabreset>Reset tab</button><button type="button" data-reset>Reset all</button><button type="button" class="main" data-ok>Apply</button>`);
     box.querySelector('.frHead').appendChild(box.querySelector('.frTabs'));      // the tabs stay on screen while a long tab scrolls
     box.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
       tab = b.dataset.tab; box.scrollTop = 0;
@@ -219,9 +249,24 @@
         }
         const t = i.dataset.g === 'foe' ? foe : i.dataset.g === 'time' ? times : i.dataset.g === 'ally' ? of(o.allyId() || h.id) : y, k = i.dataset.k, v = parseFloat(i.value);
         if (!Number.isFinite(v)) t[k] = null;
-        else { t[k] = Math.min(+i.max, Math.max(+i.min, v)); if (k === 'lv' || k === 'tier' || k === 'dashN' || k === 'rank' || k === 'maxhp' || k === 'tier') t[k] = Math.round(t[k]); }
+        else { t[k] = Math.min(+i.max, Math.max(+i.min, v)); if (k === 'lv' || k === 'tier' || k === 'dashN' || k === 'rank' || k === 'maxhp' || k === 'eagle.n' || k === 'resolve.max') t[k] = Math.round(t[k]); }
       });
       o.setup(); close();
+    };
+    // only the open tab; what is typed on other tabs and not yet applied stays
+    box.querySelector('[data-tabreset]').onclick = () => {
+      const typed = [];
+      box.querySelectorAll('input').forEach(i => {
+        const g = i.dataset.g, k = i.dataset.k;
+        if (i.closest('.frPane').dataset.pane !== tab) { if (i.value !== '') typed.push([g, k, i.value]); return; }
+        if (LIVE[g]) setLive(g, k, null);
+        else (g === 'foe' ? foe : g === 'time' ? times : g === 'ally' ? of(o.allyId() || h.id) : y)[k] = null;
+      });
+      if (tab === 'you') y.weapon = null;
+      if (tab === 'ally') of(o.allyId()).weapon = null;
+      if (tab === 'foe') FREnemy.rules.giveUp = true;
+      o.setup(); debug(o);
+      for (const [g, k, v] of typed) { const i = box.querySelector(`input[data-g="${g}"][data-k="${k}"]`); if (i) i.value = v; }
     };
     box.querySelector('[data-reset]').onclick = () => { FREnemy.rules.giveUp = true; for (const g in LIVE) for (const f of LIVE[g]) setLive(g, f[0], null); for (const t of [foe, times, y, of(o.allyId() || h.id)]) for (const k in t) t[k] = null; o.setup(); close(); };
   }
