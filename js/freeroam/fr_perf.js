@@ -2,31 +2,18 @@
 (function () {
   const WARM = 1.5, RUN = 4, native = window.requestAnimationFrame.bind(window);
   // [name, enemies, switch]
-  const CASES = [['Normal, 10 enemies', 10], ['Menu hidden and paused', 10, 'menu'], ['No background', 10, 'bg'], ['No characters', 10, 'chars'],
+  const CASES = [['Normal, 10 enemies', 10], ['No background', 10, 'bg'], ['No characters', 10, 'chars'],
     ['No effects', 10, 'fx'], ['No buttons or HUD', 10, 'hud'], ['Nothing drawn', 10, 'draw'], ['0 enemies', 0], ['3 enemies', 3], ['6 enemies', 6],
     ['10 frozen (game logic off)', 10, 'freeze'], ['10 active, enemies not drawn', 10, 'unseen'],
     ['10 enemies, hero idle', 10, 'idle']];
   const CASTS = [.3, 2, 3.8];      // seconds into each run
-  let o = null, box = null, i = -1, since = 0, last = 0, frames = 0, slow = 0, js = 0, out = [], held = null, prev = 0, longest = 0, skip = 0, casts = 0, deaths = 0, due = 0, first = 0;
+  let o = null, box = null, i = -1, since = 0, last = 0, frames = 0, slow = 0, js = 0, out = [], prev = 0, longest = 0, skip = 0, casts = 0, deaths = 0, due = 0, first = 0;
   const f = {};
 
-  function menu(off) {
-    const wrap = document.getElementById('wrap');
-    if (off && !held) {
-      held = [];
-      window.requestAnimationFrame = cb => { held.push(cb); return 0; };
-      if (wrap) wrap.style.display = 'none';
-    } else if (!off && held) {
-      window.requestAnimationFrame = native;
-      held.forEach(cb => native(cb)); held = null;
-      if (wrap) wrap.style.display = '';
-    }
-  }
   function apply() {
     const c = CASES[i];
     for (const k in f) delete f[k];
     if (c[2]) f[c[2]] = true;
-    menu(!!f.menu);
     o.root.classList.toggle('noHud', !!f.hud);
     o.crowd(c[1]);
     since = last = frames = slow = js = prev = longest = casts = due = deaths = 0; skip = 2;
@@ -34,7 +21,7 @@
   }
   function end() {
     i = -1; for (const k in f) delete f[k];
-    menu(false); o.root.classList.remove('noHud'); o.restore();
+    o.root.classList.remove('noHud'); o.restore();
   }
   function close() { if (i >= 0) end(); if (box) box.remove(); box = null; }
   // before each step: hold the enemies in reach and alive, attack, and cast at the same moments

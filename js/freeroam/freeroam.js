@@ -24,7 +24,7 @@
     }
     #frRoot.on { display: block; }
     #frRoot.noHud > :not(canvas, .frPerf) { visibility: hidden !important; }
-    #frRoot.guest #frRightHud > :not(#frNetBtn, #frExit, #frCombo), #frRoot.guest :is(#frSwap, #frHint) { display: none !important; }
+    #frRoot.guest #frRightHud > :not(#frNetBtn, #frMenu, #frCombo), #frRoot.guest :is(#frSwap, #frHint) { display: none !important; }
     #frRoot.guest :is(#frCmd, #frAbil), #frRoot.hosting #frCmd { visibility: hidden; }      /* the companion's small window is placed by them */
     #frRoot.hosting :is(#frAlly, #frSwap) { display: none !important; }
     #frCv { width: 100%; height: 100%; display: block; touch-action: none; }
@@ -46,7 +46,7 @@
       opacity: 0; transform: scale(0.9); transition: opacity 0.12s ease, transform 0.08s ease;
     }
     #frCombo.on { opacity: 1; transform: scale(1); }
-    #frExit {
+    #frMenu, #frExit {
       pointer-events: auto; padding: 7px 14px; border-radius: 999px;
       background: rgba(18, 13, 9, 0.84); border: 1px solid #d4a84f;
       color: #f5d98e; font-size: 12px; font-weight: 700; cursor: pointer;
@@ -120,6 +120,32 @@
       color: #f6e7c1; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .frTog.on { background: #9e311d; border-color: #ffd28a; }
+    #frRoot #frRightHud { align-items: flex-start; }
+    #frRoot #frMenu { order: 2; }
+    #frRoot #frMenu, #frRoot #frNetBtn, #frRoot #frResume, #frRoot #frHeroBtn, #frRoot #frAlly, #frRoot #frExit { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 56px; height: auto; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 600 12px system-ui, sans-serif; text-shadow: 0 1px 3px #000; cursor: pointer; }
+    #frRoot #frMenu::before, #frRoot #frNetBtn::before, #frRoot #frResume::before, #frRoot #frHeroBtn::before, #frRoot #frAlly::before, #frRoot #frExit::before { content: ""; width: 44px; height: 44px; border-radius: 50%; background: var(--ic) center / 20px no-repeat, rgba(20,18,16,.7); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+    #frPanel { position: absolute; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; background: rgba(10,8,6,.62); pointer-events: auto; }
+    #frPanel.on { display: flex; }
+    #frPanel > div { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 92%; max-height: 94%; overflow: auto; padding: 20px 24px; border-radius: 16px; background: #1f1b17; border: 1px solid rgba(255,255,255,.14); color: #fff; font: 600 20px system-ui, sans-serif; }
+    #frPanelMain { display: flex; gap: 32px; align-items: flex-start; }
+    #frPanelDebug { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    #frRoot #frPanelDebug > button { min-height: 44px; }
+    #frRoot.guest #frPanelDebug, #frRoot.guest #frPanelMain > :not(#frResume, #frExit), #frRoot.hosting #frAlly { display: none !important; }
+    #frRoot #frAtk, #frRoot #frSkill, #frRoot #frDash { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #fff; }
+    #frRoot #frAtk::before, #frRoot #frSkill::before, #frRoot #frDash::before { content: ""; width: 34%; aspect-ratio: 1; background: #fff; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+    #frRoot #frAtk { background: #a8432a; border: 2px solid #f0c39a; }
+    #frRoot #frSkill { background: #2d2440; border: 2px solid #e8cfa4; }
+    #frRoot #frDash { background: rgba(20,18,16,.72); border: 2px solid rgba(255,255,255,.3); }
+    @media (pointer: coarse) { #frHint { display: none !important; } }
+    #frRoot #frMenu { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h16M4%2012h16M4%2017h16%27/%3E%3C/svg%3E"); }
+    #frRoot #frNetBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%2011a3.5%203.5%200%201%200%200-7%203.5%203.5%200%200%200%200%207zM2.5%2020a6.5%206.5%200%200%201%2013%200M16%204.5a3.5%203.5%200%200%201%200%206.5M18%2014.5a6%206%200%200%201%203.5%205.5%27/%3E%3C/svg%3E"); }
+    #frRoot #frResume { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%205l11%207-11%207z%27/%3E%3C/svg%3E"); }
+    #frRoot #frHeroBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2012a4%204%200%201%200%200-8%204%204%200%200%200%200%208zM4%2021a8%208%200%200%201%2016%200%27/%3E%3C/svg%3E"); }
+    #frRoot #frAlly { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2021s-8-4.8-8-11a4.5%204.5%200%200%201%208-2.8A4.5%204.5%200%200%201%2020%2010c0%206.2-8%2011-8%2011z%27/%3E%3C/svg%3E"); }
+    #frRoot #frExit { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%204H5v16h5M15%208l4%204-4%204M19%2012H9%27/%3E%3C/svg%3E"); }
+    #frRoot #frAtk { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M14.5%203.5H20v5.5L9%2020l-5-5zM6%2013l5%205M4%2020l3-3%27/%3E%3C/svg%3E"); }
+    #frRoot #frSkill { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203l2.2%206.8L21%2012l-6.8%202.2L12%2021l-2.2-6.8L3%2012l6.8-2.2z%27/%3E%3C/svg%3E"); }
+    #frRoot #frDash { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%206l6%206-6%206M13%206l6%206-6%206%27/%3E%3C/svg%3E"); }
     #frHint {
       position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
       color: rgba(246, 231, 193, 0.58); font-size: 11px; pointer-events: none;
@@ -157,7 +183,8 @@
         <button id="frAlly" class="frTog" type="button"></button>
         <button id="frMode" class="frTog" type="button"></button>
         <button id="frHitBack" class="frTog" type="button"></button>
-        <button id="frExit" type="button">Exit</button>
+        <button id="frMenu" type="button">Menu</button>
+        <button id="frExit" type="button">Leave</button>
       </div>
     </div>
     <div id="frJoyZone" aria-label="Move area"></div>
@@ -165,9 +192,9 @@
     <div id="frCmd"><button type="button" class="frTog" data-m="follow">Follow</button><button type="button" class="frTog" data-m="attack">Attack</button><button type="button" class="frTog" data-m="hold">Hold</button></div>
     <div id="frBtns">
       <button id="frSwap" class="frAct" type="button"><i></i><u></u><em></em></button>
-      <button id="frDash" class="frAct" type="button">DASH<i id="frDots"></i><span class="frCd" id="frDashCd"></span></button>
+      <button id="frDash" class="frAct" type="button">Dash<i id="frDots"></i><span class="frCd" id="frDashCd"></span></button>
       <button id="frSkill" class="frAct" type="button">SMITE<span class="frCd" id="frSkillCd"></span></button>
-      <button id="frAtk" class="frAct" type="button">ATK</button>
+      <button id="frAtk" class="frAct" type="button">Attack</button>
     </div>
     <div id="frHint">Drag left side or WASD · J Attack · K Skill · Space Dash</div>
   `;
@@ -959,7 +986,7 @@
   }
 
   function drawWarned(tg, warn, an, t, loop, sx, sy, sc) {
-    const half = 260 * sc, up = 340 * sc, h = up + 60 * sc, pw = Math.ceil(half * 2 * dpr), ph = Math.ceil(h * dpr);
+    const half = (tg.boss ? 380 : 260) * sc, up = (tg.boss ? 500 : 340) * sc, h = up + 60 * sc, pw = Math.ceil(half * 2 * dpr), ph = Math.ceil(h * dpr);
     if (FRGfx.low()) {
       FRGfx.ring(ctx, '#ff2314', warn.a * 2, sx, sy, sc);
       ctx.save(); ctx.translate(sx + warn.shake * sc, sy); ctx.rotate(-tg.facing * 0.14 * warn.lean);
@@ -969,7 +996,7 @@
     if (spare.width < pw || spare.height < ph) { spare.width = Math.max(spare.width, pw); spare.height = Math.max(spare.height, ph); }
     sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, spare.width, spare.height);
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    Rig.draw(sctx, tg.id, an, t, loop, half, up, tg.facing > 0, sc, tg.flash, null, Object.assign({}, bowOf(tg), { hide: ['SlashFX'], skin: skinOf(tg) }));      // no swing smear while he holds
+    Rig.draw(sctx, tg.id, an, t, loop, half, up, tg.facing > 0, sc, tg.flash, null, Object.assign({}, bowOf(tg), { hide: warn.rage ? [] : ['SlashFX'], skin: skinOf(tg) }));      // no swing smear while he holds
     sctx.globalCompositeOperation = 'source-atop'; sctx.globalAlpha = warn.a; sctx.fillStyle = warn.color;
     sctx.fillRect(0, 0, half * 2, h);
     sctx.globalCompositeOperation = 'source-over'; sctx.globalAlpha = 1;
@@ -1350,7 +1377,7 @@
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
     const began = performance.now();
-    const paused = FRDebug.isOpen() || FRNet.isOpen() || Loading.busy();
+    const paused = panelOpen() && !friend || FRDebug.isOpen() || FRNet.isOpen() || Loading.busy();
     if (guest) guestFrame(dt);
     else {
       if (friend) friendCheck();
@@ -1374,7 +1401,44 @@
       : (FRSkills.of(f.p) || {}).stat === tag);
     return ['smite', 'pillar', 'lance', 'spear'].filter(has);
   }
+  const artReady = new Set();
+  function readyArt() {
+    const ids = [fr.h, ally.on && ally.fight && ally.fight.h, getHeroDef(), ...ENEMY_DEFS, ...DUMMY_DEFS, ...Object.values(FREnemy.KINDS)]
+      .map(d => d && (d.spr || d.rig)).filter(id => id && RIGS[id] && !artReady.has(id));
+    if (!ids.length) return;
+    const list = [...new Set(ids)];
+    Loading.wait(Promise.all(list.flatMap(id => Rig.load(id)).map(i => i.decode().catch(() => {}))).then(() => list.forEach(id => artReady.add(id))), running);
+  }
+  // the main menu stays hidden while you play (its loops skip what is not on screen, its scene canvas is emptied)
+  function showMenu(on) {
+    document.getElementById('wrap').style.display = on ? '' : 'none';
+    if (on) Scene.resize(); else document.getElementById('cv').width = 0;
+  }
+  // the Menu button's panel: solo, the game waits behind it
+  let panel = null;
+  const panelOpen = () => !!panel && panel.classList.contains('on');
+  function setPanel(on) {
+    if (on) { keys.clear(); joy.id = null; joy.dx = joy.dy = 0; knobEl.style.transform = 'translate(0, 0)'; }
+    panel.classList.toggle('on', on);
+  }
+  function buildPanel() {
+    panel = document.createElement('div'); panel.id = 'frPanel';
+    panel.innerHTML = '<div>Menu<div id="frPanelMain"><button type="button" id="frResume">Resume</button></div><div id="frPanelDebug"></div></div>';
+    root.appendChild(panel);
+    const main = panel.querySelector('#frPanelMain'), debug = panel.querySelector('#frPanelDebug');
+    const rest = [...document.getElementById('frRightHud').children].filter(e => !['frCombo', 'frNetBtn', 'frMenu'].includes(e.id));
+    const first = ['frHeroBtn', 'frAlly', 'frExit'];
+    first.forEach(id => { const e = document.getElementById(id); if (e) main.appendChild(e); });
+    rest.filter(e => !first.includes(e.id)).forEach(e => debug.appendChild(e));
+    panel.addEventListener('click', e => {      // anything that opens its own window closes the panel
+      const b = e.target.closest('button');
+      if (b && !['frAlly', 'frMode', 'frHitBack'].includes(b.id)) setPanel(false);
+    });
+    document.getElementById('frMenu').onclick = () => setPanel(true);
+  }
+
   function readySheets(has = teamSheets()) {
+    readyArt();
     const list = [];
     if (has.includes('smite')) list.push(...Object.values(SMITE_FX).map(f => f.img));
     if (has.includes('pillar')) list.push(...Object.values(pillars.sheets), ...crows.sheets, ...FRBurn.sheets(), ...fx.sheets.blade);
@@ -1583,6 +1647,8 @@
   let myHello = '';
 
   function open() {
+    if (running) return;
+    showMenu(false);
     loadBg();
     resize();
     setup();
@@ -1596,6 +1662,8 @@
   function close() {
     running = false;
     FRPerf.close();
+    setPanel(false);
+    showMenu(true);
     FRDebug.close();
     FRNet.close(); FRNet.leave();
     Sheets.keep([]);
@@ -1670,6 +1738,7 @@
   bindAct(btnDash, 'dash');
 
   // Keyboard fallback
+  buildPanel();
   window.addEventListener('keydown', e => {
     if (!running) return;
     if (FRDebug.isOpen()) { if (e.code === 'Escape') FRDebug.close(); return; }

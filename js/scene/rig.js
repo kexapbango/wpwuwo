@@ -180,7 +180,7 @@ const Rig = (() => {
     }
     return (tints[key] = out);
   }
-  return {
+  return { load: imgs,
     tint,
     derive, retarget, baseAt,
     part: (id, re) => (RIGS[id].anims.idle.tn.find(n => re.test(n)) || null),   // name of a part of this rig (for pose overrides), or null

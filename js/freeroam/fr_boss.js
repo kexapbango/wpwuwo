@@ -5,7 +5,7 @@
   // times in s; dmg = times a Goblin's hit (1 = 1/8 of an even hero's HP)      [DRAFT]
   const RULE = {
     chase: [1.5, 3], stop: [.6, 1.4], speed: 1, rest: 1, window: .25, stun: 3, bonus: 1.5, cc: .5, flinch: .25, flinchGap: 4, heavy: .4, other: .3,
-    basic: { warn: .5, dmg: 1.6, reach: 170, lane: .07 }, big: { warn: 1, dmg: 2.8, reach: 210, lane: .08 }, stand: 100, notice: 450,
+    basic: { warn: .5, dmg: 1.6, reach: 245, lane: .07 }, big: { warn: 1, dmg: 2.8, reach: 245, lane: .08 }, stand: 100, notice: 450,
     // a chase is sometimes a run, more often from far: chance, far = chance beyond farAt px, lean s before he bolts,
     // mul = times his walk (3.15 = 480 px/s, your hero does 415), time = how long he keeps it up
     run: { chance: .4, far: .7, farAt: 350, lean: .3, mul: 3.15, time: [.8, 1.5] },
@@ -15,7 +15,8 @@
   const SP = {
     charge: { warn: 1, dmg: 2.8, half: .1, speed: 800, past: 250, max: 750, front: 70 },
     toss: { warn: .8, dmg: 1.6, half: .05, speed: 620, range: 650, hand: 80 },
-    special: [3, 5], from: 200, mad: .3, quick: .6, faster: 1.3, moreRuns: .25,
+    special: [3, 5], from: 200, mad: .3, quick: .6, faster: 1.3, moreRuns: .5, madWarn: .7, madCharge: 1.25, madToss: 1.15, back: 2,      // angry: warnings and speeds times these; back = parried cleaver
+   
   };
   const PIC = Object.assign(new Image(), { src: 'assets/creatures/boar/10.png' });      // his cleaver
   const CC = ['stunT', 'paraT', 'blindT', 'slowT', 'tauntT'];
@@ -26,22 +27,25 @@
   const world = x => Math.max(60, Math.min(3740, x));
   const pace = tg => tg.mad ? SP.quick : 1;      // angry: shorter pauses
 
+  const warnOf = tg => moveOf(tg).warn * (tg.mad ? SP.madWarn : 1);
+  const chargeSpeed = tg => SP.charge.speed * (tg.mad ? SP.madCharge : 1), tossSpeed = tg => SP.toss.speed * (tg.mad ? SP.madToss : 1);
+
   // s until the attack under way reaches this hero; null if it will not (or cannot be parried)
   function eta(tg, h) {
-    const left = tg.st === 'windup' ? Math.max(0, moveOf(tg).warn - tg.stT) : 0;
+    const left = tg.st === 'windup' ? Math.max(0, warnOf(tg) - tg.stT) : 0;
     if (tg.move === 'heavy') return tg.st === 'windup' && inReach(tg, h, RULE.big) ? left : null;
     if (tg.move === 'charge') {
       const d = (h.x - tg.x) * tg.facing - SP.charge.front;
       if (tg.st !== 'windup' && tg.st !== 'charge' || Math.abs(h.y - tg.lineY) > SP.charge.half || d < -SP.charge.front - 40 || d > tg.left) return null;
-      return left + Math.max(0, d) / SP.charge.speed;
+      return left + Math.max(0, d) / chargeSpeed(tg);
     }
     if (tg.move === 'toss') {
       if (Math.abs(h.y - tg.lineY) > SP.toss.half) return null;
       const b = tg.blade;
-      if (tg.st === 'windup') { const d = (h.x - tg.x) * tg.facing; return d > 0 && d < SP.toss.range ? left + Math.max(0, d - SP.toss.hand) / SP.toss.speed : null; }
+      if (tg.st === 'windup') { const d = (h.x - tg.x) * tg.facing; return d > 0 && d < SP.toss.range ? left + Math.max(0, d - SP.toss.hand) / tossSpeed(tg) : null; }
       if (tg.st !== 'throwing' || !b) return null;
       const d = (h.x - b.x) * b.dir;
-      return d > -30 && (b.back || d <= SP.toss.range - b.d) ? Math.max(0, d) / SP.toss.speed : null;
+      return d > -30 && (b.back || d <= SP.toss.range - b.d) ? Math.max(0, d) / tossSpeed(tg) : null;
     }
     return null;
   }
@@ -79,6 +83,7 @@
   // env = { heroes, strike(tg, hero), lag(heroId) -> s the friend's screen is behind, walk(tg, x, y, dt, mul) }
   function update(tg, dt, env) {
     tg.moving = false;
+    if (tg.spark && tg.spark.t > 0) tg.spark.t -= dt;
     if (tg.calm) {      // waits until a hero comes close or hurts him
       if (!(tg.curHp < tg.hp) && !env.heroes.some(h => !h.down && !h.hidden && Math.abs(h.x - tg.x) <= RULE.notice)) return;
       tg.calm = false;
@@ -93,20 +98,26 @@
     if (tg.stunT > 0) { if (tg.st !== 'idle') set(tg, 'idle'); tg.move = ''; drop(tg); return; }
     if (tg.flinchT > 0) { tg.flinchT -= dt; return; }
     tg.stT += dt;
+    if (tg.st === 'deflect' && tg.blade) {
+      const b = tg.blade;
+      b.x += b.dir * tossSpeed(tg) * SP.back * dt; b.t += dt;
+      if ((b.x - tg.x) * b.dir >= 0) { tg.spark = { x: tg.x, y: tg.y, t: .2 }; tg.blade = null; tg.parryT = RULE.stun; set(tg, 'parried'); }
+      return;
+    }
     if (tg.st === 'parried') set(tg, 'idle');
 
     const fair = x => !x.down && !x.id.startsWith('crow');
     if (tg.st === 'windup') {
       const m = moveOf(tg);
       if (tg.move === 'charge' || tg.move === 'toss') tg.y += (tg.lineY - tg.y) * Math.min(1, dt * 6);      // steps into the marked lane
-      if (tg.stT < m.warn) return;
+      if (tg.stT < warnOf(tg)) return;
       if (tg.move === 'charge') { tg.y = tg.lineY; set(tg, 'charge'); }
       else if (tg.move === 'toss') { tg.blade = { x: tg.x + tg.facing * SP.toss.hand, y: tg.lineY, dir: tg.facing, d: 0, back: false, t: 0 }; set(tg, 'throwing'); }
       else { for (const h of env.heroes) if (fair(h) && inReach(tg, h, m)) hit(tg, h, m.dmg, env); set(tg, 'recover'); }
       return;
     }
     if (tg.st === 'charge') {
-      const C = SP.charge, step = Math.min(C.speed * dt, tg.left), was = tg.x;
+      const C = SP.charge, step = Math.min(chargeSpeed(tg) * dt, tg.left), was = tg.x;
       tg.x = world(tg.x + tg.facing * step); tg.left -= step; tg.moving = true; tg.walkT += step / 340;
       for (const h of env.heroes) if (fair(h) && !tg.done[h.id] && Math.abs(h.y - tg.lineY) <= C.half) {
         const a = (h.x - was) * tg.facing, b = (h.x - tg.x) * tg.facing;
@@ -117,10 +128,15 @@
     }
     if (tg.st === 'throwing') {
       const b = tg.blade, T = SP.toss, was = b.x;
-      b.x += b.dir * T.speed * dt; b.d += T.speed * dt; b.t += dt;
+      b.x += b.dir * tossSpeed(tg) * dt; b.d += tossSpeed(tg) * dt; b.t += dt;
       for (const h of env.heroes) if (fair(h) && !tg.done[h.id] && Math.abs(h.y - b.y) <= T.half && (h.x - was) * b.dir >= -20 && (h.x - b.x) * b.dir <= 20) { tg.done[h.id] = true; hit(tg, h, T.dmg, env); }
-      if (!b.back && (b.d >= T.range || b.x <= 60 || b.x >= 3740)) { b.back = true; b.dir = -b.dir; }
-      else if (b.back && (b.x - tg.x) * b.dir >= 0) { tg.blade = null; set(tg, 'recover'); }
+      if (!b.back && (b.d >= T.range || b.x <= 60 || b.x >= 3740)) { b.back = true; b.dir = -b.dir; tg.done = {}; tg.pressed = {}; }      // a new pass: hits and parries again
+      else if (b.back && (b.x - tg.x) * b.dir >= 0) {      // caught: he turns to the closer hero and slashes at once
+        const near = env.heroes.filter(h => fair(h) && !h.hidden).sort((m, n) => Math.abs(m.x - tg.x) - Math.abs(n.x - tg.x))[0];
+        if (near) tg.facing = near.x > tg.x ? 1 : -1;
+        tg.blade = null; tg.move = 'basic'; set(tg, 'recover');
+        for (const h of env.heroes) if (fair(h) && inReach(tg, h, RULE.basic)) hit(tg, h, RULE.basic.dmg, env);
+      }
       return;
     }
     if (tg.st === 'recover') {
@@ -160,7 +176,11 @@
       if (c === null) continue;
       tg.pressed[hero] = true;
       if (!c || tg.st === 'recover' && !tg.due.some(d => d.id === hero)) continue;
-      tg.parryT = RULE.stun; tg.move = ''; drop(tg); set(tg, 'parried');
+      if (tg.move === 'toss') {
+        const b = tg.blade || { x: at.x, y: tg.lineY, d: 0, t: 0 };
+        tg.blade = { ...b, dir: Math.sign(tg.x - b.x) || 1, back: true }; tg.spark = { x: b.x, y: b.y, t: .15 };
+        tg.move = ''; tg.due = []; set(tg, 'deflect');
+      } else { tg.parryT = RULE.stun; tg.move = ''; drop(tg); set(tg, 'parried'); }
       return tg;
     }
     return null;
@@ -168,14 +188,15 @@
 
   function hurt(tg, by) {
     if (by && !tg.tgt) tg.tgt = by;
-    if (!['windup', 'charge', 'throwing'].includes(tg.st) && !(tg.parryT > 0) && !(tg.flinchCd > 0)) { tg.flinchT = RULE.flinch; tg.flinchCd = RULE.flinchGap; }
+    if (!['windup', 'charge', 'throwing', 'deflect'].includes(tg.st) && !(tg.parryT > 0) && !(tg.flinchCd > 0)) { tg.flinchT = RULE.flinch; tg.flinchCd = RULE.flinchGap; }
   }
 
   // the body warning: everything but the basic swing
   function warn(tg) {
     if (tg.leanT > 0) return { color: '#000', a: 0, lean: 1 - tg.leanT / RULE.run.lean, shake: 0 };      // about to bolt
-    if (tg.st !== 'windup' || !tg.move || tg.move === 'basic') return null;
-    const u = Math.min(1, tg.stT / moveOf(tg).warn), pulse = .5 - .5 * Math.cos(Math.PI * 2 * (2 * u + 3 * u * u));
+    if (tg.st !== 'windup' || !tg.move || tg.move === 'basic')
+      return tg.mad ? { color: '#ff1a00', a: .18 + .12 * Math.sin(tg.animT * 9), lean: 0, shake: 0, rage: true } : null;
+    const u = Math.min(1, tg.stT / warnOf(tg)), pulse = .5 - .5 * Math.cos(Math.PI * 2 * (2 * u + 3 * u * u));
     return { color: '#ff3b0a', a: .3 + .25 * u + .2 * pulse, lean: tg.move === 'charge' ? Math.min(1, tg.stT / .3) : Math.min(1, tg.stT / .12), shake: Math.sin(tg.stT * 90) * (1 + 2 * u) };
   }
 
@@ -184,9 +205,9 @@
     if (tg.st === 'parried' || tg.flinchT > 0 || tg.hurtT > 0 && tg.st === 'idle' && !tg.moving) return ['hurt', tg.st === 'parried' ? Math.min(.14, tg.stT) : .1, false];
     const loop = name => { const d = Rig.dur(tg.id, name); return [name, (tg.walkT % d + d) % d, true]; };
     if (tg.st === 'charge') return loop(has('run') ? 'run' : 'walk');
-    if (tg.st === 'throwing' || tg.move === 'charge') return ['idle', tg.animT, true];
+    if (tg.st === 'throwing' || tg.st === 'deflect' || tg.move === 'charge') return ['idle', tg.animT, true];
     if (tg.st === 'windup') {
-      const w = moveOf(tg).warn, held = w - .08;
+      const w = warnOf(tg), held = w - .08;
       return ['attack', tg.stT < held ? POSE * Math.min(1, tg.stT / .2) : POSE + (IMPACT - POSE) * Math.min(1, (tg.stT - held) / .08), false];
     }
     if (tg.st === 'recover' && tg.stT < .4) return ['attack', IMPACT + tg.stT, false];
@@ -197,6 +218,11 @@
 
   // the wide flash: press now. me = the hero this screen plays
   function draw(ctx, tg, me, camX, VH, sx, sy, sc) {
+    const s = tg.spark;
+    if (s && s.t > 0) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#fff'; ctx.globalAlpha = Math.min(1, s.t * 6);
+      ctx.beginPath(); ctx.arc(s.x - camX, s.y * VH - 70, 70, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
     if (cue(tg, me) !== true || tg.st === 'recover') return;
     const b = tg.blade, x = b ? b.x - camX : sx, y = b ? b.y * VH - 80 : sy - 190 * sc, w = b ? 150 : 330 * sc;
     ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'lighter';
@@ -209,13 +235,16 @@
   // the marks on the road: where the charge or the cleaver will go
   function ground(ctx, targets, camX, VH) {
     for (const tg of targets) {
-      if (!tg.boss || tg.dead || tg.st !== 'windup' || tg.move !== 'charge' && tg.move !== 'toss') continue;
-      const m = moveOf(tg), len = tg.move === 'charge' ? tg.left + SP.charge.front : SP.toss.range, x = tg.x - camX;
-      const to = x + tg.facing * len, u = Math.min(1, tg.stT / m.warn);
+      if (!tg.boss || tg.dead || tg.st !== 'windup' || !['heavy', 'charge', 'toss'].includes(tg.move)) continue;
+      const m = moveOf(tg), heavy = tg.move === 'heavy', half = heavy ? m.lane : m.half, y = heavy ? tg.y : tg.lineY;
+      const len = heavy ? m.reach + 40 : tg.move === 'charge' ? tg.left + SP.charge.front : SP.toss.range;
+      const x = tg.x - camX - (heavy ? tg.facing * 40 : 0), u = Math.min(1, tg.stT / warnOf(tg)), top = (y - half) * VH, h = half * 2 * VH;
+      const rect = l => [Math.min(x, x + tg.facing * l), top, l, h];
       ctx.save();
       ctx.fillStyle = '#ff2314'; ctx.strokeStyle = '#ff7a5c'; ctx.lineWidth = 3;
-      ctx.globalAlpha = .18 + .2 * u; ctx.fillRect(Math.min(x, to), (tg.lineY - m.half) * VH, len, m.half * 2 * VH);
-      ctx.globalAlpha = .8; ctx.strokeRect(Math.min(x, to), (tg.lineY - m.half) * VH, len, m.half * 2 * VH);
+      ctx.globalAlpha = .14; ctx.fillRect(...rect(len));
+      ctx.globalAlpha = .42; ctx.fillRect(...rect(len * u));
+      ctx.globalAlpha = .8; ctx.strokeRect(...rect(len));
       ctx.restore();
     }
   }

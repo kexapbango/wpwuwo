@@ -10,7 +10,7 @@
     const { p, ally, fr, targets, lists } = c;
     const BODY = ['x', 'y', 'z', 'facing', 'anim', 'animT', 'loop', 'hurtT', 'legs'];
     const FIGHT = ['hp', 'down', 'guard', 'stealth', 'enhT'];
-    const FOE = ['id', 'name', 'sc', 'ai', 'x', 'y', 'facing', 'curHp', 'hp', 'lv', 'tier', 'st', 'stT', 'moving', 'walkT', 'rush', 'dead', 'deadT', 'flash', 'hurtT', 'atkT', 'off', 'animT', 'stunT', 'vulnT', 'paraT', 'blindT', 'calm', 'sus', 'alertT', 'boss', 'move', 'parryT', 'flinchT', 'gait', 'leanT', 'lineY', 'blade', 'left', 'mad'];
+    const FOE = ['id', 'name', 'sc', 'ai', 'x', 'y', 'facing', 'curHp', 'hp', 'lv', 'tier', 'st', 'stT', 'moving', 'walkT', 'rush', 'dead', 'deadT', 'flash', 'hurtT', 'atkT', 'off', 'animT', 'stunT', 'vulnT', 'paraT', 'blindT', 'calm', 'sus', 'alertT', 'boss', 'move', 'parryT', 'flinchT', 'gait', 'leanT', 'lineY', 'blade', 'left', 'mad', 'spark'];
     const SHOT = ['kind', 'x', 'y', 'z', 'd', 't', 'dir', 'sc', 'range', 'speed', 'rise', 'aim', 'h0', 'full'];
     const PLAIN = { dust: ['x', 'yNorm', 'vx', 'vy', 'r', 't', 'dur', 'color'], ghosts: ['x', 'y', 'z', 'facing', 'anim', 'animT', 'loop', 't', 'dur'],
       slashes: ['x', 'y', 'dir', 'radius', 'skill', 't', 'dur'], floats: ['x', 'yNorm', 'text', 'color', 'big', 't', 'dur'], bolts: ['x', 'y', 'kind', 't'], foeOrbs: ['x', 'y', 'dir', 'd', 't', 'sc'] };

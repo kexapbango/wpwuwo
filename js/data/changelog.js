@@ -1,6 +1,15 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '12y', lines: [
+    'Free Roam: tidier controls with icons; Menu opens a small panel over the game.',
+  ] },
+  { v: '12x', lines: [
+    'Free Roam loads hero and enemy art first, hides the main menu while you play, and has a Menu button to bring it back.',
+  ] },
+  { v: '12w', lines: [
+    'Boar King: longer reach, a catch slash, a cleaver that hits out and back and returns when parried, a fiercer rage and marks that fill up.',
+  ] },
   { v: '12v', lines: [
     'The Boar King now waits at the end of the stage and comes after the last wave.',
     'He charges and throws less often, so he chases you more.',
