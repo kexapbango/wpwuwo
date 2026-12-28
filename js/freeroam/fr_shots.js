@@ -44,7 +44,7 @@
       const f = LANCE[kind], im = LIMG[kind], u = LANCE_SCALE * sc;
       if (!ok(im)) return;
       ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
-      ctx.drawImage(im, (i % f.cols) * 256, Math.floor(i / f.cols) * 256, 256, 256, -160 * u, -128 * u, 256 * u, 256 * u);
+      ctx.drawImage(Sheets.pic(im), (i % f.cols) * 256, Math.floor(i / f.cols) * 256, 256, 256, -160 * u, -128 * u, 256 * u, 256 * u);
       ctx.restore();
     }
     // the lance takes shape in front of `who` during the wind-up of `sec` seconds
@@ -204,7 +204,7 @@
         ctx.translate(s.who.x - camX, s.who.y * H - s.who.z);
         ctx.scale(s.dir * s.sc, s.sc);
         ctx.translate(f.x, -f.y); ctx.rotate(-f.ang * Math.PI / 180);
-        ctx.drawImage(img, (i % f.cols) * f.fw, Math.floor(i / f.cols) * f.fh, f.fw, f.fh, 0, 0, f.w, f.h);
+        ctx.drawImage(Sheets.pic(img), (i % f.cols) * f.fw, Math.floor(i / f.cols) * f.fh, f.fw, f.fh, 0, 0, f.w, f.h);
         ctx.restore();
       }
       for (const t of thrusts) {
@@ -215,7 +215,7 @@
         ctx.translate(t.who.x + t.dir * THRUST.back - camX, t.who.y * H - t.who.z - SPEAR_H * t.sc);
         ctx.scale(t.dir, 1);
         FRGfx.halo(ctx, 'rgba(30, 20, 10, 0.45)', THRUST.fw * u * .5 - THRUST.px * u, 0, THRUST.fw * u, 26 * t.sc);       // keeps the pale streak readable on the light road
-        ctx.drawImage(img, (i % THRUST.cols) * THRUST.fw, Math.floor(i / THRUST.cols) * THRUST.fh, THRUST.fw, THRUST.fh, -THRUST.px * u, -THRUST.fh / 2 * u * THRUST.thick, THRUST.fw * u, THRUST.fh * u * THRUST.thick);
+        ctx.drawImage(Sheets.pic(img), (i % THRUST.cols) * THRUST.fw, Math.floor(i / THRUST.cols) * THRUST.fh, THRUST.fw, THRUST.fh, -THRUST.px * u, -THRUST.fh / 2 * u * THRUST.thick, THRUST.fw * u, THRUST.fh * u * THRUST.thick);
         ctx.restore();
       }
     }
@@ -227,7 +227,7 @@
     // an enemy arrow flies the hero's arrow path: h0 = bow height, aim = distance to the hero ahead (0 = none)
     const loft = (h0, aim, range, sc) => { const u = (aim || FRAttacks.SHOT.arrow.range) / FRAttacks.SHOT.arrow.range; return { kind: 'arrow', h0, aim, range, rise: aim ? ARC * sc * u * u : 0, full: true }; };
 
-    return { cancel, loft, height, later, charge, fire, thrust, slash, update, draw, items, clear, shots, stuck, thrusts, slashes, flashes };
+    return { sheets: { blade: Object.values(BLADE), lance: Object.values(LIMG), spear: [SPEAR] }, cancel, loft, height, later, charge, fire, thrust, slash, update, draw, items, clear, shots, stuck, thrusts, slashes, flashes };
   }
 
   window.FRShots = { create };

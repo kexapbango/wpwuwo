@@ -5,7 +5,7 @@
   // times in s; dmg = times a Goblin's hit (1 = 1/8 of an even hero's HP)      [DRAFT]
   const RULE = {
     chase: [1.5, 3], stop: [.6, 1.4], speed: 1, rest: 1, window: .25, stun: 3, bonus: 1.5, cc: .5, flinch: .25, flinchGap: 4, heavy: .4, other: .3,
-    basic: { warn: .5, dmg: 1.6, reach: 170, lane: .07 }, big: { warn: 1, dmg: 2.8, reach: 210, lane: .08 }, stand: 100,
+    basic: { warn: .5, dmg: 1.6, reach: 170, lane: .07 }, big: { warn: 1, dmg: 2.8, reach: 210, lane: .08 }, stand: 100, notice: 450,
     // a chase is sometimes a run, more often from far: chance, far = chance beyond farAt px, lean s before he bolts,
     // mul = times his walk (3.15 = 480 px/s, your hero does 415), time = how long he keeps it up
     run: { chance: .4, far: .7, farAt: 350, lean: .3, mul: 3.15, time: [.8, 1.5] },
@@ -79,9 +79,13 @@
   // env = { heroes, strike(tg, hero), lag(heroId) -> s the friend's screen is behind, walk(tg, x, y, dt, mul) }
   function update(tg, dt, env) {
     tg.moving = false;
+    if (tg.calm) {      // waits until a hero comes close or hurts him
+      if (!(tg.curHp < tg.hp) && !env.heroes.some(h => !h.down && !h.hidden && Math.abs(h.x - tg.x) <= RULE.notice)) return;
+      tg.calm = false;
+    }
     for (const d of [...tg.due]) if ((d.t -= dt) <= 0) { tg.due.splice(tg.due.indexOf(d), 1); const h = env.heroes.find(x => x.id === d.id); if (h && !h.down) strike(tg, h, d.mul, env); }
     if (!tg.mad && tg.curHp > 0 && tg.curHp < tg.hp * SP.mad) { tg.mad = true; if (env.mad) env.mad(tg); }
-    if (tg.spCd > 0) tg.spCd -= dt;
+    if (tg.spCd > 0 && tg.st === 'idle' && !(tg.parryT > 0) && !(tg.stunT > 0)) tg.spCd -= dt;      // not during an attack, a rest or a stun
     for (const k of CC) { const was = tg.cc[k] || 0; if (tg[k] > was + .001) tg[k] = was + (tg[k] - was) * RULE.cc; tg.cc[k] = tg[k] || 0; }      // half as long on him
     if (tg.flinchCd > 0) tg.flinchCd -= dt;
     if (tg.parryT > 0 || tg.stunT > 0) { tg.gait = ''; tg.leanT = 0; }

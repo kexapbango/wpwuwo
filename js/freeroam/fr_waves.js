@@ -36,11 +36,13 @@
       for (let i = list.length - 1; i >= 0; i--) if (list[i].dead && list[i].deadT > 1.5) list.splice(i, 1);
       W.fade(dt);
       if (!W.queue.length && list.every(t => t.dead)) {
-        if (W.n < WAVES.length) plan(); else if (W.n === WAVES.length) { W.n++; say('Cleared!'); }
+        if (W.n < WAVES.length) plan();
+        else if (W.n === WAVES.length) { W.n++; W.queue = [{ keys: ['boss'], side: 1, t: RULE.rest }]; }      // the boss comes last, alone
+        else if (W.n === WAVES.length + 1) { W.n++; say('Cleared!'); }
       }
       for (const g of [...W.queue]) if ((g.t -= dt) <= 0) {
         W.queue.splice(W.queue.indexOf(g), 1);
-        if (g.side === 1 || WAVES[W.n - 1].type !== 'pincer') say('Wave ' + W.n);
+        if (g.side === 1 || WAVES[W.n - 1].type !== 'pincer') say(W.n > WAVES.length ? 'Boar King' : 'Wave ' + W.n);
         g.keys.forEach((k, i) => env.spawn(k, g.side, i));
       }
     };

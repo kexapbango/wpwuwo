@@ -77,14 +77,14 @@
       ctx.translate(c.x - camX, c.y * VH);
       ctx.scale(c.facing < 0 ? -1 : 1, 1);
       if (c.flash > 0) ctx.globalAlpha = .45;
-      ctx.drawImage(im, (f % S.cols) * CELL, Math.floor(f / S.cols) * CELL, CELL, CELL, -s / 2, -s * FOOT / CELL, s, s);
+      ctx.drawImage(Sheets.pic(im), (f % S.cols) * CELL, Math.floor(f / S.cols) * CELL, CELL, CELL, -s / 2, -s * FOOT / CELL, s, s);
       ctx.restore();
     }
     // for the y-sorted draw list; scale(y) = the size of a body at that depth
     const items = (ctx, camX, VH, H, scale) => list.map(c => ({ y: c.y + 2e-3, fn: () => draw(ctx, c, camX, VH, H * RULE.size * scale(c.y)) }));
     const clear = () => { list.length = 0; };
 
-    return { slain, update, heroes, hit, items, clear, list };
+    return { sheets: Object.values(img), slain, update, heroes, hit, items, clear, list };
   }
 
   window.FRCrow = { create, RULE };

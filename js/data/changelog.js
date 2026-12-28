@@ -1,6 +1,14 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '12v', lines: [
+    'The Boar King now waits at the end of the stage and comes after the last wave.',
+    'He charges and throws less often, so he chases you more.',
+  ] },
+  { v: '12u', lines: [
+    'Attack and skill effects are prepared during loading; changing hero or companion in Free Roam shows a small circle.',
+    'Debug: enemies in the Performance test die and come back.',
+  ] },
   { v: '12t', lines: [
     'Debug: the Performance test now attacks and casts, and the Live readout also catches short stutters.',
   ] },

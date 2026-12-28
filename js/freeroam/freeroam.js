@@ -1359,6 +1359,7 @@
     }
     const mid = performance.now();
     if (FRPerf.f.draw) ctx.clearRect(0, 0, W, H); else draw();
+    Sheets.warm(ctx);
     FRGfx.tick(ts);
     const done = performance.now();
     FRPerf.tick(ts, done - began);
@@ -1368,11 +1369,18 @@
 
   // unpack the big sheets this team casts, before the fight
   function teamSheets() {
-    const kits = [fr.p, ally.on && ally.fight.p].map(s => s && FRSkills.of(s));
-    return ['smite', 'pillar'].filter(stat => kits.some(k => k && k.stat === stat));
+    const team = [fr, ally.on && ally.fight].filter(Boolean);
+    const has = tag => team.some(f => tag === 'lance' ? f.h.lance : tag === 'spear' ? !f.h.ranged && heroHeld(f.h).fam === 'spear'
+      : (FRSkills.of(f.p) || {}).stat === tag);
+    return ['smite', 'pillar', 'lance', 'spear'].filter(has);
   }
   function readySheets(has = teamSheets()) {
-    Sheets.keep([...(has.includes('smite') ? Object.values(SMITE_FX).map(f => f.img) : []), ...(has.includes('pillar') ? Object.values(pillars.sheets) : [])], ctx);
+    const list = [];
+    if (has.includes('smite')) list.push(...Object.values(SMITE_FX).map(f => f.img));
+    if (has.includes('pillar')) list.push(...Object.values(pillars.sheets), ...crows.sheets, ...FRBurn.sheets(), ...fx.sheets.blade);
+    if (has.includes('lance')) list.push(...fx.sheets.lance);
+    if (has.includes('spear')) list.push(...fx.sheets.spear);
+    Sheets.keep(list, running);
   }
 
   // co-op, the friend's screen (js/freeroam/fr_sync.js): it shows the host's fight and takes no input
@@ -1542,7 +1550,15 @@
     cast() { fr.skillCd = 0; startAct('skill'); return !!(fr.skillCd > 0 || (p.act && p.act.kind === 'skill')); },
     pin() {
       Object.assign(p, { x: camX + VW * .3, y: .72, facing: 1 });
-      targets.forEach((t, i) => Object.assign(t, { x: p.x + 70 + (i % 5) * 28, y: p.y + (i % 3 - 1) * .025, curHp: 1e9, dead: false }));
+      targets.forEach((t, i) => Object.assign(t, { x: p.x + 70 + (i % 5) * 28, y: p.y + (i % 3 - 1) * .025, }));
+      const blow = 3 * (fr.p.atype === 'mag' ? fr.p.mp : fr.p.atk);
+      let died = 0;
+      targets.forEach((t, i) => {
+        if (i < 2) return Object.assign(t, { curHp: 1e9, dead: false });
+        if (t.dead && t.deadT >= .9) { fr.revive(t); t.testHp = false; died++; }
+        if (!t.dead && !t.testHp) { t.testHp = true; t.curHp = Math.min(t.curHp, blow); }
+      });
+      return died;
     },
     crowd(n) {      // n plain goblins spread over the view
       setup(); targets.length = 0;
@@ -1554,7 +1570,7 @@
 
   FRLive.mount({ root, info() {
     const n = (...a) => a.reduce((t, x) => t + x.length, 0), both = k => n(fx[k], allyFx[k]);
-    return { enemies: targets.filter(t => !t.dead && !t.deadT).length, attack: p.act && p.act.kind === 'attack' ? 1 : 0, skill: p.act && p.act.kind === 'skill' ? 1 : 0,
+    return { enemies: targets.filter(t => !t.dead).length, attack: p.act && p.act.kind === 'attack' ? 1 : 0, skill: p.act && p.act.kind === 'skill' ? 1 : 0,
       'two-player': guest || friend ? 1 : 0, pillar: n(pillars.items(ctx, camX, VH, H)), 'burn burst': n(bursts.items(ctx, camX, VH, H)), crows: n(crows.items(ctx, camX, VH, H, scaleAt)),
       smite: n(bolts), slash: both('slashes'), shot: both('shots'), thrust: both('thrusts'), flash: both('flashes'), 'sword arc': n(slashes), dust: n(dust), numbers: n(floats), 'enemy shot': n(foeArrows, foeOrbs) };
   } });

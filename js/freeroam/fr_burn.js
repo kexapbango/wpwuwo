@@ -33,7 +33,7 @@
   const image = name => images[name] || (images[name] = Object.assign(new Image(), { src: `assets/fx/${name}.png?v=${VER}` }));
   function frame(ctx, name, S, f, x, y, s) {
     const im = image(name);
-    if (im.complete && im.naturalWidth) ctx.drawImage(im, (f % S.cols) * S.cell, Math.floor(f / S.cols) * S.cell, S.cell, S.cell, x - s / 2, y - s / 2, s, s);
+    if (im.complete && im.naturalWidth) ctx.drawImage(Sheets.pic(im), (f % S.cols) * S.cell, Math.floor(f / S.cols) * S.cell, S.cell, S.cell, x - s / 2, y - s / 2, s, s);
   }
   // flames over a burning enemy: (x, y) = its feet on screen, h = its height, t = its animation time
   function flames(ctx, tg, x, y, h, t) {
@@ -54,5 +54,5 @@
     };
   }
 
-  window.FRBurn = { RULE, ignite, step, amount, full, near, flames, bursts };
+  window.FRBurn = { sheets: () => [image('burn_void'), image('burst_void')], RULE, ignite, step, amount, full, near, flames, bursts };
 })();
