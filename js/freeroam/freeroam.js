@@ -23,6 +23,7 @@
       font-family: system-ui, -apple-system, sans-serif;
     }
     #frRoot.on { display: block; }
+    #frRoot.noHud > :not(canvas, .frPerf) { visibility: hidden !important; }
     #frRoot.guest #frRightHud > :not(#frNetBtn, #frExit, #frCombo), #frRoot.guest :is(#frSwap, #frHint) { display: none !important; }
     #frRoot.guest :is(#frCmd, #frAbil), #frRoot.hosting #frCmd { visibility: hidden; }      /* the companion's small window is placed by them */
     #frRoot.hosting :is(#frAlly, #frSwap) { display: none !important; }
@@ -1208,6 +1209,10 @@
   }
 
   function drawScene() {
+    const laneTopY = H * LANE_TOP;
+    const laneBotY = H * LANE_BOT;
+    if (FRPerf.f.bg) { ctx.fillStyle = '#5d4a36'; ctx.fillRect(-12, -12, W + 24, H + 24); }
+    else {
     // Sky backdrop
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#3a4f66');
@@ -1216,9 +1221,6 @@
     sky.addColorStop(1, '#3a2d21');
     ctx.fillStyle = sky;
     ctx.fillRect(-12, -12, W + 24, H + 24);
-
-    const laneTopY = H * LANE_TOP;
-    const laneBotY = H * LANE_BOT;
 
     tileLayer(BG.trees, laneTopY - H * 0.38, H * 0.42, 0.32);
 
@@ -1254,21 +1256,25 @@
     ctx.stroke();
     ctx.restore();
 
+    }
+
     ctx.save(); ctx.scale(ZM, ZM);
     // Y-sorted draw list: props, targets, hero
     const drawList = PROPS.map(pr => ({ y: pr.y, fn: () => drawProp(pr) }));
     const front = ally.on ? [p.y, ally.y] : [p.y];
-    for (const tg of targets) drawList.push({ y: tg.st !== 'windup' ? tg.y : Math.min(tg.y + 1, ...front.filter(y => y > tg.y).map(y => y - 1e-4)), fn: () => drawTarget(tg) });      // a wind-up is over the other enemies, never over a hero who is in front of it
-    drawList.push({ y: p.y, fn: drawHeroAndGhosts });
-    if (ally.on) drawList.push({ y: ally.y, fn: drawAlly });
-    drawList.push(...pillars.items(ctx, camX, VH, H), ...bursts.items(ctx, camX, VH, H), ...crows.items(ctx, camX, VH, H, scaleAt));
+    if (!FRPerf.f.chars && !FRPerf.f.unseen) for (const tg of targets) drawList.push({ y: tg.st !== 'windup' ? tg.y : Math.min(tg.y + 1, ...front.filter(y => y > tg.y).map(y => y - 1e-4)), fn: () => drawTarget(tg) });      // a wind-up is over the other enemies, never over a hero who is in front of it
+    if (!FRPerf.f.chars) drawList.push({ y: p.y, fn: drawHeroAndGhosts });
+    if (ally.on && !FRPerf.f.chars) drawList.push({ y: ally.y, fn: drawAlly });
+    if (!FRPerf.f.chars) drawList.push(...crows.items(ctx, camX, VH, H, scaleAt));
+    if (!FRPerf.f.fx) drawList.push(...pillars.items(ctx, camX, VH, H), ...bursts.items(ctx, camX, VH, H)); 
     // what flies is drawn at its own depth, so one passing behind you is hidden behind you
-    drawList.push(...fx.items(ctx, camX, VH), ...allyFx.items(ctx, camX, VH), ...foeArrows.map(a => ({ y: a.y, fn: () => drawFoeArrow(a) })), ...foeOrbs.map(o => ({ y: o.y, fn: () => drawFoeOrb(o) })));
-    drawList.push(...FRBoss.items(ctx, targets, camX, VH));
+    if (!FRPerf.f.fx) drawList.push(...fx.items(ctx, camX, VH), ...allyFx.items(ctx, camX, VH), ...foeArrows.map(a => ({ y: a.y, fn: () => drawFoeArrow(a) })), ...foeOrbs.map(o => ({ y: o.y, fn: () => drawFoeOrb(o) })));
+    if (!FRPerf.f.chars && !FRPerf.f.unseen) drawList.push(...FRBoss.items(ctx, targets, camX, VH));
     FRBoss.ground(ctx, targets, camX, VH);
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.fn();
 
+    if (!FRPerf.f.fx) {
     // Dust puffs
     for (const d of dust) {
       const u = d.t / d.dur;
@@ -1333,7 +1339,9 @@
       ctx.restore();
     }
 
-    tileLayer(BG.bottom, H * 0.92, H * 0.09, 1.08);
+    }
+
+    if (!FRPerf.f.bg) tileLayer(BG.bottom, H * 0.92, H * 0.09, 1.08);
   }
 
   function loop(ts) {
@@ -1341,16 +1349,18 @@
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
+    const began = performance.now();
     const paused = FRDebug.isOpen() || FRNet.isOpen() || Loading.busy();
     if (guest) guestFrame(dt);
     else {
       if (friend) friendCheck();
-      if (!paused) step(dt);      // the game waits while a panel or the loading screen is open
+      if (!paused && !FRPerf.f.freeze) step(dt);      // the game waits while a panel or the loading screen is open
       if (ts - sentAt >= 1000 / 15 && FRNet.wantsState()) { sentAt = ts; FRNet.send(sync.pack(paused)); }
     }
-    draw();
+    if (FRPerf.f.draw) ctx.clearRect(0, 0, W, H); else draw();
     FRGfx.tick(ts);
-    raf = requestAnimationFrame(loop);
+    FRPerf.tick(ts, performance.now() - began);
+    raf = FRPerf.raf(loop);
   }
 
   // unpack the big sheets this team casts, before the fight
@@ -1522,6 +1532,17 @@
   FRDebug.mount({ allyId: () => ally.on ? ally.id : null, group: () => mode === 'group', count, add: addFoe, root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
     setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
 
+  FRPerf.mount({ root, shared: () => !!(guest || friend), size: () => cv.width + ' x ' + cv.height,
+    refill: () => { fr.hp = fr.p.maxhp; },
+    restore: () => { targets.length = 0; targets.push(...MODES[mode].map(make)); setup(); },
+    crowd(n) {      // n plain goblins spread over the view
+      setup(); targets.length = 0;
+      for (let i = 0; i < n; i++) {
+        const tg = make(goblin(Math.min(WORLD_LEN - 60, camX + VW * (.45 + .05 * i)), LANE_TOP + .03 + (i % 4) * .08, GROUP_DEFS[0] && keyOf(make(GROUP_DEFS[0], 0))), i);
+        targets.push(tg); fr.dress(tg); Object.assign(tg, { hunt: true, angry: true });
+      }
+    } });
+
   FREmote.mount(root);
   FRChat.mount(root, playerName);
 
@@ -1542,6 +1563,7 @@
 
   function close() {
     running = false;
+    FRPerf.close();
     FRDebug.close();
     FRNet.close(); FRNet.leave();
     Sheets.keep([]);

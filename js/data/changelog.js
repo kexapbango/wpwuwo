@@ -1,6 +1,9 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '12r', lines: [
+    'Debug: Performance test in Free Roam lists the FPS with one thing switched off at a time.',
+  ] },
   { v: '12q', lines: [
     'Free Roam: the Boar King now charges and throws his cleaver. Both can be dodged or parried.',
     'Free Roam: below 30% HP he gets angry: faster, with shorter pauses.',

@@ -111,6 +111,9 @@
     const b = document.createElement('button'); b.type = 'button'; b.textContent = 'FPS counter';
     b.onclick = () => b.classList.toggle('on', FRGfx.fps(box.parentNode));
     box.querySelector('.frHead').appendChild(b);
+    const t = document.createElement('button'); t.type = 'button'; t.textContent = 'Performance test';
+    t.onclick = () => { close(); FRPerf.start(); };
+    box.querySelector('.frHead').appendChild(t);
     box.classList.add('on'); box.scrollTop = 0;
   }
 
