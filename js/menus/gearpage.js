@@ -7,7 +7,7 @@ const gMsg = t => { const m = $('gMsg'); if (m) m.textContent = t || ''; };
 const GROW = ['weapon', 'armor', 'head', 'acc', 'boots', 'off'];   // slot order of the row and the filter
 let gInfOn = false;              // See information: a tap on an item opens its window instead of picking it
 let gDetOn = false;              // See Details: the bag and the hero's Gear tab show each item as a card (name and stat rows), same switch in both
-const GSI = { atkf: 'atk', hpf: 'maxhp', pdef: 'def', dr: 'def', block: 'def', resil: 'def', ppen: 'pen', mpen: 'pen', combo: 'spd', acc: 'crit', steal: 'maxhp', vamp: 'mp', rgn: 'maxhp', ahl: 'maxhp' };      // gear stats that borrow another stat's icon
+const GSI = { atkf: 'atk', hpf: 'maxhp', pdef: 'def', dr: 'def', block: 'def', resil: 'def', ppen: 'pen', mpen: 'pen', combo: 'spd', acc: 'crit', steal: 'maxhp', vamp: 'mp', rgn: 'maxhp' };      // gear stats that borrow another stat's icon
 function gCell(s, i, sel, tint) {          // one bag square (or, with See Details, a card: picture, name, one row per stat)
   const rc = gearRar(s.r).color, slot = GEAR[s.id].slot, n = s.n > 1 ? `<b>\u00d7${s.n}</b>` : '';
   const st = `border-color:${rc}` + (tint ? `;background:linear-gradient(155deg,${rc}55,#2c3342 72%)` : '');

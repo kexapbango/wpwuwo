@@ -37,7 +37,8 @@
       if (c.hp <= 0) end(c);
     }
     function strike(c, tg) {
-      const p = c.p, atk = (p.atype === 'mag' ? p.mp : p.atk) * RULE.share;
+      const p = c.p; if (Math.random() < tg.dodge - (p.acc || 0)) return;
+      const atk = (p.atype === 'mag' ? p.mp : p.atk) * RULE.share;
       const dmg = Math.max(1, Math.round(reduceT(atk * (.9 + Math.random() * .2), tg.def, tg.mdef, p.atype, penOf(p, p.atype)) * (p.dealMul || 1) * (tg.burn ? 1 + (p.prey || 0) : 1)));
       env.hurt(c, tg, dmg);
     }

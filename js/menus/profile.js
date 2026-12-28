@@ -8,9 +8,8 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const ID = () => S.pid || (S.pid = String(10000000 + Math.floor(Math.random() * 89999999)), save(), S.pid);
   window.profileId = ID;
-  const power = h => h.ph ? h.hp / 5 + (h.atk || 0) * 2 + (h.def || 0) * 2 : (b => b.maxhp / 5 + Math.max(b.atk, b.mp || 0) * 2 + b.def * 2)(heroBase(h));
   let pm = { t: 0, v: 0 };
-  window.profilePower = () => { if (Date.now() - pm.t < 1500) return pm.v; pm = { t: Date.now(), v: Math.round(K.all().filter(heroOwned).reduce((s, h) => s + power(h), 0)) }; return pm.v; };
+  window.profilePower = () => { if (Date.now() - pm.t < 1500) return pm.v; pm = { t: Date.now(), v: Math.round(K.all().filter(heroOwned).reduce((s, h) => s + heroPower(h), 0)) }; return pm.v; };
   window.recEnd = win => { const r = S.rec = S.rec || { runs: 0, wins: 0 }; r.runs++; if (win) r.wins++; };
   const recRows = () => {
     const hs = K.all(), cs = hs.reduce((s, h) => s + K.costumes(h).filter((c, i) => K.owns(h, i)).length, 0), ct = hs.reduce((s, h) => s + K.costumes(h).length, 0);

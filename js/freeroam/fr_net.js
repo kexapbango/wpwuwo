@@ -424,5 +424,6 @@
 
   const status = () => msg;
 
-  window.FRNet = { ping: () => room && room.ms, mount, open, close, isOpen, leave, accept, inviteFrom, ask, host, emote, chat, watchAsk, letWatch, canWatch, spectate, talk, watcherName: nameNow, watching: () => !!room && !!room.watch, full: () => !!room && room.peer, wantsState, send, sendPad, resume, status };
+  const sendHello = text => { if (room && !room.host && !room.watch) { room.me = text; room.ref.child('pad/me').set(text).catch(e => { err = why(e); }); } };
+  window.FRNet = { sendHello, ping: () => room && room.ms, mount, open, close, isOpen, leave, accept, inviteFrom, ask, host, emote, chat, watchAsk, letWatch, canWatch, spectate, talk, watcherName: nameNow, watching: () => !!room && !!room.watch, full: () => !!room && room.peer, wantsState, send, sendPad, resume, status };
 })();

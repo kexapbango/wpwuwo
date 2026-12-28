@@ -9,17 +9,24 @@ function heroBase(h = hero()) {                 // base stats + Upgrade tab (cor
   gearApply(p, h, b0);          // equipped gear (js/heroes/gear.js)
   return p;
 }
+// The two power scores (display only, no effect in fights). Both read DEF, so change them together.
+function combatPower(h) {      // one hero [DRAFT]: geometric mean of offense (stronger attack x expected crit) and durability (HP over the share that gets through DEF / MDEF), x10
+  const b = heroBase(h), off = Math.max(b.atk, b.mp) * (1 + Math.min(1, b.crit) * (b.critDmg - 1)), dur = b.maxhp / Math.max(.05, 1 - (b.def + b.mdef) / 2);
+  return Math.round(10 * Math.sqrt(off * dur));
+}
+function heroPower(h) {        // one hero's part of the profile's Total Power; a placeholder hero has fixed numbers
+  const b = h.ph ? h : heroBase(h), hp = h.ph ? h.hp : b.maxhp, atk = h.ph ? (h.atk || 0) : Math.max(b.atk, b.mp || 0), def = b.def || 0;
+  return hp / 5 + atk * 2 + def * 120 / (1 - def);
+}
 // every stat of a hero build, even the empty ones (Equip + Upgrade tabs); b = a heroBase() result
-const STAT_GROUPS = [['Core', ['maxhp', 'atk', 'mp', 'def', 'mdef']], ['Offense', ['spd', 'aspd', 'crit', 'critDmg', 'acc', 'ppen', 'mpen', 'combo', 'steal', 'vamp', 'ddmg']], ['Defense', ['dodge', 'block', 'dr', 'dres', 'resil', 'eres', 'rgn', 'ahl', 'thorns']], ['Hero', ['opening', 'lastStand', 'swChance', 'skdmg', 'smdmg', 'smvamp']]];
+const STAT_GROUPS = [['Core', ['maxhp', 'atk', 'mp', 'def', 'mdef']], ['Offense', ['spd', 'aspd', 'crit', 'critDmg', 'acc', 'ppen', 'mpen', 'combo', 'steal', 'vamp', 'ddmg']], ['Defense', ['dodge', 'block', 'dr', 'dres', 'resil', 'eres', 'rgn', 'thorns']], ['Hero', ['opening', 'lastStand', 'swChance', 'skdmg', 'smdmg', 'smvamp']]];
 // The stat rows of a hero build, in groups: [[group name, [{ k, s (the STATS entry), v (shown value), z (empty), t (tap text), gs (gain over the base b0, e.g. '+12' or '+4.5%'; '' when none or no b0) }]]]
 function statList(b, h, b0) {      // adv view: card-only stats (Thorns, lifesteal, spellvamp, accuracy, resilience) show only when above 0
                        // the stats EVERY hero has (even when empty) + the hero's own special stats (only the ones in his `sp` list, e.g. 2nd Wind only on the Warden)
-  const pc = x => Math.round(x * 1000) / 10 + '%', bl = x => Math.round(100 * x / (x + kNow())), fm = { n: x => Math.round(x), r: x => Math.round(x * 10) / 10, p: pc, x: v => pc(v - 1), d: x => bl(x) + '%' };      // d = DEF: the damage blocked
-  const gm = { n: (a, c) => Math.round(a) - Math.round(c), r: (a, c) => Math.round((a - c) * 10) / 10, p: (a, c) => pc(a - c), x: (a, c) => pc(a - c), d: (a, c) => bl(a) - bl(c) + '%' };      // gain over the base, in the shown unit
   const by = {}; for (const s of STATS) { if (s.k === 'spd' && !T.SPEED_ON) continue; const own = s.basic || (h && (h.sp || []).some(k => k === s.spk)), card = s.cardOnly && !s.basic; if (card ? b[s.k] > 0 : own) by[s.k] = s; }      // every basic stat (even at 0) + the hero's own special stats
   const tot = (o, k) => (o[k] || 0) + (by[k].add || []).reduce((a, x) => a + (o[x] || 0), 0);
   const at = b.atype || (b.mp > 0 ? (b.atk > 0 ? 'hyb' : 'mag') : 'phys');      // the attack stat a build uses: the other one shows only when it is above 0 (DEF and MDEF stay paired)
-  const one = k => { const s = by[k], v = fm[s.f](tot(b, k)); let gs = ''; if (b0) { const d = gm[s.f](tot(b, k), tot(b0, k)); if (parseFloat(d) > 0) gs = '+' + d; } return { k, s, v, z: v === 0 || v === '0%', t: s.t ? s.t(b) : '', gs }; };
+  const one = k => { const s = by[k], v = STAT_FMT[s.f](tot(b, k)); let gs = ''; if (b0) { const d = STAT_GAIN[s.f](tot(b, k), tot(b0, k)); if (parseFloat(d) > 0) gs = '+' + d; } return { k, s, v, z: v === 0 || v === '0%', t: s.t ? s.t(b) : '', gs }; };
   return STAT_GROUPS.map(([g, keys]) => [g, keys.filter(k => by[k] && k !== 'mpen' && !(k === 'atk' && at === 'mag' && !(b.atk > 0)) && !(k === 'mp' && at === 'phys' && !(b.mp > 0))).map(k => {
     if (k !== 'ppen') return one(k);
     const p = one('ppen'), m = one('mpen');      // Physical Pen and Magic Pen share one row, `pen`: see penCell
@@ -74,7 +81,7 @@ function stats() {
     }
     p.mdef = q.def;
   }
-  p.maxhp = Math.round(p.maxhp); p.spd = Math.max(10, p.spd); p.dom = domsOf(hero()); p.dres = Math.min(DOMR.cap, p.dres); p.steal = Math.min(.2, p.steal); p.vamp = Math.min(.2, p.vamp); if (run && run.comp && run.comp.hp > 0) p.hungerMul *= 1.1;      // Meadow Companion: +10% hunger while he is alive
+  limitStats(p); p.dom = domsOf(hero()); if (run && run.comp && run.comp.hp > 0) p.hungerMul *= 1.1;      // Meadow Companion: +10% hunger while he is alive
   p.arc = S.asks.eq && S.asks.own.includes(S.asks.eq) && ARCSK[S.asks.eq].built !== false ? { id: S.asks.eq, v: Math.min(S.asks.v[S.asks.eq] || 0, ARCSK[S.asks.eq].vars.length - 1) } : null; return p;      // dodge is capped at 55%
 }
 const heal = (amt, p = stats(), kind = 'heal') => { const was = S.hp; S.hp = amt < 0 ? Math.max(Math.min(1, S.hp), S.hp + amt) : Math.min(p.maxhp, S.hp + amt); if (amt < 0) typeof fdAdd === 'function' && fdAdd('self', was - S.hp); else { fdAdd(kind, S.hp - was); fdAdd('over', amt - (S.hp - was)); } };      // a negative amount (Starfall's Spellvamp) never kills; kind: 'ls' | 'sv' | 'heal' (Fight data)

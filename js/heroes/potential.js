@@ -87,7 +87,7 @@ function potPath(a, b, k, line) {
   return `M${at(0, 0)}` + (line === 's' ? `C${at(.33, 1.6)} ${at(.67, -1.6)} ${at(1, 0)}` : line === 'k' ? `L${at(.55, 1)}L${at(1, 0)}` : `Q${at(.5, 1)} ${at(1, 0)}`);
 }
 (function () {
-  const name = (h, k) => ({ atk: heroBase(h).atype === 'mag' ? 'Magic ATK' : 'ATK', maxhp: 'HP', def: 'DEF', crit: 'Crit', critDmg: 'Crit DMG', ddmg: 'Domain DMG' })[k];
+  const name = (h, k) => ({ atk: heroBase(h).atype === 'mag' ? 'Magic ATK' : 'ATK', maxhp: statName('maxhp'), def: statName('def'), crit: statName('crit'), critDmg: statName('critDmg'), ddmg: 'Domain DMG' })[k];
   const PATH = {
     atk: 'M20 2l2 2-10.5 11.5-3-3zM5.5 11.5l7 7-1.8 1.6-2-1.3-3.4 3.4-2.5-2.5 3.4-3.4-1.3-2z',
     matk: 'M16 1l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM9.5 11.5l3 3L4.5 22.5l-3-3z',
@@ -100,7 +100,7 @@ function potPath(a, b, k, line) {
   const svg = k => `<svg class="poti" viewBox="0 0 24 24"><path fill-rule="evenodd" d="${PATH[k]}"/></svg>`;
   window.potSvg = svg;                                                  // js/heroes/mastery.js draws with the same icons
   const icon = (h, k) => k === 'ddmg' ? domIcon(domsOf(h)[0]) : svg(k === 'atk' && heroBase(h).atype === 'mag' ? 'matk' : k);
-  const pct = v => (v * 100).toFixed(2) + '%';
+  const pct = bonusText;
   const rows = (h, have, max) => Object.keys(max).map(k => `<div class="potr"><span>${icon(h, k)} ${name(h, k)}</span><b>${pct(have[k])}${have === max ? '' : ' / ' + pct(max[k])}</b></div>`).join('');
   let sel = null, note = '';                                            // picked node and the last refusal
   const PREV = [...DOM_ORDER.map(k => [k]), ['space', 'thermal']];      // Debug preview: every constellation, then a two-domain blend

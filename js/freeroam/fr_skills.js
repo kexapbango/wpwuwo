@@ -123,10 +123,10 @@
             if (judge) foes.forEach(t => afflict(t, this.debuff * share.get(t)));      // before the damage, so Exposed raises the Smite
             const ign = penOf(p, 'mag'), mul = p.smite.mul * (1 + p.skdmg + p.smdmg) * (judge ? 2 : 1);      // a Judgement is twice a Smite
             for (const t of foes) {
-              if (t.dead) continue;
+              if (t.dead || c.missed(t, p)) continue;
               const dmg = Math.max(1, Math.round(reduceT(Math.max(p.atk, p.mp) * mul * rand(.9, 1.1), t.def * (1 - ign), t.mdef * (1 - ign), 'mag', 0)
                 * domOut(p, t) * (t.vulnT > 0 ? 1.2 : 1) * share.get(t)));
-              c.damage(t, dmg, dmg + domTag(), '#fff3a0', true, facing);
+              c.damage(t, dmg, dmg + domTag(), DMG_COL.mag, true, facing);
               const hv = dmg * (p.vamp + p.smvamp); if (hv) c.heal(hv);
             }
             for (const t of foes) {

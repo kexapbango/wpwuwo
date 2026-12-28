@@ -55,7 +55,7 @@
     if (h.ph) {                                           // placeholder hero: fixed numbers, no stat sheet
       const row = (n, v) => `<p><span>${n}</span><b>${v}</b></p>`;
       $('hBrief').innerHTML = `<header><i class="pt" style="background-image:url(${art(h)})"></i><span><b>${(ROLES[h.role] || {}).n || ''}${domsOf(h).length ? ' · ' + domNames(h) : ''}</b><em>Lv. ${lv(h)}</em></span>${domIcons(h)}</header>`
-        + row('HP', h.hp) + row(h.mag ? 'Magic Power' : 'ATK', h.atk) + row('DEF', h.def) + `<small>${PROFILE[h.id].ttl}</small>`;
+        + row('HP', h.hp) + row(statName(h.mag ? 'mp' : 'atk'), h.atk) + row(statName('def'), statText('def', h.def)) + `<small>${PROFILE[h.id].ttl}</small>`;
       return;
     }
     $('hBrief').innerHTML = attBlock(h);

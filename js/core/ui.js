@@ -71,7 +71,7 @@ document.querySelector('.tab[data-p="upgrade"]').addEventListener('click', () =>
 // ---------- top bar ----------
 function showAtk(p0) {
   const p = curP && curSt && run ? curP : viewStats(p0 || stats());
-  $('sAtk').textContent = Math.round(p.atk); $('sDef').textContent = Math.round(p.def); $('sMdef').textContent = Math.round(p.mdef);
+  $('sAtk').textContent = Math.round(p.atk); $('sDef').textContent = Math.round(p.def * 100) + '%'; $('sMdef').textContent = Math.round(p.mdef * 100) + '%';
 }
 function showStats() {
   if (typeof syncComp === 'function') syncComp();          // old Adventure

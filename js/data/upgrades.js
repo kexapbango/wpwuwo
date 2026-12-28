@@ -55,8 +55,8 @@ const UP_ABILITY = {
     d: r => `SHADOW (cooldown ${uv('5')} s): hide for ${uv('3')} s. Your next attack blinks behind the nearest enemy, stabs for ${uv(10 * r + '%')} more and hops back. A kill with that stab resets the cooldown.<br>Passive: ${uv('50%')} more damage from behind.<br>Passive: each dodge takes ${uv('2')} s off the cooldown.`,
     r5: 'Passive: the stab stuns for 3 s. If it kills, enemies close by are stunned for 1.5 s.' },
   // Iron Resolve (C1): each hit taken or dodged adds rank% hybrid DEF this fight, up to 10 stacks (50% at rank 5). Thorns 10% per rank (50% at rank 5, adds to Thorns cards). Rank 5: heal 50% of the damage Thorns deals. No DEF-to-ATK conversion any more.
-  ironResolve: { name: 'Iron Resolve', max: 5, f: (p, r) => { p.resolve = { def: .01 * r, max: 10, heal: r >= 5 ? .5 : 0 }; p.thorns += .1 * r; },
-    d: r => `TAUNT (cooldown ${uv('12')} s): hits every enemy on screen ${uv('3')} times for ${uv('100%')} ATK and draws their attacks for ${uv('4')} s.<br>Passive: each hit you take or dodge adds ${uv(r + '%')} DEF and Magical DEF until the fight ends, up to ${uv('10')} stacks.<br>Passive: reflects ${uv(10 * r + '%')} of the damage you take.`,
+  ironResolve: { name: 'Iron Resolve', max: 5, f: (p, r) => { p.resolve = { def: .006 * r, max: 10, heal: r >= 5 ? .5 : 0 }; p.thorns += .1 * r; },
+    d: r => `TAUNT (cooldown ${uv('12')} s): hits every enemy on screen ${uv('3')} times for ${uv('100%')} ATK and draws their attacks for ${uv('4')} s.<br>Passive: each hit you take or dodge adds ${uv(Math.round(6 * r) / 10 + '%')} DEF and Magical DEF until the fight ends, up to ${uv('10')} stacks.<br>Passive: reflects ${uv(10 * r + '%')} of the damage you take.`,
     r5: 'Passive: you heal for half of the reflected damage.' },
   smite: { name: 'Smite', max: 5,
     f: (p, r) => { p.smite = { mul: 1.5 + .25 * (r - 1), guar: r >= 5 }; },

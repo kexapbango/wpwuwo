@@ -1,6 +1,23 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '13e', lines: ['Free Roam Debug: new look, headings, a Companion tab and many more stats.', 'Accuracy now cuts enemy Evasion (no enemy has Evasion yet).', 'Ally heal removed.'] },
+  { v: '13d', lines: [
+    'Free Roam Debug is sorted into tabs, with new settings for the Boar King and the waves.',
+  ] },
+  { v: '13c', lines: [
+    'Behind the scenes: stats are now defined in one place. Heroes and numbers are unchanged.',
+  ] },
+  { v: '13b', lines: [
+    'DEF is now a plain percentage. Movement Speed shows as a percentage and gear gives much less of it. Iron Resolve adds at most 30%.',
+  ] },
+  { v: '13a', lines: [
+    'DEF, Magic DEF and damage reduction from different sources now add up (DEF and Magic DEF at most 90%).',
+    'Free Roam damage numbers are red for physical and purple for magic, with much clearer criticals.',
+  ] },
+  { v: '12z', lines: [
+    'Free Roam: new hero bar, joystick and buttons, a boss bar at the top, and the same menu in two-player, where the friend can change hero.',
+  ] },
   { v: '12y', lines: [
     'Free Roam: tidier controls with icons; Menu opens a small panel over the game.',
   ] },

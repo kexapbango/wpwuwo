@@ -1,12 +1,6 @@
 // Stats page (page p-hstats): Combat Power on top, every stat of the viewed hero down the left (total, gold gain over his base stats, ?), his domain, role, attack type and range on the right. Opened by the ? on the hero screen: openHeroStats().
 // Classic script, loaded after js/menus/growth.js and before js/menus/herosel.js.
 (function () {
-  // Combat Power [DRAFT]: the geometric mean of offense (the stronger attack x expected crit) and durability (HP over the share that gets through DEF / MDEF), x10. Display only.
-  window.combatPower = h => {
-    const b = heroBase(h), bl = x => x / (x + kNow()), off = Math.max(b.atk, b.mp) * (1 + Math.min(1, b.crit) * (b.critDmg - 1)),
-      dur = b.maxhp / Math.max(.05, 1 - (bl(b.def) + bl(b.mdef)) / 2);
-    return Math.round(10 * Math.sqrt(off * dur));
-  };
   // Small line icons (24 x 24, drawn in the page text colour); a stat without one gets a dot.
   const ICON = {
     maxhp: '<path d="M12 20.5S4 15.6 4 9.8A4.3 4.3 0 0112 7.3a4.3 4.3 0 018 2.5c0 5.8-8 10.7-8 10.7z"/>',

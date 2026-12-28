@@ -28,7 +28,7 @@
   };
   const bulk = h => { let n = 0; for (;;) { const k = [...KEYS, 'c'].filter(k => cost(h, k) && cost(h, k) <= S.coins).sort((a, b) => cost(h, a) - cost(h, b))[0]; if (!k || !awkBuy(h, k)) return n; n++; } };
 
-  const root = $('gAwk'), pc = v => (v * 100).toFixed(2) + '%';
+  const root = $('gAwk'), pc = bonusText;
   const ICON = { hp: '♥', atk: '⚔', def: '⛨' };
   const name = (h, k) => k === 'hp' ? 'HP' : k === 'atk' ? (magic(h) ? 'Magic Power' : 'ATK') : k === 'def' ? (magic(h) ? 'MDEF' : 'DEF') : 'Awakening';
   root.innerHTML = `<div id="awS"><div id="awW"><svg viewBox="0 0 100 100"></svg>

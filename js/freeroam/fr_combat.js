@@ -21,8 +21,7 @@
       let rank = 0;
       const p = FRDebug.withRank(h.id, () => { const a = (S.up[h.id] || {}).ab; if (h.skill) rank = a ? a.u : 1; return heroBase(h); });   // [DRAFT] rank 1 until ranks can be bought
       if (rank) FRSkills.KITS.find(k => k.stat === h.skill).build(p, Math.min(5, rank));      // a hero whose ability ranks aren't in UP_ABILITY yet
-      p.maxhp = Math.round(p.maxhp); p.spd = Math.max(10, p.spd); p.aspd = Math.max(.2, p.aspd); p.dom = domsOf(h);
-      p.dres = Math.min(DOMR.cap, p.dres); p.steal = Math.min(.2, p.steal); p.vamp = Math.min(.2, p.vamp);
+      limitStats(p); p.dom = domsOf(h);
       return FRDebug.player(h.id, p);
     }
     const level = () => FRDebug.level(FRDebug.heroLv(F.h.id));      // dummies match the hero's level unless Debug sets one
@@ -30,7 +29,7 @@
     // an enemy or a dummy: the Free Roam numbers for its level and tier (js/freeroam/fr_enemy.js), no DEF, resistances or domain
     function dress(tg) {
       const lv = level(), tier = FRDebug.tier();
-      Object.assign(tg, { lv, tier, dom: [], def: 0, mdef: 0, dtype: 'phys', spd: 100, combo: 0, resil: 0, eres: 0 }, FREnemy.stats(lv, tier));
+      Object.assign(tg, { lv, tier, dom: [], def: 0, mdef: 0, dtype: 'phys', spd: 100, combo: 0, resil: 0, eres: 0, dodge: 0 }, FREnemy.stats(lv, tier));
       const k = tg.kind;      // a group variant
       if (k) Object.assign(tg, { hp: Math.round(tg.hp * k.hp), atk: tg.atk * k.atk, spd: 100 * k.spd, windup: k.windup });
       FRDebug.dummy(tg);
@@ -65,7 +64,7 @@
       if (tg.parryT > 0) dmg = Math.round(dmg * FRBoss.RULE.bonus);
       tg.curHp = Math.max(0, tg.curHp - dmg);
       if (big) Object.assign(tg, { flash: 0.9, angry: true });
-      view.float(tg, String(dmg), '#ff5fb4', big);
+      view.float(tg, String(dmg), DMG_COL[F.p.atype], big);
       if (tg.curHp <= 0) view.killTarget(tg);
       touch();
     }
@@ -94,16 +93,19 @@
     function land(s, tg, dir) {
       if (tg.dead || F.down) return;
       const p = F.p;
+      if (missed(tg, p)) return;
       let atk = s.atk * (s.crit ? p.critDmg : 1);
       if (s.opening) atk *= 1 + s.opening;
       let dmg = Math.max(1, Math.round(reduceT(atk * s.roll, tg.def, tg.mdef, p.atype, s.pen) * domOut(p, tg) * (p.shadow && (s.back || tg.facing === dir) ? 1 + p.shadow.back + (s.stab || 0) : 1) * (s.skill && tg.vulnT > 0 ? 1.2 : 1) * (tg.burn ? 1 + (p.prey || 0) : 1)));
       if (s.echo) dmg = Math.max(1, Math.round(dmg * FR.COMBO_MUL));
       if (!s.free && !s.echo) F.opened = true;
-      damage(tg, dmg, dmg + (s.crit ? '!' : '') + domTag(), s.crit ? '#ffd23f' : '#ffffff', s.crit, dir);
+      damage(tg, dmg, dmg + (s.crit ? '!' : '') + domTag(), DMG_COL[p.atype], s.crit && 'crit', dir);
       if (p.steal) heal(dmg * p.steal);
       if (s.slow && !s.echo) slow(tg, s.slow);      // a combo hit triggers nothing
       if (s.burn && !s.echo) kindle(tg, p);
     }
+    // enemy Evasion less your Accuracy
+    function missed(tg, p) { const m = Math.random() < tg.dodge - (p.acc || 0); if (m) view.float(tg, 'Miss!', '#9fe3ff'); return m; }
     // one burn stack from the build p; the hit on a full set bursts it
     function kindle(tg, p) {
       if (tg.dead) return;
@@ -124,7 +126,7 @@
     }
 
     // ---- hero kit (js/freeroam/fr_skills.js): its skill button and passive hooks ----
-    const c = { F, later, touch, heal, shot, land, launch: s => view.launch(s), counter: (s, tg) => view.counter(s, tg), damage, smiteFx: (spot, judge) => view.smiteFx(spot, judge), pillarFx: (spot, onHit) => view.pillarFx(spot, onHit), all: allTargets, blink: range => view.blink ? view.blink(range) : null, floatOn: (tg, text, color) => view.float(tg, text, color), float: (text, color) => view.heroFloat(text, color) };
+    const c = { F, missed, later, touch, heal, shot, land, launch: s => view.launch(s), counter: (s, tg) => view.counter(s, tg), damage, smiteFx: (spot, judge) => view.smiteFx(spot, judge), pillarFx: (spot, onHit) => view.pillarFx(spot, onHit), all: allTargets, blink: range => view.blink ? view.blink(range) : null, floatOn: (tg, text, color) => view.float(tg, text, color), float: (text, color) => view.heroFloat(text, color) };
     const kit = () => FRSkills.of(F.p);
     const hook = (name, ...a) => { const k = kit(); return k && k[name] ? k[name](c, ...a) : undefined; };
     const skillReady = () => { const k = kit(); return !!k && !(F.skillCd > 0) && !F.down && (!k.skill.ready || k.skill.ready(c)); };
@@ -152,19 +154,19 @@
       }
       const raw = tg.atk * (tg.paraT > 0 ? .8 : 1) * rand(.9, 1.1);
       const up = hook('defUp') || 1;
-      let dmg = reduceT(raw, p.def * up, p.mdef * up, tg.dtype, 0) * p.dmgTaken * (1 - p.dr) * domIn(tg, p);
+      let dmg = reduceT(raw, p.def + up - 1, p.mdef + up - 1, tg.dtype, 0) * p.dmgTaken * (1 - p.dr) * domIn(tg, p);
       const blocked = Math.random() < p.block; if (blocked) dmg *= .5;
       if (p.lastStand && F.hp < p.maxhp * .5) dmg *= 1 - p.lastStand;
       dmg = Math.max(1, Math.round(dmg));
       F.hp = Math.max(0, F.hp - dmg);
-      view.heroFloat('-' + dmg + (blocked ? ' Block' : '') + domTag(), blocked ? '#9fd0ff' : DMG_COL[tg.dtype]);
+      view.heroFloat('-' + dmg + (blocked ? ' Block' : '') + domTag(), blocked ? '#9fd0ff' : '#ffffff');
       view.heroHurt(dmg > p.maxhp * .15);
       if (!(F.guardCd > 0)) { F.guard = FRDebug.tune('guard', FR.GUARD); F.guardCd = FRDebug.tune('guardCd', FR.GUARD_CD); }      // the cooldown runs from the start of the protection
       hook('onHit');
       if (F.hp > 0 && p.swChance && Math.random() < p.swChance) heal(raw * p.swHeal);      // Second Wind
       if (p.thorns) {
         const back = Math.max(1, Math.round(dmg * p.thorns * p.dealMul));
-        damage(tg, back, String(back), '#d9a8ff', false, 0);
+        damage(tg, back, String(back), DMG_COL[F.p.atype], false, 0);
         hook('onThorns', back);
       }
       if (F.hp <= 0) { F.down = FR.REVIVE; F.queue.length = 0; view.heroDown(); }

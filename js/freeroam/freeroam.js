@@ -130,12 +130,40 @@
     #frPanelMain { display: flex; gap: 32px; align-items: flex-start; }
     #frPanelDebug { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     #frRoot #frPanelDebug > button { min-height: 44px; }
-    #frRoot.guest #frPanelDebug, #frRoot.guest #frPanelMain > :not(#frResume, #frExit), #frRoot.hosting #frAlly { display: none !important; }
+    #frRoot.guest #frPanelMain > :not(#frResume, #frExit, #frHeroBtn), #frRoot.hosting #frAlly { display: none !important; }
     #frRoot #frAtk, #frRoot #frSkill, #frRoot #frDash { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #fff; }
     #frRoot #frAtk::before, #frRoot #frSkill::before, #frRoot #frDash::before { content: ""; width: 34%; aspect-ratio: 1; background: #fff; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
     #frRoot #frAtk { background: #a8432a; border: 2px solid #f0c39a; }
     #frRoot #frSkill { background: #2d2440; border: 2px solid #e8cfa4; }
     #frRoot #frDash { background: rgba(20,18,16,.72); border: 2px solid rgba(255,255,255,.3); }
+    /* top left, joystick and action buttons as in the mockup */
+    #frRoot #frHud { align-items: flex-start; }
+    #frRoot #frLeftHud { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; }
+    #frFace { width: 52px; height: 52px; flex: none; border-radius: 50%; background: rgba(20,18,16,.7) center top / cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+    #frRoot #frInfo { padding: 0; background: none; border: 0; color: #fff; font-size: 14px; letter-spacing: 0; text-shadow: 0 1px 3px #000; }
+    #frRoot #frHpBar { position: relative; width: 190px; height: 16px; margin: 3px 0; border: 0; border-radius: 8px; overflow: hidden; background: rgba(20,18,16,.75); }
+    #frRoot #frHpFill { display: block; height: 100%; background: #3f9e4a; }
+    #frHpText { position: absolute; inset: 0; font: 600 11px/16px system-ui, sans-serif; text-align: center; color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; }
+    #frLv { font: 600 11px system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; }
+    #frBoss { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: min(340px, 38%); display: none; text-align: center; pointer-events: none; color: #fff; font: 600 13px system-ui, sans-serif; text-shadow: 0 1px 3px #000; }
+    #frBoss > div { position: relative; height: 16px; margin-top: 3px; border-radius: 8px; overflow: hidden; background: rgba(20,18,16,.78); box-shadow: 0 0 0 1px rgba(255,255,255,.22); }
+    #frBoss i { display: block; height: 100%; background: #b9382c; }
+    #frBoss span { position: absolute; inset: 0; font: 600 11px/16px system-ui, sans-serif; }
+    #frRoot #frJoy { left: 36px; bottom: 28px; background: rgba(20,18,16,.3); border: 2px solid rgba(255,255,255,.3); box-shadow: none; }
+    #frRoot #frKnob { width: 52px; height: 52px; background: #f4e3c1; border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+    #frRoot #frBtns { right: 0; bottom: 0; width: 230px; height: 230px; }
+    #frRoot :is(#frAtk, #frSkill, #frDash) { display: block; overflow: visible; font-size: 12px; letter-spacing: 0; white-space: nowrap; text-shadow: 0 1px 3px #000; box-shadow: none; }
+    #frRoot :is(#frAtk, #frSkill, #frDash)::before { position: absolute; left: 33%; top: 33%; width: 34%; }
+    #frRoot #frAtk { right: 20px; bottom: 36px; width: 88px; height: 88px; line-height: 196px; }
+    #frRoot #frSkill { right: 132px; bottom: 40px; width: 64px; height: 64px; line-height: 148px; }
+    #frRoot #frDash { right: 40px; bottom: 154px; width: 56px; height: 56px; line-height: 132px; }
+    #frRoot :is(#frAtk, #frSkill, #frDash) .frCd { border-radius: 50%; line-height: 20px; }
+    #frRoot #frDots { bottom: 4px; line-height: 10px; }
+    #frRoot #frSwap { right: 140px; bottom: 140px; }
+    #frRoot.guest #frPanelDebug { display: flex !important; }
+    #frRoot.guest #frPanelDebug > :not(#frStatsBtn), #frRoot.hosting #frAlly, #frRoot.watching #frHeroBtn { display: none !important; }
+    #frNet #frNetBox { background: #1f1b17; border: 1px solid rgba(255,255,255,.14); color: #fff; }
+    #frNet #frNetBox .frTog { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.18); color: #fff; min-height: 36px; }
     @media (pointer: coarse) { #frHint { display: none !important; } }
     #frRoot #frMenu { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%207h16M4%2012h16M4%2017h16%27/%3E%3C/svg%3E"); }
     #frRoot #frNetBtn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%2011a3.5%203.5%200%201%200%200-7%203.5%203.5%200%200%200%200%207zM2.5%2020a6.5%206.5%200%200%201%2013%200M16%204.5a3.5%203.5%200%200%201%200%206.5M18%2014.5a6%206%200%200%201%203.5%205.5%27/%3E%3C/svg%3E"); }
@@ -177,7 +205,8 @@
   root.innerHTML = `
     <canvas id="frCv"></canvas>
     <div id="frHud">
-      <div id="frLeftHud"><div id="frInfo"></div><div id="frHpBar"><i id="frHpFill"></i></div><div id="frAbil"></div></div>
+      <div id="frLeftHud"><div id="frFace"></div><div><div id="frInfo"></div><div id="frHpBar"><i id="frHpFill"></i><b id="frHpText"></b></div><div id="frLv"></div><div id="frAbil"></div></div></div>
+      <div id="frBoss"><b></b><div><i></i><span></span></div></div>
       <div id="frRightHud">
         <div id="frCombo">0 HIT</div>
         <button id="frAlly" class="frTog" type="button"></button>
@@ -362,8 +391,8 @@
     floats.push({
       x: x + (Math.random() - 0.5) * 26,
       yNorm,
-      text, color, big: !!big,
-      t: 0, dur: big ? 0.78 : 0.62,
+      text, color, big: big === 'crit' ? big : !!big,
+      t: 0, dur: big === 'crit' ? .95 : big ? 0.78 : 0.62,
     });
   }
 
@@ -391,7 +420,7 @@
       tg.flash = 0.9; tg.hurtT = 0.28;
       if (tg.ai) FREnemy.hurt(tg, c.id);
       if (tg.parryT > 0) dmg = Math.round(dmg * FRBoss.RULE.bonus);
-      tg.curHp = Math.max(0, tg.curHp - dmg); addFloat(tg.x, tg.y - 0.09, String(dmg), '#ff9fd0');
+      tg.curHp = Math.max(0, tg.curHp - dmg); addFloat(tg.x, tg.y - 0.09, String(dmg), DMG_COL[c.p.atype]);
       if (tg.curHp <= 0) fell(tg);
       else (crowOwner() || { fight: fr }).fight.kindle(tg, c.p);
     },
@@ -856,9 +885,24 @@
 
 
   const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  const faceEl = document.getElementById('frFace'), hpText = document.getElementById('frHpText'), lvEl = document.getElementById('frLv'), bossEl = document.getElementById('frBoss');
+  function heroHud(def, lv, hp, max) {
+    if (faceEl.dataset.id !== def.spr) { faceEl.dataset.id = def.spr; faceEl.style.backgroundImage = `url("${portrait(def.spr)}")`; }
+    setText(hpText, `${Math.ceil(hp)} / ${max}`); setText(lvEl, 'Level ' + lv);
+  }
+  // the boss's bar across the top, once he is after you
+  function bossHud() {
+    const b = targets.find(t => t.boss && !t.dead && !t.calm);
+    bossEl.style.display = b ? 'block' : 'none';
+    if (!b) return;
+    setText(bossEl.firstChild, `${b.name}, level ${b.lv}${b.parryT > 0 ? ' (parried)' : b.mad ? ' (enraged)' : ''}`);
+    bossEl.querySelector('i').style.width = Math.max(0, 100 * b.curHp / b.hp) + '%';
+    setText(bossEl.querySelector('span'), `${Math.max(0, Math.ceil(b.curHp))} / ${Math.ceil(b.hp)}`);
+  }
   function hud() {
     const def = getHeroDef();
-    setText(infoEl, `${def.name} · Lv ${FRDebug.heroLv(def.id)} · HP ${fr.hp} / ${fr.p.maxhp}`);
+    setText(infoEl, def.name);
+    heroHud(def, FRDebug.heroLv(def.id), fr.hp, fr.p.maxhp);
     setText(abilEl, fr.abilityText());
     hpFill.style.width = (100 * fr.hp / fr.p.maxhp) + '%';
     setText(btnMode, 'Enemy: ' + mode);
@@ -1061,6 +1105,7 @@
       const bh = 6;
       const bx = sx - bw / 2;
       const by = sy - (canRig ? Rig.top(tg.id) * sc + 10 : 118 * sc);      // above the head
+      if (tg.boss) ctx.globalAlpha = 0;      // his bar is at the top of the screen
       ctx.fillStyle = 'rgba(18,13,9,0.78)';
       ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       ctx.fillStyle = '#e05344';
@@ -1356,10 +1401,12 @@
       const sy = f.yNorm * H - u * 54;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - u * u);
-      ctx.font = `${f.big ? '900 22px' : '800 17px'} system-ui, sans-serif`;
+      const crit = f.big === 'crit', pop = crit ? 1 + .7 * Math.max(0, 1 - f.t / .14) : 1;      // a critical: larger, gold edge, pops in
+      ctx.font = `${crit ? '900 ' + Math.round(31 * pop) + 'px' : f.big ? '900 22px' : '800 17px'} system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.lineWidth = 4;
       ctx.strokeStyle = 'rgba(18,13,9,0.85)';
+      if (crit) { ctx.lineJoin = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = '#ffc83d'; ctx.strokeText(f.text, sx, sy); ctx.lineWidth = 4; ctx.strokeStyle = '#1a0f08'; }
       ctx.strokeText(f.text, sx, sy);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, sx, sy);
@@ -1387,6 +1434,7 @@
     const mid = performance.now();
     if (FRPerf.f.draw) ctx.clearRect(0, 0, W, H); else draw();
     Sheets.warm(ctx);
+    bossHud();
     FRGfx.tick(ts);
     const done = performance.now();
     FRPerf.tick(ts, done - began);
@@ -1510,7 +1558,8 @@
     const look = me.facing * Math.min(110, VW * 0.12);
     lookAhead += (look - lookAhead) * Math.min(1, dt * 3.5);
     camX += (Math.max(0, Math.min(Math.max(0, WORLD_LEN - VW), me.x + lookAhead - VW * 0.5)) - camX) * Math.min(1, dt * 8.5);
-    setText(infoEl, !alive || FRNet.status() ? FRNet.status() || 'Waiting for the host…' : `${def.name} · Lv ${mine ? guest.me.lv : guest.lv} · HP ${f.hp} / ${f.p.maxhp}`);
+    setText(infoEl, !alive || FRNet.status() ? FRNet.status() || 'Waiting for the host…' : def.name);
+    heroHud(def, mine ? guest.me.lv : guest.lv, f.hp, f.p.maxhp);
     hpFill.style.width = (100 * f.hp / f.p.maxhp) + '%';
     const kit = FRSkills.of(guest.me.p), label = kit ? kit.skill.label : '', cd = ally.fight.skillCd || 0;
     btnSkill.style.display = label ? '' : 'none';
@@ -1605,7 +1654,13 @@
     }
   }
   FRDebug.mount({ allyId: () => ally.on ? ally.id : null, group: () => mode === 'group', count, add: addFoe, root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), fr, targets, hero: getHeroDef,
-    setup: () => { setup(); joy.dx = joy.dy = 0; keys.clear(); } });
+    setup: () => {
+      joy.dx = joy.dy = 0; keys.clear();
+      if (!guest) return setup();
+      const shown = ctrl; ctrl = null;      // hello() is about the hero just picked, not the one on screen
+      fr.reset(getHeroDef(), []);
+      const text = hello(); ctrl = shown; guest.me = JSON.parse(text); FRNet.sendHello(text);
+    } });
 
   FRPerf.mount({ root, shared: () => !!(guest || friend), size: () => cv.width + ' x ' + cv.height,
     refill: () => { fr.hp = fr.p.maxhp; },
