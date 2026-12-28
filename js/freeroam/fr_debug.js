@@ -114,6 +114,9 @@
     const t = document.createElement('button'); t.type = 'button'; t.textContent = 'Performance test';
     t.onclick = () => { close(); FRPerf.start(); };
     box.querySelector('.frHead').appendChild(t);
+    const l = document.createElement('button'); l.type = 'button'; l.textContent = 'Live readout'; l.className = FRLive.on() ? 'on' : '';
+    l.onclick = () => l.classList.toggle('on', FRLive.toggle());
+    box.querySelector('.frHead').appendChild(l);
     box.classList.add('on'); box.scrollTop = 0;
   }
 

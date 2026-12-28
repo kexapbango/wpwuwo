@@ -1,6 +1,12 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '12t', lines: [
+    'Debug: the Performance test now attacks and casts, and the Live readout also catches short stutters.',
+  ] },
+  { v: '12s', lines: [
+    'Debug: Live readout shows FPS while you play and keeps the three worst moments.',
+  ] },
   { v: '12r', lines: [
     'Debug: Performance test in Free Roam lists the FPS with one thing switched off at a time.',
   ] },

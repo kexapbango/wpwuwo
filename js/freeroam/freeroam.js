@@ -673,7 +673,7 @@
     if (mode === 'waves' && !guest) waves.step(dt);
     if (mode === 'stage' && !guest) { waves.fade(dt); stage.step(); }
     FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + VW, h: VH });
-    for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike, shoot: foeShoot, lag: lagOf, walk: FREnemy.move, mad: t => addFloat(t.x, t.y - 0.2, 'Enraged!', '#ff6b4a', true) });
+    if (!FRPerf.f.freeze) for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike, shoot: foeShoot, lag: lagOf, walk: FREnemy.move, mad: t => addFloat(t.x, t.y - 0.2, 'Enraged!', '#ff6b4a', true) });
     foeArrowStep(dt, heroes);
     foeOrbStep(dt, heroes);
     if (p.skillRing > 0) p.skillRing = Math.max(0, p.skillRing - dt);
@@ -1354,12 +1354,15 @@
     if (guest) guestFrame(dt);
     else {
       if (friend) friendCheck();
-      if (!paused && !FRPerf.f.freeze) step(dt);      // the game waits while a panel or the loading screen is open
+      if (!paused) { FRPerf.drive(ts); step(dt); }      // the game waits while a panel or the loading screen is open
       if (ts - sentAt >= 1000 / 15 && FRNet.wantsState()) { sentAt = ts; FRNet.send(sync.pack(paused)); }
     }
+    const mid = performance.now();
     if (FRPerf.f.draw) ctx.clearRect(0, 0, W, H); else draw();
     FRGfx.tick(ts);
-    FRPerf.tick(ts, performance.now() - began);
+    const done = performance.now();
+    FRPerf.tick(ts, done - began);
+    FRLive.tick(ts, mid - began, done - mid, paused);
     raf = FRPerf.raf(loop);
   }
 
@@ -1535,6 +1538,12 @@
   FRPerf.mount({ root, shared: () => !!(guest || friend), size: () => cv.width + ' x ' + cv.height,
     refill: () => { fr.hp = fr.p.maxhp; },
     restore: () => { targets.length = 0; targets.push(...MODES[mode].map(make)); setup(); },
+    attack: () => startAct('attack', true),
+    cast() { fr.skillCd = 0; startAct('skill'); return !!(fr.skillCd > 0 || (p.act && p.act.kind === 'skill')); },
+    pin() {
+      Object.assign(p, { x: camX + VW * .3, y: .72, facing: 1 });
+      targets.forEach((t, i) => Object.assign(t, { x: p.x + 70 + (i % 5) * 28, y: p.y + (i % 3 - 1) * .025, curHp: 1e9, dead: false }));
+    },
     crowd(n) {      // n plain goblins spread over the view
       setup(); targets.length = 0;
       for (let i = 0; i < n; i++) {
@@ -1542,6 +1551,13 @@
         targets.push(tg); fr.dress(tg); Object.assign(tg, { hunt: true, angry: true });
       }
     } });
+
+  FRLive.mount({ root, info() {
+    const n = (...a) => a.reduce((t, x) => t + x.length, 0), both = k => n(fx[k], allyFx[k]);
+    return { enemies: targets.filter(t => !t.dead && !t.deadT).length, attack: p.act && p.act.kind === 'attack' ? 1 : 0, skill: p.act && p.act.kind === 'skill' ? 1 : 0,
+      'two-player': guest || friend ? 1 : 0, pillar: n(pillars.items(ctx, camX, VH, H)), 'burn burst': n(bursts.items(ctx, camX, VH, H)), crows: n(crows.items(ctx, camX, VH, H, scaleAt)),
+      smite: n(bolts), slash: both('slashes'), shot: both('shots'), thrust: both('thrusts'), flash: both('flashes'), 'sword arc': n(slashes), dust: n(dust), numbers: n(floats), 'enemy shot': n(foeArrows, foeOrbs) };
+  } });
 
   FREmote.mount(root);
   FRChat.mount(root, playerName);
