@@ -12,7 +12,7 @@
 
     // spot = the centre { x, y }; hit(tg) deals one hit
     const cast = (spot, hit) => list.push({ x: spot.x, y: spot.y, hit, t: 0, n: 0 });
-    const inside = (tg, a) => !tg.dead && !tg.boss && Math.abs(tg.x - a.x) <= FRMove.full(RULE.r) && Math.abs(tg.y - a.y) <= RULE.ry;
+    const inside = (tg, a) => !tg.dead && Math.abs(tg.x - a.x) <= FRMove.full(RULE.r) && Math.abs(tg.y - a.y) <= RULE.ry;
 
     function update(dt) {
       for (let i = list.length - 1; i >= 0; i--) {
@@ -20,7 +20,7 @@
         const strong = a.t < RULE.pull, k = strong ? Math.min(1, dt / (RULE.pull - a.t)) : 0;
         const to = (d, max) => strong ? d * k : Math.max(-max, Math.min(max, d));      // how far to move this frame
         a.t += dt;
-        for (const tg of targets) if (inside(tg, a)) {
+        for (const tg of targets) if (!tg.boss && inside(tg, a)) {      // bosses are not pulled
           tg.x += to(a.x - tg.x, RULE.drag * dt); tg.y += to(a.y - tg.y, RULE.dragY * dt);
           tg.pulled = true;
         }

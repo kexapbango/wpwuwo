@@ -424,5 +424,5 @@
 
   const status = () => msg;
 
-  window.FRNet = { mount, open, close, isOpen, leave, accept, inviteFrom, ask, host, emote, chat, watchAsk, letWatch, canWatch, spectate, talk, watcherName: nameNow, watching: () => !!room && !!room.watch, full: () => !!room && room.peer, wantsState, send, sendPad, resume, status };
+  window.FRNet = { ping: () => room && room.ms, mount, open, close, isOpen, leave, accept, inviteFrom, ask, host, emote, chat, watchAsk, letWatch, canWatch, spectate, talk, watcherName: nameNow, watching: () => !!room && !!room.watch, full: () => !!room && room.peer, wantsState, send, sendPad, resume, status };
 })();

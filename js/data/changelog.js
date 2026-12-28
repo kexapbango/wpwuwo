@@ -1,6 +1,18 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '12q', lines: [
+    'Free Roam: the Boar King now charges and throws his cleaver. Both can be dodged or parried.',
+    'Free Roam: below 30% HP he gets angry: faster, with shorter pauses.',
+  ] },
+  { v: '12p', lines: [
+    'Free Roam: the Boar King is bigger and sometimes leans in and runs at you.',
+    'Free Roam: arrows, knives and orbs passing behind a character are now hidden behind them.',
+  ] },
+  { v: '12o', lines: [
+    'Free Roam: a new Enemy setting, boss: the Boar King. Attack in the white flash to parry his heavy swing.',
+    'Free Roam: a Corvin pillar now damages a boss, without pulling him.',
+  ] },
   { v: '12n', lines: [
     'Free Roam: a new Enemy setting, stage: walk the road through three unaware groups, some on patrol.',
     'Free Roam, two players: fixed walking enemies not animating properly for the friend.',

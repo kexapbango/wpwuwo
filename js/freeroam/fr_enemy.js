@@ -24,6 +24,7 @@
     fast:  { name: 'Satyr Raider', rig: 'satyr2', hp: .6, atk: .7, spd: 1.5, windup: .4, size: .85 },
     hard:  { name: 'Satyr Brute', rig: 'satyr3', hp: 1, atk: 1.8, spd: .9, windup: .65, size: 1 },
     heavy: { name: 'Ogre', rig: 'ogre', area: true, hp: 2.5, atk: 1, spd: .6, windup: .6, size: 1.25, fit: 190 / 290 },      // fit: the Ogre rig is drawn taller than the Goblin's; size = height against the basic Goblin
+    boss:  { name: 'Boar King', rig: 'boar', boss: true, hp: 60 / HITS_TO_KILL, atk: 1, spd: .9, windup: 1, size: 2.25, fit: 190 / 375 },      // hp = 60 plain hits; acts in fr_boss.js [DRAFT]
   };
   // max = wind-ups at once per hero, lifted after `after` s in a crowd (crowd = this many in reach), back after `clear` s out of it;
   // gap = seconds between two wind-ups starting (rushGap once lifted); wake = a noticing enemy alerts others this close
@@ -73,7 +74,7 @@
     return { hp: Math.round(atk * HITS_TO_KILL), atk: hp / HITS_TO_DIE / (1 - r.def) };
   }
 
-  function reset(tg) { Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, rest: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, vx: 0, vy: 0, walkT: Math.random(), pace: .9 + Math.random() * .2, bend: Math.random() * .5 - .25, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null, guess: null, guessT: 0, tauntT: 0, taunter: null, calm: !!tg.camp, sus: 0, alertT: 0, stagT: 0, ...(tg.camp && { facing: tg.face }) }); }
+  function reset(tg) { if (tg.boss) FRBoss.reset(tg); Object.assign(tg, { x: tg.hx, y: tg.hy, st: 'idle', stT: 0, rest: 0, cool: 0, aim: null, angry: false, moving: false, go: false, rush: false, vx: 0, vy: 0, walkT: Math.random(), pace: .9 + Math.random() * .2, bend: Math.random() * .5 - .25, wait: Math.random(), spot: null, side: 0, tgt: null, hits: {}, goal: null, guess: null, guessT: 0, tauntT: 0, taunter: null, calm: !!tg.camp, sus: 0, alertT: 0, stagT: 0, ...(tg.camp && { facing: tg.face }) }); }
 
   const set = (tg, st) => { tg.st = st; tg.stT = 0; };
   // TURN = hits from another hero that turn a fighting enemy (a chasing one turns after 1)
@@ -103,7 +104,7 @@
   // who may start a wind-up and where each one presses in; call once a frame, before update(). view = { l, r } of the screen
   function direct(list, dt, heroes, view) {
     clock += dt; gap -= dt; tall = view.h;
-    const foes = list.filter(t => t.ai && !t.dead);
+    const foes = list.filter(t => t.ai && !t.dead && !t.boss);
     seen = heroes;
     for (const t of foes) { if (t.alertT > 0) t.alertT -= dt; if (t.calm) { if (t.tauntT > 0) wake(t, t.taunter); else watch(t, dt, heroes); } }
     for (let i = alarms.length - 1; i >= 0; i--) if ((alarms[i].t -= dt) <= 0) { const [a] = alarms.splice(i, 1); for (const t of foes) if (Math.abs(t.x - a.x) < GROUP.wake) wake(t, a.by); }
@@ -143,6 +144,7 @@
 
   // a hit flinches him, but never breaks a wind-up (an attack every 0.6 s would lock him)
   function hurt(tg, by) {
+    if (tg.boss) return FRBoss.hurt(tg, by);
     if (tg.calm) { wake(tg, by); tg.stagT = STEALTH.stagger; set(tg, 'flinch'); return; }      // an ambush staggers him
     tg.angry = true;
     if (by) {
@@ -193,7 +195,7 @@
   // env = { heroes, strike(tg, hero), shoot(tg) }
   function update(tg, dt, env) {
     tg.stepped = false;
-    act(tg, dt, env);
+    if (tg.boss) FRBoss.update(tg, dt, env); else act(tg, dt, env);
     if (!tg.stepped) tg.vx = tg.vy = 0;      // anything but walking stops him at once
   }
   function act(tg, dt, env) {
@@ -245,6 +247,7 @@
 
   // the warning on the whole body while winding up: orange-red pulsing faster and stronger, then one white blink. null = not winding up
   function warn(tg) {
+    if (tg.boss) return FRBoss.warn(tg);
     if (tg.st !== 'windup') return null;
     const w = windupOf(tg), u = Math.min(1, tg.stT / w), left = w - tg.stT;
     const blink = left <= AI.blink && left > AI.blink - .08;
@@ -254,6 +257,7 @@
 
   // which animation to draw, its time and whether it loops; has(name) = the rig has it
   function pose(tg, has) {
+    if (tg.boss) return FRBoss.pose(tg, has, POSE, IMPACT);
     if (caster(tg)) {      // the stick goes up and stays up, then swings forward as the orb leaves
       if (tg.st === 'windup') return ['taunt', Math.min(.2, tg.stT), false];
       if (tg.st === 'recover' && tg.stT < .3) return ['orbcast', Rig.dur(tg.id, 'orbcast') * .35 + tg.stT, false];      // forward as the orb leaves
@@ -273,5 +277,5 @@
     return ['idle', tg.animT, true];
   }
 
-  window.FREnemy = { STEALTH, rules, KINDS, GROUP, direct, clearPress, stats, reset, update, hurt, pose, warn, AI, REF, IMPACT };
+  window.FREnemy = { move, STEALTH, rules, KINDS, GROUP, direct, clearPress, stats, reset, update, hurt, pose, warn, AI, REF, IMPACT };
 })();

@@ -52,6 +52,7 @@
       if (tg.dead) return;
       const ambush = !!tg.calm;      // he has not noticed anyone yet
       if (ambush) { const more = Math.round(dmg * FREnemy.STEALTH.mul); text = 'Ambush ' + String(text).replace(String(dmg), String(more)); dmg = more; }
+      if (tg.parryT > 0) { const more = Math.round(dmg * FRBoss.RULE.bonus); text = String(text).replace(String(dmg), String(more)); dmg = more; }      // a parried boss
       tg.curHp = Math.max(0, tg.curHp - dmg);
       view.hurtTarget(tg, dir, big);
       view.float(tg, text, color, big);
@@ -61,6 +62,7 @@
     // burn damage: no flinch, hit stop or hit count
     function sear(tg, dmg, big) {
       if (tg.dead) return;
+      if (tg.parryT > 0) dmg = Math.round(dmg * FRBoss.RULE.bonus);
       tg.curHp = Math.max(0, tg.curHp - dmg);
       if (big) Object.assign(tg, { flash: 0.9, angry: true });
       view.float(tg, String(dmg), '#ff5fb4', big);

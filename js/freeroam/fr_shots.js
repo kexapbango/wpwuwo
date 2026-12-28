@@ -149,8 +149,7 @@
       return gold;
     }
 
-    function draw(ctx, camX, H) {
-      for (const s of stuck) {
+    function drawStuck(ctx, s, camX, H) {
         const gy = s.y * H;
         ctx.save();
         ctx.globalAlpha = Math.min(1, (s.dur - s.t) / 0.3);
@@ -160,8 +159,8 @@
         ctx.translate(-back, 0);
         body(ctx, s.kind, s.th, s.sc);
         ctx.restore();
-      }
-      for (const pr of shots) {
+    }
+    function drawShot(ctx, pr, camX, H) {
         const sx = pr.x - camX, sy = pr.y * H - pr.z;
         ctx.save();
         ctx.translate(sx, sy);
@@ -188,7 +187,11 @@
           body(ctx, pr.kind, pr.th, pr.sc);
         }
         ctx.restore();
-      }
+    }
+    // arrows, knives and orbs, each at its lane depth: freeroam.js sorts them with the characters
+    const items = (ctx, camX, H) => [...stuck.map(s => ({ y: s.y, fn: () => drawStuck(ctx, s, camX, H) })), ...shots.map(pr => ({ y: pr.y, fn: () => drawShot(ctx, pr, camX, H) }))];
+    // what belongs to the hand that made it (muzzle flash, slash, thrust): over everyone
+    function draw(ctx, camX, H) {
       for (const f of flashes) {
         const n = LANCE[f.kind].n, i = Math.min(n - 1, Math.floor(f.t / f.dur * n)), w = f.who;
         if (w) lanceFrame(ctx, f.kind, i, w.x + f.dir * MUZZLE - camX, w.y * H - (w.z || 0) - HAND * f.sc, f.dir, f.sc);      // follows the hands
@@ -224,7 +227,7 @@
     // an enemy arrow flies the hero's arrow path: h0 = bow height, aim = distance to the hero ahead (0 = none)
     const loft = (h0, aim, range, sc) => { const u = (aim || FRAttacks.SHOT.arrow.range) / FRAttacks.SHOT.arrow.range; return { kind: 'arrow', h0, aim, range, rise: aim ? ARC * sc * u * u : 0, full: true }; };
 
-    return { cancel, loft, height, later, charge, fire, thrust, slash, update, draw, clear, shots, stuck, thrusts, slashes, flashes };
+    return { cancel, loft, height, later, charge, fire, thrust, slash, update, draw, items, clear, shots, stuck, thrusts, slashes, flashes };
   }
 
   window.FRShots = { create };

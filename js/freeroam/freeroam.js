@@ -240,7 +240,7 @@
 
   // live enemies (js/freeroam/fr_enemy.js): a group of five or one; or the still practice dummies. id = rig
   const ENEMY_DEFS = [{ id: 'goblin', name: 'Goblin', x: 900, y: 0.72, sc: 0.85, ai: true }];
-  const goblin = (x, y, key) => { const kind = FREnemy.KINDS[key]; return { ...ENEMY_DEFS[0], x, y, ...(kind && { kind, name: kind.name, sc: 0.85 * kind.size * (kind.fit || 1) }), ...(kind && kind.rig && { id: kind.rig }) }; };      // a kind with its own rig (the caster) rides the same list
+  const goblin = (x, y, key) => { const kind = FREnemy.KINDS[key]; return { ...ENEMY_DEFS[0], x, y, ...(kind && { kind, name: kind.name, sc: 0.85 * kind.size * (kind.fit || 1) }), ...(kind && kind.rig && { id: kind.rig }), ...(kind && kind.boss && { boss: true, once: false }) }; };      // a kind with its own rig (the caster) rides the same list
   const GROUP_DEFS = [goblin(900, 0.72), goblin(1020, 0.61), goblin(1080, 0.82, 'fast'), goblin(1180, 0.68, 'hard'), goblin(1260, 0.78, 'heavy'), goblin(1340, 0.66, 'bow'), goblin(1420, 0.74, 'caster')];
   const DUMMY_DEFS = [
     { id: 'goblin', name: 'Goblin', x: 820, y: 0.72, sc: 0.85 },
@@ -253,7 +253,7 @@
   const make = (d, i) => ({ ...d, hx: d.x, hy: d.y, calm: !!d.camp, sus: 0, facing: d.face || -1, flash: 0, hurtT: 0, atkT: 9, off: 0, deadT: 0, respawnT: 0, animT: i * 0.45 });
   // the stage (js/freeroam/fr_stage.js): unaware groups along the road; the fallen stay down
   const STAGE_DEFS = FRStage.GROUPS.map(([x, y, key, face, patrol]) => ({ ...goblin(x, y, key), camp: true, once: true, face, patrol }));
-  const MODES = { group: GROUP_DEFS, camp: CAMP_DEFS, waves: [], stage: STAGE_DEFS, one: ENEMY_DEFS, dummies: DUMMY_DEFS };
+  const MODES = { group: GROUP_DEFS, camp: CAMP_DEFS, waves: [], stage: STAGE_DEFS, boss: [goblin(900, .72, 'boss')], one: ENEMY_DEFS, dummies: DUMMY_DEFS };
   let mode = 'group';
   const targets = MODES[mode].map(make);      // shared with the shots, the rules and the panels: change it in place
   // 24 fps flipbooks, pivot (ax, ay) on the ground; size = drawn px per cell px, as a share of the screen height
@@ -362,6 +362,7 @@
     hurt(c, tg, dmg) {
       tg.flash = 0.9; tg.hurtT = 0.28;
       if (tg.ai) FREnemy.hurt(tg, c.id);
+      if (tg.parryT > 0) dmg = Math.round(dmg * FRBoss.RULE.bonus);
       tg.curHp = Math.max(0, tg.curHp - dmg); addFloat(tg.x, tg.y - 0.09, String(dmg), '#ff9fd0');
       if (tg.curHp <= 0) fell(tg);
       else (crowOwner() || { fight: fr }).fight.kindle(tg, c.p);
@@ -541,9 +542,21 @@
     else (h.id === 'ally' ? ally.fight : fr).enemyHit(tg);
   }
 
-  function startAct(kind) {
-    if (guest) { guest.presses[PRESS.indexOf(kind)]++; sendPad(true); return; }
+  // the friend's press arrives late, so a boss hit on him waits this long; his press says what his screen showed
+  const lagOf = id => id === 'ally' && friend ? Math.min(.8, (FRNet.ping() || 0) / 1000 + .2) : 0;
+  function parry(hero, seen) {
+    const tg = FRBoss.press(targets, hero, hero === 'you' ? p : ally, seen);
+    if (!tg) return;
+    addFloat(tg.x, tg.y - 0.2, 'Parry!', '#fff3a0', true); spawnDust(tg.x, tg.y, 16, '#ffffff'); doShake(0.18, 8);
+  }
+
+  function startAct(kind, auto) {
+    if (guest) {
+      guest.saw = FRBoss.seenBy(targets, ally);      // whether his screen showed the flash
+      guest.presses[PRESS.indexOf(kind)]++; sendPad(true); return;
+    }
     if (fr.down) return;
+    if (kind === 'attack' && !auto) parry('you');      // a press of his own, not a held attack repeating
     if (kind === 'dash') {
       if (p.dashCd > 0) return;
       const inp = readInput();
@@ -572,6 +585,7 @@
       const kit = fr.kit(), instant = kit && kit.skill.instant;
       if (!instant && p.act && p.act.kind === 'dash') return;
       if (!kit || !fr.cast({ foes: targets.filter(t => t.x >= camX && t.x <= camX + VW), targets, x: p.x, y: p.y, facing: p.facing, by: 'you' })) return;
+      parry('you');
       if (kit.skill.dropBuffered) p.bufAtk = false;
       if (instant) { spawnDust(p.x, p.y, 12, instant); return; }      // no cast animation
       const spr = getHeroDef().spr;
@@ -658,7 +672,7 @@
     if (mode === 'waves' && !guest) waves.step(dt);
     if (mode === 'stage' && !guest) { waves.fade(dt); stage.step(); }
     FREnemy.direct(targets, dt, heroes, { l: camX, r: camX + VW, h: VH });
-    for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike, shoot: foeShoot });
+    for (const tg of targets) if (tg.ai && !tg.dead) FREnemy.update(tg, dt, { heroes, strike, shoot: foeShoot, lag: lagOf, walk: FREnemy.move, mad: t => addFloat(t.x, t.y - 0.2, 'Enraged!', '#ff6b4a', true) });
     foeArrowStep(dt, heroes);
     foeOrbStep(dt, heroes);
     if (p.skillRing > 0) p.skillRing = Math.max(0, p.skillRing - dt);
@@ -705,7 +719,7 @@
         p.bufAtk = false;
         p.act = null;
         p.z = 0;
-        if (chainAtk) startAct('attack');
+        if (chainAtk) startAct('attack', true);
         else { p.anim = !moving ? 'idle' : FRMove.gait(inp.x, inp.y).walk ? 'walk' : 'run'; p.animT = 0; p.loop = true; }
       }
     } else {
@@ -921,8 +935,7 @@
     return c;
   }
   const pulse = t => .8 + .2 * Math.sin(t * Math.PI * 10);      // 5 pulses a second
-  function drawFoeOrbs() {
-    for (const o of foeOrbs) {
+  function drawFoeOrb(o) {
       const s = FOE_ORB.size, fade = Math.max(0, Math.min(1, (FOE_ORB.range - o.d) / (FOE_ORB.range * .15)));      // fades out at the end, as hers did
       ctx.save(); ctx.translate(o.x - camX, o.y * VH - FOE_ORB.hand * o.sc); ctx.rotate(o.t * 14 * o.dir);
       const glow = glowOf(orbPic, 64, 64), k = s / 64;
@@ -930,10 +943,8 @@
       ctx.globalAlpha = fade;
       if (orbPic.complete && orbPic.naturalWidth) ctx.drawImage(orbPic, -s / 2, -s / 2, s, s);
       ctx.restore();
-    }
   }
-  function drawFoeArrows() {
-    for (const a of foeArrows) {
+  function drawFoeArrow(a) {
       const sc = scaleAt(a.y, HERO_SCALE), u = RIGS.ranger1.s * sc;
       ctx.save(); ctx.translate(a.x - camX, a.y * VH - Math.max(0, fx.height(a.path, a.d))); ctx.scale(a.dir, 1); ctx.rotate(foeAngle(a));
       const glow = glowOf(arrowPic, 320, 128);
@@ -944,7 +955,6 @@
       }
       if (arrowPic.complete) ctx.drawImage(arrowPic, -163 * u, -64 * u, 320 * u, 128 * u);
       ctx.restore();
-    }
   }
 
   function drawWarned(tg, warn, an, t, loop, sx, sy, sc) {
@@ -1017,6 +1027,7 @@
         ctx.fillStyle = '#ff3b0a'; ctx.fillText('!', sx, top);
         ctx.restore();
       }
+      if (tg.boss && !tg.dead) FRBoss.draw(ctx, tg, guest ? ally : p, camX, VH, sx, sy, sc);
       FRBurn.flames(ctx, tg, sx, sy, canRig ? Rig.top(tg.id) * sc : 68, tg.animT);
       const bw = 64;
       const bh = 6;
@@ -1030,7 +1041,7 @@
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(18,13,9,0.85)';
-      const state = [['stunT', 'Stunned'], ['vulnT', 'Exposed'], ['paraT', 'Paralyzed'], ['blindT', 'Blinded']].filter(([k]) => tg[k] > 0).map(x => x[1]).concat(tg.burn ? `Burning x${tg.burn.n}` : []).join(' ');
+      const state = [['parryT', 'Parried'], ['stunT', 'Stunned'], ['vulnT', 'Exposed'], ['paraT', 'Paralyzed'], ['blindT', 'Blinded']].filter(([k]) => tg[k] > 0).map(x => x[1]).concat(tg.burn ? `Burning x${tg.burn.n}` : []).join(' ');
       for (const [text, y, color] of [[`Lv ${tg.lv} ${tg.name} · T${tg.tier}`, by - 5, '#f6e7c1'], [state, by + 18, '#fff3a0']]) {
         if (!text) continue;
         ctx.strokeText(text, sx, y);
@@ -1251,6 +1262,10 @@
     drawList.push({ y: p.y, fn: drawHeroAndGhosts });
     if (ally.on) drawList.push({ y: ally.y, fn: drawAlly });
     drawList.push(...pillars.items(ctx, camX, VH, H), ...bursts.items(ctx, camX, VH, H), ...crows.items(ctx, camX, VH, H, scaleAt));
+    // what flies is drawn at its own depth, so one passing behind you is hidden behind you
+    drawList.push(...fx.items(ctx, camX, VH), ...allyFx.items(ctx, camX, VH), ...foeArrows.map(a => ({ y: a.y, fn: () => drawFoeArrow(a) })), ...foeOrbs.map(o => ({ y: o.y, fn: () => drawFoeOrb(o) })));
+    drawList.push(...FRBoss.items(ctx, targets, camX, VH));
+    FRBoss.ground(ctx, targets, camX, VH);
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.fn();
 
@@ -1284,11 +1299,9 @@
       ctx.restore();
     }
 
-    // Arrows, knives, orbs, spear thrusts
+    // Muzzle flashes, slashes, spear thrusts
     fx.draw(ctx, camX, VH);
     allyFx.draw(ctx, camX, VH);
-    drawFoeArrows();
-    drawFoeOrbs();
 
     // Smite
     for (const b of bolts) {
@@ -1393,7 +1406,7 @@
     const state = JSON.stringify([+inp.x.toFixed(2), +inp.y.toFixed(2), ...guest.presses, +p.held]);
     if (!press && !(state !== guest.sent && now - guest.at >= 50) && now - guest.at < 400) return;
     guest.sent = state; guest.at = now;
-    FRNet.sendPad(state.slice(0, -1) + ',' + ++guest.n + ']');      // the number makes every message a new value
+    FRNet.sendPad(state.slice(0, -1) + ',' + ++guest.n + ',' + (guest.saw ?? -1) + ']');      // the number makes every message a new value
     sync.sentPad(guest.n);
   }
   { const st = document.createElement('style'); st.textContent = '.watching .frWatchHide, .watching #frJoy, .watching #frJoyZone, .frTog[hidden] { display: none !important; }'; document.head.appendChild(st); }      // watching: no controls
@@ -1452,7 +1465,7 @@
     friend.seen = friend.seen || n.slice(0, 3);      // the first message only sets the count: an old press is not replayed
     friend.at = performance.now(); friend.n = n[4];
     ally.pad = { x, y }; ally.held = !!n[3];
-    PRESS.forEach((kind, i) => { if (n[i] > friend.seen[i] && !FRDebug.isOpen() && !FRNet.isOpen()) ally.press(kind); friend.seen[i] = n[i]; });
+    PRESS.forEach((kind, i) => { if (n[i] > friend.seen[i] && !FRDebug.isOpen() && !FRNet.isOpen()) { if (!ally.fight.down && (kind === 'attack' || kind === 'skill' && !(ally.fight.skillCd > 0))) parry('ally', n[5]); ally.press(kind); } friend.seen[i] = n[i]; });
   }
   // lost = the database saw him drop; silent = his game stopped sending (app in the background)
   function friendCheck() {
@@ -1466,6 +1479,7 @@
     ctrl = null; aimed = null; swapCd = 0; allyFx.clear(); Object.assign(p, { dashN: 0, dashLocked: false });
     fr.reset(getHeroDef(), targets);
     if (mode === 'stage') { Object.assign(p, { x: FRStage.START, y: .72, facing: 1 }); camX = lookAhead = 0; }      // from the start of the road
+    if (mode === 'boss') Object.assign(p, { x: 420, y: .72, facing: 1 });
     seatAlly();
     slashes.length = floats.length = bolts.length = 0; fx.clear(); pillars.clear(); bursts.clear(); crows.clear(); foeArrows.length = foeOrbs.length = 0; FREnemy.clearPress(); waves.reset(); stage.reset();
     Object.assign(p, { safeT: 0, dashCd: 0, act: null, bufAtk: false, legs: null, anim: 'idle', animT: 0, loop: true, hurtT: 0, z: 0, vx: 0, vy: 0 });
