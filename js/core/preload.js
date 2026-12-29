@@ -1,8 +1,8 @@
-// Loading screen and quiet preloading. #boot (index.html: the game name on brown) stays until the main menu's backdrop,
+// The start-up wait and quiet preloading. The loading cover (core/loading.js) stays until the main menu's backdrop,
 // hero and avatar are ready (at least .6 s, at most 8 s). Then the other pictures are fetched two at a time, so a page
 // opened for the first time finds its art already downloaded. Classic script, loaded last.
 (function () {
-  const boot = document.getElementById('boot'), t0 = performance.now();
+  const t0 = performance.now();
   const get = src => new Promise(r => { const i = new Image(); i.onload = i.onerror = () => r(); i.src = src; });
 
   function rest() {
@@ -19,11 +19,6 @@
     next(); next();
   }
 
-  function done() {
-    if (boot) { boot.classList.add('off'); setTimeout(() => boot.remove(), 400); }
-    setTimeout(rest, 500);
-  }
-
   const first = [...document.querySelectorAll('#hHall, #hArt')].map(i => i.getAttribute('src')).filter(Boolean);
   const av = window.profileAvatar && profileAvatar();
   if (av) first.push(av);
@@ -31,6 +26,7 @@
   const rg = window.lobbyRegion && lobbyRegion(), la = window.lobbyArt && lobbyArt();
   if (rg) first.push(rg);
   if (la) first.push(la.src);
-  Promise.race([Promise.all(first.map(get)), new Promise(r => setTimeout(r, 8000))])
-    .then(() => setTimeout(done, Math.max(0, 600 - (performance.now() - t0))));
+  const ready = Promise.race([Promise.all(first.map(get)), new Promise(r => setTimeout(r, 8000))])
+    .then(() => new Promise(r => setTimeout(r, Math.max(0, 600 - (performance.now() - t0)))));
+  Loading.booted(ready).then(() => setTimeout(rest, 500));
 })();

@@ -107,5 +107,6 @@ $('altArt').onchange = async e => {
 artSync();
 $('gfxMode').onchange = e => FRGfx.set(e.target.value);
 $('gfxMode').value = localStorage.getItem('wb_gfx') || '';
+$('dmgMode').value = S.dmgMode || ''; $('dmgMode').onchange = e => { S.dmgMode = e.target.value; save(); };
 $('tapMode').value = S.tapMode || ''; $('tapMode').onchange = e => { S.tapMode = e.target.value; save(); };      // Screen shake (3rd Oracle pack): on by default
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });

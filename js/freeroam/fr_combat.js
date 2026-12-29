@@ -43,18 +43,19 @@
       targets.forEach(dress);
     }
     const touch = () => { F.idle = 0; };
-    function heal(v) {
+    // group = the attack, skill or enemy blow this healing belongs to; its heals add up in one number
+    function heal(v, group = F.taking) {
       const got = Math.min(F.p.maxhp - F.hp, Math.round(v));
-      if (got > 0 && F.hp > 0) { F.hp += got; view.heroFloat('+' + got, '#7be07b'); if (F.h.id === 'ranger3') F.healT = FRVfx.TICK; }      // the Warden's tick
+      if (got > 0 && F.hp > 0) { F.hp += got; FRTotals.show(group, 'heal', got, '+' + got, '#7be07b', false, view.heroFloat); if (F.h.id === 'ranger3') F.healT = FRVfx.TICK; }      // the Warden's tick
     }
-    function damage(tg, dmg, text, color, big, dir) {
+    function damage(tg, dmg, text, color, big, dir, group) {
       if (tg.dead) return;
       const ambush = !!tg.calm;      // he has not noticed anyone yet
       if (ambush) { const more = Math.round(dmg * FREnemy.STEALTH.mul); text = 'Ambush ' + String(text).replace(String(dmg), String(more)); dmg = more; }
       if (tg.parryT > 0) { const more = Math.round(dmg * FRBoss.RULE.bonus); text = String(text).replace(String(dmg), String(more)); dmg = more; }      // a parried boss
       tg.curHp = Math.max(0, tg.curHp - dmg);
       view.hurtTarget(tg, dir, big);
-      view.float(tg, text, color, big);
+      FRTotals.show(group, tg, dmg, String(text), color, big, (t, col, b) => view.float(tg, t, col, b));
       if (tg.curHp <= 0) view.killTarget(tg);
       touch();
     }
@@ -79,7 +80,7 @@
     // ---- your attacks ----
     // one basic shot; free = { mul } for a Shadow Step knife: a skill (no shot count, combo or Opening Shot)
     function shot(free) {
-      const p = F.p, s = { atk: p.atype === 'mag' ? p.mp : p.atype === 'hyb' ? p.atk + p.mp : p.atk, pen: penOf(p, p.atype), charged: false, free: !!free, skill: !!free, roll: rand(.9, 1.1) };
+      const p = F.p, s = { group: {}, atk: p.atype === 'mag' ? p.mp : p.atype === 'hyb' ? p.atk + p.mp : p.atk, pen: penOf(p, p.atype), charged: false, free: !!free, skill: !!free, roll: rand(.9, 1.1) };
       if (free) s.atk *= free.mul;
       else {
         F.attacks++;
@@ -99,8 +100,8 @@
       let dmg = Math.max(1, Math.round(reduceT(atk * s.roll, tg.def, tg.mdef, p.atype, s.pen) * domOut(p, tg) * (p.shadow && (s.back || tg.facing === dir) ? 1 + p.shadow.back + (s.stab || 0) : 1) * (s.skill && tg.vulnT > 0 ? 1.2 : 1) * (tg.burn ? 1 + (p.prey || 0) : 1)));
       if (s.echo) dmg = Math.max(1, Math.round(dmg * FR.COMBO_MUL));
       if (!s.free && !s.echo) F.opened = true;
-      damage(tg, dmg, dmg + (s.crit ? '!' : '') + domTag(), DMG_COL[p.atype], s.crit && 'crit', dir);
-      if (p.steal) heal(dmg * p.steal);
+      damage(tg, dmg, dmg + (s.crit ? '!' : '') + domTag(), DMG_COL[p.atype], s.crit && 'crit', dir, s.group);
+      if (p.steal) heal(dmg * p.steal, s.group);
       if (s.slow && !s.echo) slow(tg, s.slow);      // a combo hit triggers nothing
       if (s.burn && !s.echo) kindle(tg, p);
     }
@@ -134,7 +135,9 @@
     function cast(env) {
       if (!skillReady()) return false;
       const sk = kit().skill;
-      if (sk.cast(Object.assign({}, c, env)) === false) return false;      // nothing to cast on: no cooldown
+      const group = {};      // every hit and heal of this cast, however late, adds up together
+      const own = { shot: free => Object.assign(shot(free), { group }), damage: (t, d, text, color, big, dir) => damage(t, d, text, color, big, dir, group), heal: v => heal(v, group) };
+      if (sk.cast(Object.assign({}, c, own, env)) === false) return false;      // nothing to cast on: no cooldown
       if (!sk.cdAfter) F.skillCd = sk.cd;
       return true;
     }
@@ -142,6 +145,11 @@
 
     // ---- a dummy hits you ----
     function enemyHit(tg) {
+      F.taking = {};      // what you heal from this blow adds up in one number
+      blow(tg);
+      F.taking = null;
+    }
+    function blow(tg) {
       if (tg.dead || F.down || F.guard > 0 || view.safe()) return;      // a dash or the moment after a hit cannot be hit
       const p = F.p; touch();
       const sure = !!hook('evades');

@@ -180,7 +180,7 @@
         const b = tg.blade || { x: at.x, y: tg.lineY, d: 0, t: 0 };
         tg.blade = { ...b, dir: Math.sign(tg.x - b.x) || 1, back: true }; tg.spark = { x: b.x, y: b.y, t: FRVfx.PARRY };
         tg.move = ''; tg.due = []; set(tg, 'deflect');
-      } else { tg.spark = { x: tg.x + tg.facing * 60, y: tg.y, t: FRVfx.PARRY }; tg.parryT = RULE.stun; tg.move = ''; drop(tg); set(tg, 'parried'); }
+      } else { tg.spark = { x: at.x + (Math.sign(tg.x - at.x) || 1) * SPARK.ahead, y: at.y, t: FRVfx.PARRY }; tg.parryT = RULE.stun; tg.move = ''; drop(tg); set(tg, 'parried'); }
       return tg;
     }
     return null;
@@ -216,11 +216,16 @@
     return ['idle', tg.animT, true];
   }
 
-  // the warning flash (press now) and the parry's burst. me = the hero this screen plays
+  // the parry's burst: in front of the hero who parried, at chest height (a knocked back cleaver: on the cleaver)
+  const SPARK = { ahead: 45, up: 75 };
+  function burst(ctx, tg, camX, VH, sc) {
+    const s = tg.spark;
+    if (s && s.t > 0) FRVfx.parry(ctx, s.x - camX, s.y * VH - SPARK.up, FRVfx.PARRY - s.t, sc, tg.x < s.x);
+  }
+
+  // the warning flash (press now). me = the hero this screen plays
   let cueAt = 0;      // when the window opened (kept here: the friend's screen makes new targets every message)
   function draw(ctx, tg, me, camX, VH, sx, sy, sc) {
-    const s = tg.spark;
-    if (s && s.t > 0) FRVfx.parry(ctx, s.x - camX, s.y * VH - 70, FRVfx.PARRY - s.t, sc, tg.x < s.x);
     if (cue(tg, me) !== true || tg.st === 'recover') { cueAt = 0; return; }
     const b = tg.blade, x = b ? b.x - camX : sx, y = b ? b.y * VH - 80 : sy - 190 * sc, w = b ? 150 : 330 * sc;
     if (!cueAt) cueAt = performance.now();
@@ -252,5 +257,5 @@
     ctx.restore();
   } }));
 
-  window.FRBoss = { RULE, SP, reset, update, press, cue, seenBy, hurt, warn, pose, draw, ground, items };
+  window.FRBoss = { RULE, SP, reset, update, press, cue, seenBy, hurt, warn, pose, draw, burst, ground, items };
 })();

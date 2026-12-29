@@ -392,12 +392,14 @@
   }
 
   function addFloat(x, yNorm, text, color, big) {
-    floats.push({
+    const f = {
       x: x + (Math.random() - 0.5) * 26,
       yNorm,
       text, color, big: big === 'crit' ? big : !!big,
       t: 0, dur: big === 'crit' ? .95 : big ? 0.78 : 0.62,
-    });
+    };
+    floats.push(f);
+    return f;
   }
 
   // range of a dummy's swing, and of yours against it
@@ -608,7 +610,7 @@
   function parry(hero, seen) {
     const tg = FRBoss.press(targets, hero, hero === 'you' ? p : ally, seen);
     if (!tg) return;
-    addFloat(tg.x, tg.y - 0.2, 'Parry!', '#fff3a0', true); spawnDust(tg.x, tg.y, 16, '#ffffff'); doShake(0.18, 8);
+    spawnDust(tg.x, tg.y, 16, '#ffffff'); doShake(0.18, 8);
   }
 
   function startAct(kind, auto) {
@@ -876,6 +878,7 @@
       btnSwap.setAttribute('aria-label', 'Swap to ' + ally.def().name);
       setText(text, f.down ? 'Down' : cool > 0 ? cool.toFixed(1) : '');
     }
+    Controls.attack(btnAtk, getHeroDef(), fr.enhT > 0);
     const P = fr.p, kit = fr.kit(), label = kit ? kit.skill.label : '';
     const skillCd = fr.skillCd;
     btnSkill.style.display = label ? '' : 'none';
@@ -1357,6 +1360,8 @@
     FRBoss.ground(ctx, targets, camX, VH);
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.fn();
+    // a parry's burst is over everything that stands on the road
+    if (!FRPerf.f.fx) for (const tg of targets) if (tg.boss && !tg.dead) FRBoss.burst(ctx, tg, camX, VH, scaleAt(tg.y, HERO_SCALE * tg.sc));
 
     if (!FRPerf.f.fx) {
     // Dust puffs
@@ -1472,13 +1477,13 @@
   // the main menu stays hidden while you play (its loops skip what is not on screen, its scene canvas is emptied)
   function showMenu(on) {
     document.getElementById('wrap').style.display = on ? '' : 'none';
-    if (on) Scene.resize(); else document.getElementById('cv').width = 0;
+    if (on) { fit(); Scene.resize(); } else document.getElementById('cv').width = 0;
   }
   // the Menu button's panel: solo, the game waits behind it
   let panel = null;
   const panelOpen = () => !!panel && panel.classList.contains('on');
   function setPanel(on) {
-    if (on) { keys.clear(); joy.id = null; joy.dx = joy.dy = 0; knobEl.style.transform = 'translate(0, 0)'; }
+    if (on) { keys.clear(); joy.id = null; joy.dx = joy.dy = 0; joyEl.classList.remove('on'); knobEl.style.transform = 'translate(0, 0)'; }
     panel.classList.toggle('on', on);
   }
   function buildPanel() {
@@ -1574,6 +1579,7 @@
     setText(infoEl, !alive || FRNet.status() ? FRNet.status() || 'Waiting for the host…' : def.name);
     heroHud(def, mine ? guest.me.lv : guest.lv, f.hp, f.p.maxhp);
     hpFill.style.width = (100 * f.hp / f.p.maxhp) + '%';
+    Controls.attack(btnAtk, def, f.enhT > 0);
     const kit = FRSkills.of(guest.me.p), label = kit ? kit.skill.label : '', cd = ally.fight.skillCd || 0;
     btnSkill.style.display = label ? '' : 'none';
     if (btnSkill.firstChild.nodeValue !== label) btnSkill.firstChild.nodeValue = label;
@@ -1740,7 +1746,7 @@
     Sheets.keep([]);
     cancelAnimationFrame(raf);
     root.classList.remove('on');
-    joy.id = null; joy.dx = 0; joy.dy = 0;
+    joy.id = null; joy.dx = 0; joy.dy = 0; joyEl.classList.remove('on');
     knobEl.style.transform = 'translate(0, 0)';
     keys.clear();
   }
@@ -1757,6 +1763,7 @@
   joyZone.addEventListener('pointerdown', e => {
     e.preventDefault();
     joy.id = e.pointerId;
+    joyEl.classList.add('on');
     joyZone.setPointerCapture(e.pointerId);
     const r = joyEl.getBoundingClientRect();
     const cx = r.left + r.width / 2;
@@ -1778,6 +1785,7 @@
   const endJoy = e => {
     if (e.pointerId !== joy.id) return;
     joy.id = null; joy.dx = 0; joy.dy = 0;
+    joyEl.classList.remove('on');
     knobEl.style.transform = 'translate(0, 0)';
     joyEl.style.left = '26px';
     joyEl.style.bottom = '26px';

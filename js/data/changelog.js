@@ -1,6 +1,18 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '13q', lines: [
+    'Free Roam: new analog stick, and every hero has his own attack button. Corvin’s turns red with his pink sword.',
+    'Settings: Button opacity for the analog stick and the attack button.',
+  ] },
+  { v: '13p', lines: [
+    'Fixed: the main menu could lose its buttons after leaving Free Roam.',
+    'Fixed: the game could ask which save to keep although only this phone had saved.',
+  ] },
+  { v: '13o', lines: [
+    'Damage numbers now add up per attack and per skill. Change it in Settings.',
+    'The parry burst is bigger, shows in front of your hero, and replaces the "Parry!" word.',
+  ] },
   { v: '13n', lines: [
     'Music is now one playlist that keeps playing wherever you are.',
     'The music button is a ball you can drag anywhere: tap to mute or unmute, double tap for the next song.',

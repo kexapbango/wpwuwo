@@ -4,6 +4,7 @@
 //           users/UID/save = { at, ver, data, prev: { at, ver, data } } (only you). Paths need firebase.rules.json.
 // S.cloud = { uid, at, h }: the online save this phone last made or took (at) and what it held (h). An online save with another
 // `at` is from elsewhere: nothing is uploaded until the player picks a side (state 'ask').
+// S.cloud.sent = [{ uid, at, h }]: uploads sent but not yet confirmed. An online save with one of these stamps is this phone's own.
 (function () {
   const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
   const FLAG = 'wb_acct', EVERY = 15000, GAP = 60000;
@@ -54,6 +55,17 @@
   const seen = () => (S.cloud && user && S.cloud.uid === user.uid ? S.cloud : null);
   function mark(at, h) { S.cloud = { uid: user.uid, at, h }; save(); }
 
+  // noted before sending: the app can be closed or the line can drop after the server took the save
+  function note_(at, h) {
+    S.cloud = Object.assign({}, S.cloud, { sent: ((S.cloud && S.cloud.sent) || []).slice(-4).concat({ uid: user.uid, at, h }) });
+    save();
+  }
+  function own(at) {      // an online save this phone sent without hearing back: take it as its own
+    const s = ((S.cloud && S.cloud.sent) || []).find(x => x.uid === user.uid && x.at === at);
+    if (s) { mark(at, s.h); state = 'ok'; }
+    return !!s;
+  }
+
   // does the online save still belong to this phone?
   async function check() {
     const uid = user.uid;
@@ -61,6 +73,7 @@
     if (!user || user.uid !== uid) return;
     backupAt = at; prevAt = old;
     if (!at || (seen() && seen().at === at)) { state = 'ok'; return; }
+    if (own(at)) return;
     const d = (await mine('save/data').get()).val();
     save();
     if (d && print(JSON.parse(d)) === print(S)) { mark(at, print(S)); state = 'ok'; return; }      // the same save: nothing to ask
@@ -77,6 +90,7 @@
   async function upload(expect, keepOld) {
     save();
     const at = Date.now(), data = JSON.stringify(S), h = print(S);
+    note_(at, h);
     const res = await mine('save').transaction(cur => {
       if (cur && cur.at !== expect) return;      // changed elsewhere: write nothing
       const next = { at, ver: VER, data };
@@ -84,7 +98,9 @@
       if (prev) next.prev = prev;
       return next;
     }, undefined, false);
-    if (!res.committed) { backupAt = res.snapshot.child('at').val(); ask_(); return false; }
+    // not committed, yet the online stamp is this very one: it arrived before the line dropped
+    const now = res.snapshot.child('at').val();
+    if (!res.committed && now !== at) { backupAt = now; if (!own(now)) ask_(); return false; }
     const v = res.snapshot.val();
     backupAt = at; prevAt = v && v.prev ? v.prev.at : null;
     mark(at, h); state = 'ok';
@@ -228,7 +244,10 @@
   setInterval(tick, EVERY);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return void tick(true);
-    if (user && state === 'ok' && !busy && !syncing) check().then(paint, () => {});      // back in the app: another phone may have played
+    if (user && state === 'ok' && !busy && !syncing) {      // back in the app: another phone may have played
+      syncing = true;      // no upload while looking
+      check().then(paint, () => {}).finally(() => { syncing = false; });
+    }
   });
   if (flag() && configured()) setTimeout(() => load().catch(() => {}), 2000);
 

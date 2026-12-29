@@ -29,7 +29,7 @@ const FRVfx = (() => {
   }
   // a parry at (x, y); t = seconds since; flip = the attacker is on the left
   const PARRY = .4;
-  function parry(ctx, x, y, t, sc, flip) { const f = Math.floor(t * S.parry[4]), s = 240 * sc; if (f >= 0 && f < S.parry[3]) put(ctx, 'parry', f, x, y - s / 2, s, s, flip); }
+  function parry(ctx, x, y, t, sc, flip) { const f = Math.floor(t * S.parry[4]), s = 312 * sc; if (f >= 0 && f < S.parry[3]) put(ctx, 'parry', f, x, y - s / 2, s, s, flip); }
   // the warning flash, t = seconds since the window opened, w = half its width
   function flash(ctx, x, y, t, w) { const f = Math.floor(t * S.parry_flash[4]); if (f >= 0 && f < S.parry_flash[3]) put(ctx, 'parry_flash', f, x, y - w / 2, w * 2, w); }
   return { sheets: () => Object.keys(S).map(image), stun, mist, heal, parry, flash, TICK, PARRY };

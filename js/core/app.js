@@ -1,7 +1,7 @@
 // Step 1: shell (tabs, layout, fullscreen). Adventure logic lives in adventure.js, the scene in scene.js.
 const $ = id => document.getElementById(id);
 const SFX = n => { try { const a = new Audio('assets/sfx/ui_' + n + '.ogg?v=' + VER); a.volume = .4; a.play().catch(() => {}); } catch (e) {} };
-function fit() { const w = $('wrap'); w.style.fontSize = Math.min(w.clientWidth, w.clientHeight) / 28 + 'px'; }
+function fit() { const w = $('wrap'); const s = Math.min(w.clientWidth, w.clientHeight); if (s) w.style.fontSize = s / 28 + 'px'; }      // hidden (Free Roam) measures 0: keep the last size
 addEventListener('resize', fit); addEventListener('orientationchange', fit);
 document.addEventListener('fullscreenchange', fit); document.addEventListener('webkitfullscreenchange', fit); fit();
 // Browsers only allow fullscreen after a user tap, so enter it on the very first touch/click anywhere.
