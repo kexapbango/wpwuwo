@@ -1,0 +1,3482 @@
+{
+ "1|ranger1|base|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 312,
+  "lost": 2176,
+  "hpMax": 90,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|base|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 420,
+  "lost": 4148,
+  "hpMax": 90,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 572,
+  "lost": 9000,
+  "hpMax": 90,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 180,
+  "lost": 804,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 212,
+  "lost": 1400,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|core|boss": {
+  "n": 100,
+  "wins": 38,
+  "rounds": 1008,
+  "lost": 17521,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 117,
+  "lost": 160,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 137,
+  "lost": 472,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 567,
+  "lost": 9616,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|base|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 417,
+  "lost": 2755,
+  "hpMax": 105,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|base|mid": {
+  "n": 100,
+  "wins": 99,
+  "rounds": 583,
+  "lost": 5262,
+  "hpMax": 105,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 779,
+  "lost": 10500,
+  "hpMax": 105,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 237,
+  "lost": 1264,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 322,
+  "lost": 2228,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|core|boss": {
+  "n": 100,
+  "wins": 32,
+  "rounds": 1365,
+  "lost": 20132,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 144,
+  "lost": 432,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 175,
+  "lost": 786,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 662,
+  "lost": 6572,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|base|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 801,
+  "lost": 5731,
+  "hpMax": 145,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|base|mid": {
+  "n": 100,
+  "wins": 81,
+  "rounds": 1098,
+  "lost": 10418,
+  "hpMax": 145,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 1109,
+  "lost": 14500,
+  "hpMax": 145,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 422,
+  "lost": 2474,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 569,
+  "lost": 4487,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|core|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 1977,
+  "lost": 29000,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 344,
+  "lost": 669,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 455,
+  "lost": 1129,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 1776,
+  "lost": 7570,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|base|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 331,
+  "lost": 2301,
+  "hpMax": 80,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|base|mid": {
+  "n": 100,
+  "wins": 99,
+  "rounds": 471,
+  "lost": 4633,
+  "hpMax": 80,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 531,
+  "lost": 8000,
+  "hpMax": 80,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 186,
+  "lost": 847,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 247,
+  "lost": 1779,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|core|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 934,
+  "lost": 16000,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 178,
+  "lost": 236.60000000000002,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 210,
+  "lost": 517.1999999999999,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 546,
+  "lost": 5866.180000000001,
+  "hpMax": 160,
+  "skipStun": 45,
+  "skipBlind": 6,
+  "hung": 0
+ },
+ "2|ranger1|base|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 365,
+  "lost": 3151,
+  "hpMax": 90,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|base|mid": {
+  "n": 100,
+  "wins": 60,
+  "rounds": 487,
+  "lost": 6664,
+  "hpMax": 90,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 477,
+  "lost": 9000,
+  "hpMax": 90,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 145,
+  "lost": 540,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 209,
+  "lost": 1848,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|core|boss": {
+  "n": 100,
+  "wins": 97,
+  "rounds": 1192,
+  "lost": 22014,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 100,
+  "lost": 0,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 126,
+  "lost": 483,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 490,
+  "lost": 7865,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|base|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 476,
+  "lost": 3729,
+  "hpMax": 105,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|base|mid": {
+  "n": 100,
+  "wins": 55,
+  "rounds": 632,
+  "lost": 8046,
+  "hpMax": 105,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 652,
+  "lost": 10500,
+  "hpMax": 105,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 193,
+  "lost": 939,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 278,
+  "lost": 2499,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|core|boss": {
+  "n": 100,
+  "wins": 86,
+  "rounds": 1652,
+  "lost": 26126,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 135,
+  "lost": 395,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 157,
+  "lost": 796,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 762,
+  "lost": 8561,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|base|d1": {
+  "n": 100,
+  "wins": 83,
+  "rounds": 944,
+  "lost": 8299,
+  "hpMax": 145,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|base|mid": {
+  "n": 100,
+  "wins": 27,
+  "rounds": 991,
+  "lost": 12644,
+  "hpMax": 145,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 879,
+  "lost": 14500,
+  "hpMax": 145,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 315,
+  "lost": 1756,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 522,
+  "lost": 5063,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|core|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 2759,
+  "lost": 43500,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 293,
+  "lost": 636,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 404,
+  "lost": 1142,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 2554,
+  "lost": 8795,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|base|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 411,
+  "lost": 3622,
+  "hpMax": 80,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|base|mid": {
+  "n": 100,
+  "wins": 49,
+  "rounds": 488,
+  "lost": 6696,
+  "hpMax": 80,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 457,
+  "lost": 8000,
+  "hpMax": 80,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 151,
+  "lost": 565,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 220,
+  "lost": 2025,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|core|boss": {
+  "n": 100,
+  "wins": 75,
+  "rounds": 1226,
+  "lost": 22306,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 154,
+  "lost": 331,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 186,
+  "lost": 526.3000000000001,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 599,
+  "lost": 5377.359999999999,
+  "hpMax": 240,
+  "skipStun": 54,
+  "skipBlind": 9,
+  "hung": 0
+ },
+ "3|ranger1|base|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 450,
+  "lost": 4130,
+  "hpMax": 90,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|base|mid": {
+  "n": 100,
+  "wins": 8,
+  "rounds": 564,
+  "lost": 8901,
+  "hpMax": 90,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 369,
+  "lost": 9000,
+  "hpMax": 90,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 178,
+  "lost": 849,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 249,
+  "lost": 2447,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|core|boss": {
+  "n": 100,
+  "wins": 8,
+  "rounds": 1305,
+  "lost": 35808,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 100,
+  "lost": 0,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 165,
+  "lost": 1095,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 609,
+  "lost": 14460,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|base|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 614,
+  "lost": 5248,
+  "hpMax": 105,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|base|mid": {
+  "n": 100,
+  "wins": 20,
+  "rounds": 760,
+  "lost": 10100,
+  "hpMax": 105,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 448,
+  "lost": 10500,
+  "hpMax": 105,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 201,
+  "lost": 978,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 279,
+  "lost": 2471,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|core|boss": {
+  "n": 100,
+  "wins": 8,
+  "rounds": 1787,
+  "lost": 41772,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 141,
+  "lost": 457,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 175,
+  "lost": 1111,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|max|boss": {
+  "n": 100,
+  "wins": 99,
+  "rounds": 985,
+  "lost": 16058,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|base|d1": {
+  "n": 100,
+  "wins": 87,
+  "rounds": 1244,
+  "lost": 10642,
+  "hpMax": 145,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|base|mid": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 1110,
+  "lost": 14500,
+  "hpMax": 145,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 641,
+  "lost": 14500,
+  "hpMax": 145,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 370,
+  "lost": 2128,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 550,
+  "lost": 5114,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|core|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 2718,
+  "lost": 58000,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 325,
+  "lost": 663,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 492,
+  "lost": 1361,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 3398,
+  "lost": 15463,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|base|d1": {
+  "n": 100,
+  "wins": 98,
+  "rounds": 491,
+  "lost": 4618,
+  "hpMax": 80,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|base|mid": {
+  "n": 100,
+  "wins": 2,
+  "rounds": 545,
+  "lost": 7993,
+  "hpMax": 80,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|base|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 330,
+  "lost": 8000,
+  "hpMax": 80,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|core|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 176,
+  "lost": 830,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|core|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 261,
+  "lost": 2562,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|core|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 1165,
+  "lost": 32000,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|max|d1": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 178,
+  "lost": 444,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|max|mid": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 227,
+  "lost": 423.3999999999999,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|max|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 701,
+  "lost": 9121.22,
+  "hpMax": 320,
+  "skipStun": 92,
+  "skipBlind": 22,
+  "hung": 0
+ },
+ "1|ranger3|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 754,
+  "lost": 7810,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 751,
+  "lost": 6419,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s3a0|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 2385,
+  "lost": 29000,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 791,
+  "lost": 5543,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s7a0|boss": {
+  "n": 100,
+  "wins": 53,
+  "rounds": 2802,
+  "lost": 27371,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 718,
+  "lost": 4200,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s10a0|boss": {
+  "n": 100,
+  "wins": 97,
+  "rounds": 2912,
+  "lost": 23076,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 765,
+  "lost": 8001,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s0a1|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 1960,
+  "lost": 29000,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 690,
+  "lost": 7103,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s0a2|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 1972,
+  "lost": 29000,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 636,
+  "lost": 6541,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s0a3|boss": {
+  "n": 100,
+  "wins": 21,
+  "rounds": 1925,
+  "lost": 28830,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 615,
+  "lost": 6196,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s0a4|boss": {
+  "n": 100,
+  "wins": 96,
+  "rounds": 1870,
+  "lost": 26671,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 550,
+  "lost": 3968,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s0a5|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 1677,
+  "lost": 17121,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 671,
+  "lost": 5198,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|s5a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 2071,
+  "lost": 22060,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger3|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 614,
+  "lost": 2004,
+  "hpMax": 290,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 309,
+  "lost": 3108,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 285,
+  "lost": 2922,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s3a0|boss": {
+  "n": 100,
+  "wins": 64,
+  "rounds": 985,
+  "lost": 16670,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 239,
+  "lost": 2173,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s7a0|boss": {
+  "n": 100,
+  "wins": 79,
+  "rounds": 934,
+  "lost": 15802,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 200,
+  "lost": 1570,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s10a0|boss": {
+  "n": 100,
+  "wins": 89,
+  "rounds": 868,
+  "lost": 14873,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 271,
+  "lost": 2669,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s0a1|boss": {
+  "n": 100,
+  "wins": 95,
+  "rounds": 868,
+  "lost": 14944,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 274,
+  "lost": 2702,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s0a2|boss": {
+  "n": 100,
+  "wins": 99,
+  "rounds": 852,
+  "lost": 14044,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 264,
+  "lost": 2562,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s0a3|boss": {
+  "n": 100,
+  "wins": 91,
+  "rounds": 827,
+  "lost": 14040,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 273,
+  "lost": 2652,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s0a4|boss": {
+  "n": 100,
+  "wins": 95,
+  "rounds": 795,
+  "lost": 13326,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 210,
+  "lost": 1706,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s0a5|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 752,
+  "lost": 11900,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 229,
+  "lost": 1954,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|s5a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 675,
+  "lost": 11042,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger1|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 169,
+  "lost": 1147,
+  "hpMax": 180,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 434,
+  "lost": 4596,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 386,
+  "lost": 3308,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s3a0|boss": {
+  "n": 100,
+  "wins": 72,
+  "rounds": 1390,
+  "lost": 18272,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 348,
+  "lost": 2680,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s7a0|boss": {
+  "n": 100,
+  "wins": 96,
+  "rounds": 1224,
+  "lost": 13824,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 331,
+  "lost": 2105,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s10a0|boss": {
+  "n": 100,
+  "wins": 99,
+  "rounds": 1153,
+  "lost": 11959,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 379,
+  "lost": 3613,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s0a1|boss": {
+  "n": 100,
+  "wins": 61,
+  "rounds": 1306,
+  "lost": 18809,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 395,
+  "lost": 4026,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s0a2|boss": {
+  "n": 100,
+  "wins": 52,
+  "rounds": 1301,
+  "lost": 19007,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 386,
+  "lost": 3964,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s0a3|boss": {
+  "n": 100,
+  "wins": 63,
+  "rounds": 1264,
+  "lost": 18239,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 398,
+  "lost": 4071,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s0a4|boss": {
+  "n": 100,
+  "wins": 61,
+  "rounds": 1267,
+  "lost": 18572,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 346,
+  "lost": 3487,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s0a5|boss": {
+  "n": 100,
+  "wins": 77,
+  "rounds": 1131,
+  "lost": 16523,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 324,
+  "lost": 2647,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|s5a3|boss": {
+  "n": 100,
+  "wins": 96,
+  "rounds": 1049,
+  "lost": 12856,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|ranger2|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 211,
+  "lost": 1328,
+  "hpMax": 210,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 324,
+  "lost": 3334,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 346,
+  "lost": 3790,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s3a0|boss": {
+  "n": 100,
+  "wins": 5,
+  "rounds": 932,
+  "lost": 15962,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 324,
+  "lost": 3410,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s7a0|boss": {
+  "n": 100,
+  "wins": 6,
+  "rounds": 914,
+  "lost": 15961,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 332,
+  "lost": 3555,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s10a0|boss": {
+  "n": 100,
+  "wins": 18,
+  "rounds": 929,
+  "lost": 15858,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 238,
+  "lost": 1979,
+  "hpMax": 160,
+  "skipStun": 3,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s0a1|boss": {
+  "n": 100,
+  "wins": 95,
+  "rounds": 774,
+  "lost": 10323,
+  "hpMax": 160,
+  "skipStun": 98,
+  "skipBlind": 22,
+  "hung": 0
+ },
+ "1|dark_oracle3|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 239,
+  "lost": 2017,
+  "hpMax": 160,
+  "skipStun": 4,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s0a2|boss": {
+  "n": 100,
+  "wins": 99,
+  "rounds": 747,
+  "lost": 10046,
+  "hpMax": 160,
+  "skipStun": 96,
+  "skipBlind": 17,
+  "hung": 0
+ },
+ "1|dark_oracle3|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 245,
+  "lost": 2133,
+  "hpMax": 160,
+  "skipStun": 8,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s0a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 703,
+  "lost": 9548,
+  "hpMax": 160,
+  "skipStun": 82,
+  "skipBlind": 16,
+  "hung": 0
+ },
+ "1|dark_oracle3|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 242,
+  "lost": 1905,
+  "hpMax": 160,
+  "skipStun": 10,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s0a4|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 662,
+  "lost": 8933,
+  "hpMax": 160,
+  "skipStun": 80,
+  "skipBlind": 14,
+  "hung": 0
+ },
+ "1|dark_oracle3|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 246,
+  "lost": 2143,
+  "hpMax": 160,
+  "skipStun": 3,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s0a5|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 619,
+  "lost": 8499,
+  "hpMax": 160,
+  "skipStun": 63,
+  "skipBlind": 11,
+  "hung": 0
+ },
+ "1|dark_oracle3|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 240,
+  "lost": 1398.3000000000002,
+  "hpMax": 160,
+  "skipStun": 7,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "1|dark_oracle3|s5a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 600,
+  "lost": 7578.119999999999,
+  "hpMax": 160,
+  "skipStun": 56,
+  "skipBlind": 19,
+  "hung": 0
+ },
+ "1|dark_oracle3|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 240,
+  "lost": 569.4000000000001,
+  "hpMax": 160,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 747,
+  "lost": 9722,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 755,
+  "lost": 7979,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s3a0|boss": {
+  "n": 100,
+  "wins": 85,
+  "rounds": 3230,
+  "lost": 39222,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 715,
+  "lost": 5861,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s7a0|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 3269,
+  "lost": 30940,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 750,
+  "lost": 5268,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s10a0|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 3266,
+  "lost": 25915,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 675,
+  "lost": 8618,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s0a1|boss": {
+  "n": 100,
+  "wins": 4,
+  "rounds": 2814,
+  "lost": 43440,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 647,
+  "lost": 8181,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s0a2|boss": {
+  "n": 100,
+  "wins": 63,
+  "rounds": 2799,
+  "lost": 42062,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 624,
+  "lost": 7717,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s0a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 2696,
+  "lost": 38769,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 642,
+  "lost": 8107,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s0a4|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 2585,
+  "lost": 36424,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 527,
+  "lost": 4503,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s0a5|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 2443,
+  "lost": 24109,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 634,
+  "lost": 5504,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|s5a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 2737,
+  "lost": 27867,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger3|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 563,
+  "lost": 1771,
+  "hpMax": 435,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 296,
+  "lost": 3983,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 267,
+  "lost": 3487,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s3a0|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 1083,
+  "lost": 19889,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 251,
+  "lost": 3264,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s7a0|boss": {
+  "n": 100,
+  "wins": 99,
+  "rounds": 1030,
+  "lost": 18430,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 205,
+  "lost": 2159,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s10a0|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 967,
+  "lost": 17431,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 290,
+  "lost": 3843,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s0a1|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 906,
+  "lost": 16285,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 289,
+  "lost": 3934,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s0a2|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 887,
+  "lost": 15653,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 270,
+  "lost": 3252,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s0a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 874,
+  "lost": 15237,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 266,
+  "lost": 3174,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s0a4|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 856,
+  "lost": 14993,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 225,
+  "lost": 2431,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s0a5|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 658,
+  "lost": 11361,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 215,
+  "lost": 2458,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|s5a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 735,
+  "lost": 12739,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger1|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 165,
+  "lost": 1357,
+  "hpMax": 270,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 449,
+  "lost": 6078,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 375,
+  "lost": 4181,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s3a0|boss": {
+  "n": 100,
+  "wins": 99,
+  "rounds": 1450,
+  "lost": 21310,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 334,
+  "lost": 3038,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s7a0|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 1282,
+  "lost": 16025,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 294,
+  "lost": 2289,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s10a0|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 1167,
+  "lost": 13510,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 365,
+  "lost": 4574,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s0a1|boss": {
+  "n": 100,
+  "wins": 95,
+  "rounds": 1506,
+  "lost": 24056,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 368,
+  "lost": 4684,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s0a2|boss": {
+  "n": 100,
+  "wins": 93,
+  "rounds": 1503,
+  "lost": 23903,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 355,
+  "lost": 4494,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s0a3|boss": {
+  "n": 100,
+  "wins": 95,
+  "rounds": 1484,
+  "lost": 23201,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 352,
+  "lost": 4647,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s0a4|boss": {
+  "n": 100,
+  "wins": 96,
+  "rounds": 1422,
+  "lost": 22590,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 330,
+  "lost": 4440,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s0a5|boss": {
+  "n": 100,
+  "wins": 91,
+  "rounds": 1252,
+  "lost": 19979,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 288,
+  "lost": 3229,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|s5a3|boss": {
+  "n": 100,
+  "wins": 99,
+  "rounds": 1142,
+  "lost": 15438,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|ranger2|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 203,
+  "lost": 1748,
+  "hpMax": 315,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 299,
+  "lost": 4002,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 293,
+  "lost": 3844,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s3a0|boss": {
+  "n": 100,
+  "wins": 74,
+  "rounds": 1210,
+  "lost": 22270,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 316,
+  "lost": 4461,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s7a0|boss": {
+  "n": 100,
+  "wins": 80,
+  "rounds": 1219,
+  "lost": 22010,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 284,
+  "lost": 3389,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s10a0|boss": {
+  "n": 100,
+  "wins": 82,
+  "rounds": 1192,
+  "lost": 21754,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 234,
+  "lost": 2322,
+  "hpMax": 240,
+  "skipStun": 7,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s0a1|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 851,
+  "lost": 12349,
+  "hpMax": 240,
+  "skipStun": 99,
+  "skipBlind": 16,
+  "hung": 0
+ },
+ "2|dark_oracle3|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 245,
+  "lost": 2738,
+  "hpMax": 240,
+  "skipStun": 7,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s0a2|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 818,
+  "lost": 11599,
+  "hpMax": 240,
+  "skipStun": 97,
+  "skipBlind": 36,
+  "hung": 0
+ },
+ "2|dark_oracle3|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 244,
+  "lost": 2669,
+  "hpMax": 240,
+  "skipStun": 9,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s0a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 775,
+  "lost": 10841,
+  "hpMax": 240,
+  "skipStun": 108,
+  "skipBlind": 8,
+  "hung": 0
+ },
+ "2|dark_oracle3|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 230,
+  "lost": 2377,
+  "hpMax": 240,
+  "skipStun": 3,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s0a4|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 735,
+  "lost": 10178,
+  "hpMax": 240,
+  "skipStun": 104,
+  "skipBlind": 14,
+  "hung": 0
+ },
+ "2|dark_oracle3|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 232,
+  "lost": 2622,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s0a5|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 672,
+  "lost": 9069,
+  "hpMax": 240,
+  "skipStun": 81,
+  "skipBlind": 21,
+  "hung": 0
+ },
+ "2|dark_oracle3|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 235,
+  "lost": 1586.45,
+  "hpMax": 240,
+  "skipStun": 2,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "2|dark_oracle3|s5a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 648,
+  "lost": 8210.600000000002,
+  "hpMax": 240,
+  "skipStun": 67,
+  "skipBlind": 8,
+  "hung": 0
+ },
+ "2|dark_oracle3|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 238,
+  "lost": 752.7000000000002,
+  "hpMax": 240,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 758,
+  "lost": 9392,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 743,
+  "lost": 7296,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s3a0|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 3441,
+  "lost": 58000,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 748,
+  "lost": 5707,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s7a0|boss": {
+  "n": 100,
+  "wins": 80,
+  "rounds": 4332,
+  "lost": 53180,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 747,
+  "lost": 4902,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s10a0|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 4395,
+  "lost": 42354,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 726,
+  "lost": 8586,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s0a1|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 2797,
+  "lost": 58000,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 705,
+  "lost": 8616,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s0a2|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 2835,
+  "lost": 58000,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 687,
+  "lost": 8215,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s0a3|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 2943,
+  "lost": 58000,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 672,
+  "lost": 7860,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s0a4|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 3018,
+  "lost": 58000,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 679,
+  "lost": 5790,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s0a5|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 3269,
+  "lost": 43908,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 708,
+  "lost": 5970,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|s5a3|boss": {
+  "n": 100,
+  "wins": 97,
+  "rounds": 3680,
+  "lost": 48433,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger3|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 692,
+  "lost": 2189,
+  "hpMax": 580,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 303,
+  "lost": 4158,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 288,
+  "lost": 3996,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s3a0|boss": {
+  "n": 100,
+  "wins": 23,
+  "rounds": 1297,
+  "lost": 35382,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 239,
+  "lost": 2802,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s7a0|boss": {
+  "n": 100,
+  "wins": 35,
+  "rounds": 1285,
+  "lost": 35015,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 236,
+  "lost": 2689,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s10a0|boss": {
+  "n": 100,
+  "wins": 56,
+  "rounds": 1257,
+  "lost": 33604,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 294,
+  "lost": 3845,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s0a1|boss": {
+  "n": 100,
+  "wins": 90,
+  "rounds": 1193,
+  "lost": 31177,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 295,
+  "lost": 3940,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s0a2|boss": {
+  "n": 100,
+  "wins": 93,
+  "rounds": 1168,
+  "lost": 30757,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 291,
+  "lost": 3803,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s0a3|boss": {
+  "n": 100,
+  "wins": 97,
+  "rounds": 1132,
+  "lost": 28993,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 295,
+  "lost": 3994,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s0a4|boss": {
+  "n": 100,
+  "wins": 96,
+  "rounds": 1093,
+  "lost": 28756,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 200,
+  "lost": 2031,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s0a5|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 873,
+  "lost": 22090,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 254,
+  "lost": 3140,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|s5a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 948,
+  "lost": 24717,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger1|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 179,
+  "lost": 1615,
+  "hpMax": 360,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 407,
+  "lost": 5571,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 357,
+  "lost": 4115,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s3a0|boss": {
+  "n": 100,
+  "wins": 46,
+  "rounds": 1818,
+  "lost": 39156,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 323,
+  "lost": 3013,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s7a0|boss": {
+  "n": 100,
+  "wins": 93,
+  "rounds": 1742,
+  "lost": 32805,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 303,
+  "lost": 2461,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s10a0|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 1590,
+  "lost": 25959,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 394,
+  "lost": 5193,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s0a1|boss": {
+  "n": 100,
+  "wins": 20,
+  "rounds": 1700,
+  "lost": 40798,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 380,
+  "lost": 4908,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s0a2|boss": {
+  "n": 100,
+  "wins": 29,
+  "rounds": 1716,
+  "lost": 40492,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 365,
+  "lost": 4610,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s0a3|boss": {
+  "n": 100,
+  "wins": 30,
+  "rounds": 1716,
+  "lost": 40492,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 371,
+  "lost": 4769,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s0a4|boss": {
+  "n": 100,
+  "wins": 38,
+  "rounds": 1706,
+  "lost": 39688,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 358,
+  "lost": 4888,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s0a5|boss": {
+  "n": 100,
+  "wins": 69,
+  "rounds": 1524,
+  "lost": 35290,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 307,
+  "lost": 3193,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|s5a3|boss": {
+  "n": 100,
+  "wins": 91,
+  "rounds": 1526,
+  "lost": 30947,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|ranger2|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 217,
+  "lost": 1819,
+  "hpMax": 420,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|core|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 315,
+  "lost": 4260,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s3a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 319,
+  "lost": 4541,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s3a0|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 1181,
+  "lost": 32000,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s7a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 320,
+  "lost": 4616,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s7a0|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 1177,
+  "lost": 32000,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s10a0|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 318,
+  "lost": 4317,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s10a0|boss": {
+  "n": 100,
+  "wins": 0,
+  "rounds": 1203,
+  "lost": 32000,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s0a1|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 250,
+  "lost": 2984,
+  "hpMax": 320,
+  "skipStun": 1,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s0a1|boss": {
+  "n": 100,
+  "wins": 96,
+  "rounds": 1086,
+  "lost": 22545,
+  "hpMax": 320,
+  "skipStun": 143,
+  "skipBlind": 39,
+  "hung": 0
+ },
+ "3|dark_oracle3|s0a2|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 252,
+  "lost": 3097,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s0a2|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 1029,
+  "lost": 20661,
+  "hpMax": 320,
+  "skipStun": 158,
+  "skipBlind": 27,
+  "hung": 0
+ },
+ "3|dark_oracle3|s0a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 243,
+  "lost": 2736,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s0a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 967,
+  "lost": 19952,
+  "hpMax": 320,
+  "skipStun": 126,
+  "skipBlind": 27,
+  "hung": 0
+ },
+ "3|dark_oracle3|s0a4|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 242,
+  "lost": 2826,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s0a4|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 928,
+  "lost": 18808,
+  "hpMax": 320,
+  "skipStun": 131,
+  "skipBlind": 27,
+  "hung": 0
+ },
+ "3|dark_oracle3|s0a5|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 249,
+  "lost": 3030,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s0a5|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 902,
+  "lost": 19032,
+  "hpMax": 320,
+  "skipStun": 100,
+  "skipBlind": 37,
+  "hung": 0
+ },
+ "3|dark_oracle3|s5a3|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 244,
+  "lost": 1638.85,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ },
+ "3|dark_oracle3|s5a3|boss": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 892,
+  "lost": 16795.320000000007,
+  "hpMax": 320,
+  "skipStun": 96,
+  "skipBlind": 24,
+  "hung": 0
+ },
+ "3|dark_oracle3|max|elite": {
+  "n": 100,
+  "wins": 100,
+  "rounds": 251,
+  "lost": 304.40000000000003,
+  "hpMax": 320,
+  "skipStun": 0,
+  "skipBlind": 0,
+  "hung": 0
+ }
+}

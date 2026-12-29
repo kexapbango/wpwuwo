@@ -618,10 +618,10 @@
       guest.saw = FRBoss.seenBy(targets, ally);      // whether his screen showed the flash
       guest.presses[PRESS.indexOf(kind)]++; sendPad(true); return;
     }
-    if (fr.down) return;
+    if (fr.down) return false;
     if (kind === 'attack' && !auto) parry('you');      // a press of his own, not a held attack repeating
     if (kind === 'dash') {
-      if (p.dashCd > 0) return;
+      if (p.dashCd > 0) return false;
       const inp = readInput();
       const len = Math.hypot(inp.x, inp.y);
       const dx = len > 0.15 ? inp.x / len : p.facing;
@@ -646,8 +646,8 @@
 
     if (kind === 'skill') {
       const kit = fr.kit(), instant = kit && kit.skill.instant;
-      if (!instant && p.act && p.act.kind === 'dash') return;
-      if (!kit || !fr.cast({ foes: targets.filter(t => t.x >= camX && t.x <= camX + VW), targets, x: p.x, y: p.y, facing: p.facing, by: 'you' })) return;
+      if (!instant && p.act && p.act.kind === 'dash') return false;
+      if (!kit || !fr.cast({ foes: targets.filter(t => t.x >= camX && t.x <= camX + VW), targets, x: p.x, y: p.y, facing: p.facing, by: 'you' })) return false;
       parry('you');
       if (kit.skill.dropBuffered) p.bufAtk = false;
       if (instant) { spawnDust(p.x, p.y, 12, instant); return; }      // no cast animation
@@ -1804,7 +1804,8 @@
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
       el.classList.add('down');
-      startAct(kind);
+      const cooling = el.classList.contains('cd');      // read before the press starts a cooldown
+      FRPress.press(el, startAct(kind) !== false && !(guest && cooling));
       if (kind === 'attack') hold(true);      // after the press: a fresh swing still turns with the stick
     });
     const up = () => { el.classList.remove('down'); if (kind === 'attack') hold(false); };

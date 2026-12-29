@@ -16,7 +16,7 @@
     body #frRoot #frKnob { position: relative; background: ${art('joy_knob')} center / contain no-repeat; }
     body #frRoot #frAtk.art { background: var(--art) center / contain no-repeat; border: 0; font-size: 0; opacity: var(--op-atk); }
     body #frRoot #frAtk.art::before { display: none; }
-    body #frRoot #frAtk.art.down { opacity: 1; transform: scale(.93); }
+    body #frRoot #frAtk.art.down { opacity: 1; }
     #ctlView { display: flex; justify-content: space-around; align-items: center; padding: 1em; border-radius: .8em; background: linear-gradient(#5b7d8c 45%, #c9bf98 45%); }
     #ctlView i { display: block; width: 6em; height: 6em; background: center / contain no-repeat; }
     #ctlPick, #ctlRange { display: flex; align-items: center; gap: .6em; padding-top: .8em; }
@@ -37,6 +37,7 @@
     btn.classList.toggle('art', !!name);
     if (name) btn.style.setProperty('--art', art(name)); else btn.style.removeProperty('--art');
     btn.setAttribute('aria-label', 'Attack');
+    btn.parentNode.style.setProperty('--press', (enh && def.enhFxColor) || def.fxColor || '#fff');      // fr_press.js
   }
 
   const row = document.createElement('div'); row.className = 'trow';

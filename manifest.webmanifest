@@ -6,5 +6,23 @@
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#120d09",
-  "theme_color": "#1f222a"
+  "theme_color": "#1f222a",
+  "icons": [
+    {
+      "src": "assets/ui/app/icon_192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/ui/app/icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/ui/app/icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }

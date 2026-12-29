@@ -1,6 +1,8 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '13s', lines: ['The game can be installed as an app and opened without a connection. Settings shows when the offline copy is ready.'] },
+  { v: '13r', lines: ['Free Roam: Attack, Skill and Dash sink, flash and send out a ring in your hero’s colour when you tap them.'] },
   { v: '13q', lines: [
     'Free Roam: new analog stick, and every hero has his own attack button. Corvin’s turns red with his pink sword.',
     'Settings: Button opacity for the analog stick and the attack button.',
