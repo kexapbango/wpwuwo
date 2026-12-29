@@ -56,7 +56,7 @@
     skills: () => document.querySelector('.tab[data-p="skills"]').click(),
     set: () => $('mSet').click(),
     acct: () => Account.open(),      // js/core/account.js, loaded later
-    credits: () => message('Credits', `<b>Wanderblade</b><br>Build ${VER}`),
+    credits: () => { window.bgmCredits = true; message('Credits', `<b>Wanderblade</b><br>Build ${VER}`).then(() => { window.bgmCredits = false; }); },
   };
   pg.querySelector('.eList').onclick = e => { const b = e.target.closest('.eRow'); if (b) { SFX('click_001'); GO[b.dataset.r](); } };
 })();

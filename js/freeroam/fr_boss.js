@@ -101,7 +101,7 @@
     if (tg.st === 'deflect' && tg.blade) {
       const b = tg.blade;
       b.x += b.dir * tossSpeed(tg) * SP.back * dt; b.t += dt;
-      if ((b.x - tg.x) * b.dir >= 0) { tg.spark = { x: tg.x, y: tg.y, t: .2 }; tg.blade = null; tg.parryT = RULE.stun; set(tg, 'parried'); }
+      if ((b.x - tg.x) * b.dir >= 0) { tg.spark = { x: tg.x, y: tg.y, t: FRVfx.PARRY }; tg.blade = null; tg.parryT = RULE.stun; set(tg, 'parried'); }
       return;
     }
     if (tg.st === 'parried') set(tg, 'idle');
@@ -178,9 +178,9 @@
       if (!c || tg.st === 'recover' && !tg.due.some(d => d.id === hero)) continue;
       if (tg.move === 'toss') {
         const b = tg.blade || { x: at.x, y: tg.lineY, d: 0, t: 0 };
-        tg.blade = { ...b, dir: Math.sign(tg.x - b.x) || 1, back: true }; tg.spark = { x: b.x, y: b.y, t: .15 };
+        tg.blade = { ...b, dir: Math.sign(tg.x - b.x) || 1, back: true }; tg.spark = { x: b.x, y: b.y, t: FRVfx.PARRY };
         tg.move = ''; tg.due = []; set(tg, 'deflect');
-      } else { tg.parryT = RULE.stun; tg.move = ''; drop(tg); set(tg, 'parried'); }
+      } else { tg.spark = { x: tg.x + tg.facing * 60, y: tg.y, t: FRVfx.PARRY }; tg.parryT = RULE.stun; tg.move = ''; drop(tg); set(tg, 'parried'); }
       return tg;
     }
     return null;
@@ -216,20 +216,15 @@
     return ['idle', tg.animT, true];
   }
 
-  // the wide flash: press now. me = the hero this screen plays
+  // the warning flash (press now) and the parry's burst. me = the hero this screen plays
+  let cueAt = 0;      // when the window opened (kept here: the friend's screen makes new targets every message)
   function draw(ctx, tg, me, camX, VH, sx, sy, sc) {
     const s = tg.spark;
-    if (s && s.t > 0) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#fff'; ctx.globalAlpha = Math.min(1, s.t * 6);
-      ctx.beginPath(); ctx.arc(s.x - camX, s.y * VH - 70, 70, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    }
-    if (cue(tg, me) !== true || tg.st === 'recover') return;
+    if (s && s.t > 0) FRVfx.parry(ctx, s.x - camX, s.y * VH - 70, FRVfx.PARRY - s.t, sc, tg.x < s.x);
+    if (cue(tg, me) !== true || tg.st === 'recover') { cueAt = 0; return; }
     const b = tg.blade, x = b ? b.x - camX : sx, y = b ? b.y * VH - 80 : sy - 190 * sc, w = b ? 150 : 330 * sc;
-    ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'lighter';
-    for (const [rx, ry, a] of [[w, 26 * sc, .35], [w * .8, 9 * sc, .8], [w * .5, 3 * sc, 1]]) {
-      ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
+    if (!cueAt) cueAt = performance.now();
+    FRVfx.flash(ctx, x, y, (performance.now() - cueAt) / 1000, w);
   }
 
   // the marks on the road: where the charge or the cleaver will go

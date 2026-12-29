@@ -39,13 +39,13 @@
 
     function endFight() { F.attacks = 0; F.opened = false; F.rgnT = 0; hook('endFight'); }
     function reset(h, targets) {
-      F.h = h; F.p = stats(h); F.hp = F.p.maxhp; F.down = 0; F.guard = F.guardCd = 0; F.idle = 99; F.stealth = 0; F.skillCd = F.enhT = 0; F.k = {}; F.queue.length = 0; endFight();
+      F.h = h; F.p = stats(h); F.hp = F.p.maxhp; F.down = 0; F.guard = F.guardCd = 0; F.idle = 99; F.stealth = 0; F.healT = 0; F.skillCd = F.enhT = 0; F.k = {}; F.queue.length = 0; endFight();
       targets.forEach(dress);
     }
     const touch = () => { F.idle = 0; };
     function heal(v) {
       const got = Math.min(F.p.maxhp - F.hp, Math.round(v));
-      if (got > 0 && F.hp > 0) { F.hp += got; view.heroFloat('+' + got, '#7be07b'); }
+      if (got > 0 && F.hp > 0) { F.hp += got; view.heroFloat('+' + got, '#7be07b'); if (F.h.id === 'ranger3') F.healT = FRVfx.TICK; }      // the Warden's tick
     }
     function damage(tg, dmg, text, color, big, dir) {
       if (tg.dead) return;
@@ -180,6 +180,7 @@
       hook('tick', dt);
       if (F.guard > 0) F.guard = Math.max(0, F.guard - dt);
       if (F.guardCd > 0) F.guardCd -= dt;
+      if (F.healT > 0) F.healT -= dt;
       if (F.idle >= FR.FIGHT_END && (F.attacks || F.k.stacks || F.opened)) endFight();
       if (F.down) {
         F.down = Math.max(0, F.down - dt);

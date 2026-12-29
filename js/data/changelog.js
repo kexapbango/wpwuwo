@@ -1,6 +1,13 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '13m', lines: ['Free Roam effects: chicks over stunned enemies, mist around the hidden Knife Scout, a heal tick on the Blade Warden, and a new parry warning flash and parry burst.'] },
+  { v: '13l', lines: ['Free Roam: enemy effects show as icons, not words. Slowed and Taunted now show too, and the Boar King shows his.'] },
+  { v: '13k', lines: ['Two new tracks: Violet Overload for Free Roam boss fights and Calle del Olvido for the World Map.'] },
+  { v: '13j', lines: [
+    'Music: five tracks. The home theme, Shop and Bag, Free Roam, a battle theme and a credits theme.',
+    'Outside the main menu, swipe in from the right edge for a music on / off button. Drag it anywhere; it hides against the nearest edge as a faint tab.',
+  ] },
   { v: '13h', lines: ['Glossary rewritten for Free Roam in simpler words, with new entries for fighting and companions.'] },
   { v: '13g', lines: ['Free Roam: pick your hero and companion from character cards. One button now gives the companion’s command: tap to change it.'] },
   { v: '13f', lines: ['Free Roam Debug: skill cooldowns and numbers, enemy speed, reach and notice range, dash speed and length, and Reset tab.'] },

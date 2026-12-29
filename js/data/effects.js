@@ -4,6 +4,8 @@ const EFF_IC = { sword: 'M15 2h3v3L8 15l-3-3zM3 13l4 4-2 1-3-3z', shield: 'M10 1
   flame: 'M10 1c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3-1-3 0-6 1-9z', drop: 'M10 1c3 4.5 6 7.5 6 11a6 6 0 01-12 0c0-3.5 3-6.5 6-11z',
   star: 'M10 1l2.6 5.6 6 .7-4.5 4.1 1.3 6L10 14.4 4.6 17.4l1.3-6L1.4 7.3l6-.7z', snow: 'M9 1h2v6.2l4.4-4.4 1.4 1.4L12.6 8.6H19v2h-6.4l4.2 4.4-1.4 1.4L11 12v7H9v-7l-4.4 3.8-1.4-1.4 4.2-4.4H1v-2h6.4L3.2 4.2l1.4-1.4L9 7.2z',
   chev: 'M3 2l7 6 7-6v4l-7 6-7-6zM3 10l7 6 7-6v4l-7 4-7-4z', ban: 'M10 1a9 9 0 100 18 9 9 0 000-18zm0 2.5a6.5 6.5 0 015.2 10.3L6.2 4.8A6.5 6.5 0 0110 3.5zM4.8 6.2l9 9A6.5 6.5 0 014.8 6.2z', leaf: 'M17 2C8 2 3 6 3 12c0 2 1 4 2 5 0-5 4-9 9-10-4 2-7 5-8 10 1 1 3 2 5 2 6 0 9-6 9-17z',
+  swords: 'M2 2h4l9 9-4 4-9-9zM18 2h-4l-9 9 4 4 9-9zM3 14l3 3-2 2-3-3zM17 14l-3 3 2 2 3-3z',
+  shout: 'M2 7h4l7-5v16l-7-5H2zM15 6l1.4-1.400c3 3 3 7.800 0 10.800L15 14c2.200-2.200 2.200-5.800 0-8z',
   target: 'M10 1.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zm0 2a6.5 6.5 0 110 13 6.5 6.5 0 010-13zm0 3.2a3.3 3.3 0 100 6.6 3.3 3.3 0 000-6.6z',
   bolt: 'M11.5 1L4 11h5l-1.5 8L16 8.5h-5z',
   eye: 'M10 4C5.5 4 2.5 7.5 1 10c1.5 2.5 4.5 6 9 6s7.5-3.5 9-6c-1.5-2.5-4.5-6-9-6zm0 2.2a3.8 3.8 0 110 7.6 3.8 3.8 0 010-7.6zM10 8.3a1.7 1.7 0 110 3.4 1.7 1.7 0 010-3.4zM3 16.5L15.8 3.7l1.2 1.2L4.2 17.7z',
@@ -28,6 +30,8 @@ const EFFECTS = {
   foeStun: { n: 'Stunned',       ic: 'star',   col: '#ffd23f',            t: 'Loses its next turn.' },
   vuln:  { n: 'Exposed',   ic: 'target', col: '#ff7a59', t: 'Takes 20% more damage from your skills.' },
   para:  { n: 'Paralyzed', ic: 'bolt',   col: '#ffe14d', t: 'Deals 20% less damage and has 20% less Speed.' },
+  parried: { n: 'Parried', ic: 'swords', col: '#f6e7c1', t: 'Stands open and takes more damage.' },
+  taunted: { n: 'Taunted', ic: 'shout',  col: '#ff8f8f', t: 'Goes after the one who taunted him.' },
   blind: { n: 'Blinded',   ic: 'eye',    col: '#e8e8f0', t: 'Each turn, 40% chance it cannot attack.' }
 };
 

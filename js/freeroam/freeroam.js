@@ -148,6 +148,10 @@
     #frBoss { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: min(340px, 38%); display: none; text-align: center; pointer-events: none; color: #fff; font: 600 13px system-ui, sans-serif; text-shadow: 0 1px 3px #000; }
     #frBoss > div { position: relative; height: 16px; margin-top: 3px; border-radius: 8px; overflow: hidden; background: rgba(20,18,16,.78); box-shadow: 0 0 0 1px rgba(255,255,255,.22); }
     #frBoss i { display: block; height: 100%; background: #b9382c; }
+    #frBoss p { display: flex; justify-content: center; gap: 4px; margin: 4px 0 0; }
+    #frBoss p span { position: relative; inset: auto; width: 20px; height: 20px; border: 1px solid currentColor; border-radius: 50%; background: rgba(18,13,9,.82); }
+    #frBoss p svg { width: 14px; height: 14px; margin: 3px; display: block; fill: currentColor; }
+    #frBoss p small { position: absolute; right: -3px; bottom: -4px; font: 900 10px system-ui, sans-serif; color: #fff; }
     #frBoss span { position: absolute; inset: 0; font: 600 11px/16px system-ui, sans-serif; }
     #frRoot #frJoy { left: 36px; bottom: 28px; background: rgba(20,18,16,.3); border: 2px solid rgba(255,255,255,.3); box-shadow: none; }
     #frRoot #frKnob { width: 52px; height: 52px; background: #f4e3c1; border: 0; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
@@ -206,7 +210,7 @@
     <canvas id="frCv"></canvas>
     <div id="frHud">
       <div id="frLeftHud"><div id="frFace"></div><div><div id="frInfo"></div><div id="frHpBar"><i id="frHpFill"></i><b id="frHpText"></b></div><div id="frLv"></div><div id="frAbil"></div></div></div>
-      <div id="frBoss"><b></b><div><i></i><span></span></div></div>
+      <div id="frBoss"><b></b><div><i></i><span></span></div><p></p></div>
       <div id="frRightHud">
         <div id="frCombo">0 HIT</div>
         <button id="frAlly" class="frTog" type="button"></button>
@@ -580,7 +584,7 @@
   function swap() {
     const f = ally.fight;
     if (guest || friend || !ally.on || f.down || (swapCd > 0 && !fr.down)) return;
-    for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'k', 'idle', 'rgnT', 'stealth', 'skillCd', 'enhT', 'guard', 'guardCd']) [fr[k], f[k]] = [f[k], fr[k]];
+    for (const k of ['h', 'p', 'hp', 'down', 'attacks', 'opened', 'k', 'idle', 'rgnT', 'stealth', 'skillCd', 'enhT', 'guard', 'guardCd', 'healT']) [fr[k], f[k]] = [f[k], fr[k]];
     for (const k of ['x', 'y', 'facing']) [p[k], ally[k]] = [ally[k], p[k]];
     const mine = getHeroDef().id; ctrl = ally.def(); ally.id = mine;
     fr.queue.length = f.queue.length = slashes.length = 0; fx.clear(); allyFx.clear(); pillars.clear(); bursts.clear(); foeArrows.length = foeOrbs.length = 0; aimed = null;
@@ -895,9 +899,11 @@
     const b = targets.find(t => t.boss && !t.dead && !t.calm);
     bossEl.style.display = b ? 'block' : 'none';
     if (!b) return;
-    setText(bossEl.firstChild, `${b.name}, level ${b.lv}${b.parryT > 0 ? ' (parried)' : b.mad ? ' (enraged)' : ''}`);
+    setText(bossEl.firstChild, `${b.name}, level ${b.lv}${b.mad ? ' (enraged)' : ''}`);
     bossEl.querySelector('i').style.width = Math.max(0, 100 * b.curHp / b.hp) + '%';
     setText(bossEl.querySelector('span'), `${Math.max(0, Math.ceil(b.curHp))} / ${Math.ceil(b.hp)}`);
+    const icons = FRStatus.html(b), row = bossEl.querySelector('p');
+    if (row.dataset.k !== icons) { row.dataset.k = icons; row.innerHTML = icons; }
   }
   function hud() {
     const def = getHeroDef();
@@ -1090,6 +1096,7 @@
 
     // HP bar, level and status effects
     if (!tg.dead) {
+      if (tg.stunT > 0 || tg.parryT > 0) { const h = canRig ? Rig.top(tg.id) * sc : 68; FRVfx.stun(ctx, sx, sy - h, h); }
       if ((tg.calm && tg.sus > 0) || tg.alertT > 0) {      // the "!" fills as he notices
         const top = sy - (canRig ? Rig.top(tg.id) * sc : 68) - 30, k = tg.calm ? tg.sus : 1;
         ctx.save();
@@ -1114,13 +1121,11 @@
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(18,13,9,0.85)';
-      const state = [['parryT', 'Parried'], ['stunT', 'Stunned'], ['vulnT', 'Exposed'], ['paraT', 'Paralyzed'], ['blindT', 'Blinded']].filter(([k]) => tg[k] > 0).map(x => x[1]).concat(tg.burn ? `Burning x${tg.burn.n}` : []).join(' ');
-      for (const [text, y, color] of [[`Lv ${tg.lv} ${tg.name} · T${tg.tier}`, by - 5, '#f6e7c1'], [state, by + 18, '#fff3a0']]) {
-        if (!text) continue;
-        ctx.strokeText(text, sx, y);
-        ctx.fillStyle = color;
-        ctx.fillText(text, sx, y);
-      }
+      const tag = `Lv ${tg.lv} ${tg.name} · T${tg.tier}`;
+      ctx.strokeText(tag, sx, by - 5);
+      ctx.fillStyle = '#f6e7c1';
+      ctx.fillText(tag, sx, by - 5);
+      if (!tg.boss) FRStatus.draw(ctx, tg, sx, by + bh + 3, ZM);
     }
     ctx.restore();
   }
@@ -1162,10 +1167,13 @@
     const wp = enhWeapon(def, typeof heroWeaponSpec === 'function' ? heroWeaponSpec(def) : null, f), an = Rig.has(def.spr, ally.anim) ? ally.anim : 'idle';
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.36)'; ctx.beginPath(); ctx.ellipse(x, y, 34 * sc, 11 * sc, 0, 0, Math.PI * 2); ctx.fill();
-    if (f.stealth > 0) ctx.globalAlpha = .3;
+    const tall = Rig.top(def.spr) * sc;
+    if (f.stealth > 0) { FRVfx.mist(ctx, 'back', x, y, tall); ctx.globalAlpha = .3; }
     if (f.guard > 0 && !f.down && !(f.stealth > 0)) drawGuarded(def.spr, an, x, y, sc, wp, ally, f);
     else Rig.draw(ctx, def.spr, an, ally.animT, ally.loop, x, y, ally.facing < 0, sc, ally.hurtT * 3, null, wp, ally.legs);
     ctx.globalAlpha = 1;
+    if (f.stealth > 0) FRVfx.mist(ctx, 'front', x, y, tall);
+    FRVfx.heal(ctx, f.healT, x, y, tall);
     const by = y - Rig.top(def.spr) * sc - 10;
     ctx.fillStyle = 'rgba(18,13,9,0.78)'; ctx.fillRect(x - 33, by - 1, 66, 8);
     ctx.fillStyle = '#6fce6a'; ctx.fillRect(x - 32, by, 64 * f.hp / f.p.maxhp, 6);
@@ -1214,11 +1222,15 @@
 
     if (canRig) {
       const an = Rig.has(def.spr, p.anim) ? p.anim : 'idle';
+      const tall = Rig.top(def.spr) * sc;
+      if (fr.stealth > 0) FRVfx.mist(ctx, 'back', hx, hy - p.z, tall);
       ctx.save();
       if (fr.stealth > 0) ctx.globalAlpha = .3;      // hidden: faint
       if (fr.guard > 0 && !fr.down && !(fr.stealth > 0)) drawGuarded(def.spr, an, hx, hy - p.z, sc, wp);
       else Rig.draw(ctx, def.spr, an, p.animT, p.loop, hx, hy - p.z, p.facing < 0, sc, p.hurtT * 3, null, wp, p.legs);
       ctx.restore();
+      if (fr.stealth > 0) FRVfx.mist(ctx, 'front', hx, hy - p.z, tall);
+      FRVfx.heal(ctx, fr.healT, hx, hy - p.z, tall);
     } else {
       ctx.fillStyle = '#f5d98e';
       ctx.fillRect(hx - 18, hy - 72 - p.z, 36, 72);
@@ -1492,6 +1504,7 @@
     if (has.includes('pillar')) list.push(...Object.values(pillars.sheets), ...crows.sheets, ...FRBurn.sheets(), ...fx.sheets.blade);
     if (has.includes('lance')) list.push(...fx.sheets.lance);
     if (has.includes('spear')) list.push(...fx.sheets.spear);
+    list.push(...FRVfx.sheets());
     Sheets.keep(list, running);
   }
 
@@ -1703,6 +1716,10 @@
   FRNet.mount({ root, bar: document.getElementById('frRightHud'), before: document.getElementById('frExit'), onState: watch, onEnd: () => { stopWatching(); friendOut(); },
     hello: () => (myHello = hello()), onFriend: friendIn, onEmote: FREmote.show, onPad: friendPad, onGone: friendOut, onAway: lost => { friendLost = lost; } });
   let myHello = '';
+
+  // for the music (js/menus/music.js): is anyone fighting? The friend's screen has no targets' `tgt`, so it goes by what they do
+  window.frBossFight = () => running && targets.some(t => t.boss && !t.dead && !t.calm);
+  window.frFighting = () => running && targets.some(t => !t.dead && !t.calm && (t.boss || t.tgt || (guest && (t.moving || (t.st && t.st !== 'idle')))));
 
   function open() {
     if (running) return;
