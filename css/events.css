@@ -129,15 +129,10 @@ body.home .tab[data-p="event"], body.home .tab[data-p="mission"] { position:rela
 .mmInfo { display:flex; align-items:center; gap:.6em; width:10.5em; padding:0; text-align:left; background:none; } .mmInfo img { flex:none; width:2.4em; height:2.4em; object-fit:cover; } .mmInfo div { min-width:0; } .mmInfo b, .mmInfo small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .mmInfo b { font-size:.95em; } .mmInfo small { font-size:.75em; opacity:.75; }
 .mmB, .mmH { flex:none; width:2.3em; height:2.3em; padding:.45em; border-radius:50%; background:none; } .mmB svg, .mmH svg { width:100%; height:100%; fill:currentColor; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; }
 .mmP { border:.12em solid #fff !important; } .mmH { width:2.5em; height:2.5em; background:#ffffff1f; margin-left:.2em; } .mmH svg { fill:none; } .mmH .mpEq { height:1em; justify-content:center; }
-/* Hidden music button (js/menus/music.js sets its size and place): a faint tab on an edge until swiped out */
-#bgmFab { position:fixed; z-index:9500; margin:0; padding:0; border:0; border-radius:50%; background:transparent; color:#fff; cursor:pointer; touch-action:none; }
+/* Music ball (js/menus/music.js places it): drag, tap, double tap */
+#bgmFab { position:fixed; z-index:9500; width:46px; height:46px; margin:0; padding:11px; border:1px solid #fff4; border-radius:50%; background:#0b0d13cc; box-shadow:0 .1em .6em #0009; color:#fff; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 #bgmFab[hidden] { display:none; }
-#bgmFab:not(.out)::after { content:''; position:absolute; border-radius:4px; background:#fff8; box-shadow:0 0 3px #000a; }
-#bgmFab.at-l::after, #bgmFab.at-r::after { top:14px; bottom:14px; width:4px; }
-#bgmFab.at-t::after, #bgmFab.at-b::after { left:14px; right:14px; height:4px; }
-#bgmFab.at-l::after { left:2px; } #bgmFab.at-r::after { right:2px; } #bgmFab.at-t::after { top:2px; } #bgmFab.at-b::after { bottom:2px; }
-#bgmFab.out { padding:11px; background:#0b0d13dd; box-shadow:0 .1em .6em #0009; transition:left .18s, top .18s; }
-#bgmFab.out.drag { transition:none; }
+#bgmFab.off { opacity:.6; }
 #bgmFab svg { width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
 /* ---- Claim button (shared: Mission, Achievement; BD2 round hand button). The ring colour is the page's: --ring (green default; Achievement purple, Title red) ---- */
 .claimGo { flex:none; width:3.8em; height:3.8em; padding:0; display:grid; place-items:center; border:.16em solid #ffffff2e; border-radius:50%; background:#00000030; cursor:pointer; }

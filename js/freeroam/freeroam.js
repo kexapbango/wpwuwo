@@ -1717,10 +1717,6 @@
     hello: () => (myHello = hello()), onFriend: friendIn, onEmote: FREmote.show, onPad: friendPad, onGone: friendOut, onAway: lost => { friendLost = lost; } });
   let myHello = '';
 
-  // for the music (js/menus/music.js): is anyone fighting? The friend's screen has no targets' `tgt`, so it goes by what they do
-  window.frBossFight = () => running && targets.some(t => t.boss && !t.dead && !t.calm);
-  window.frFighting = () => running && targets.some(t => !t.dead && !t.calm && (t.boss || t.tgt || (guest && (t.moving || (t.st && t.st !== 'idle')))));
-
   function open() {
     if (running) return;
     showMenu(false);

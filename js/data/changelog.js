@@ -1,6 +1,10 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '13n', lines: [
+    'Music is now one playlist that keeps playing wherever you are.',
+    'The music button is a ball you can drag anywhere: tap to mute or unmute, double tap for the next song.',
+  ] },
   { v: '13m', lines: ['Free Roam effects: chicks over stunned enemies, mist around the hidden Knife Scout, a heal tick on the Blade Warden, and a new parry warning flash and parry burst.'] },
   { v: '13l', lines: ['Free Roam: enemy effects show as icons, not words. Slowed and Taunted now show too, and the Boar King shows his.'] },
   { v: '13k', lines: ['Two new tracks: Violet Overload for Free Roam boss fights and Calle del Olvido for the World Map.'] },

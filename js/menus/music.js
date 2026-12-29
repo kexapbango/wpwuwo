@@ -1,21 +1,21 @@
 // Music page, titled BGM (BD2's BGM): categories on the left, a cover carousel with the player in the middle, a track list on the right. Page p-music, opened by the BGM row of the ETC page through the hidden tab #tMusic (title and back arrow come from mainmenu.js; back returns to ETC).
-// It also plays the music for the whole game. Files are in assets/music/. `scene()` picks a fixed track for some places (Shop and Bag, World Map, Free Roam and its boss fights, the Credits window); everywhere else plays the track chosen in the player. Each track keeps its own position, so leaving a place resumes what played before.
+// It also plays the music for the whole game: one playlist that goes on wherever you are (next in order, repeat one or shuffle). The one exception: the Credits window plays the credits track (`window.bgmCredits`). Files are in assets/music/.
 // Track: { id, t: title, k: kind line, c: category 'menu' | 'battle' | 'ost', file: name in assets/music, lock?, art: 'logo' | hue 0-359 }. A track with `lock: true` is locked until bgmUnlock(id) is called (none is locked now).
-// The hidden button (#bgmFab) is for every place but the main menu. Hidden, it is a faint tab against a screen edge (upper right at first); a swipe away from that edge opens it, a tap then turns the music off or on, a drag moves it anywhere and it sticks to the nearest edge. It hides again after 3 s, after a drag, and on the main menu.
+// The music ball (#bgmFab) is on every screen but the main menu: drag it anywhere and it stays there; a tap turns the music off or on, a double tap plays the next track.
 // A mini player sits on the main menu above the bottom-left icon: it slides out to the right (cover, title, previous / play / next) and shrinks back to the left; a tap on its cover or title opens this page (back then returns to the main menu).
-// Save: S.bgm = { fav: [ids], cat: 'fav' | 'all' | 'menu' | 'battle' | 'ost', only: Unlocked Only (0/1), sort: 0 default / 1 A-Z / 2 favorites first, cur: id, off: music off 0/1, fab: { e, f } where the hidden button sits, shuf: 0/1, rep: repeat one 0/1, mini: mini player open 0/1, unl: [unlocked ids] }.
+// Save: S.bgm = { fav: [ids], cat: 'fav' | 'all' | 'menu' | 'battle' | 'ost', only: Unlocked Only (0/1), sort: 0 default / 1 A-Z / 2 favorites first, cur: id, off: music off 0/1, ball: { x, y } where the ball sits (0-1 of the screen), shuf: 0/1, rep: repeat one 0/1, mini: mini player open 0/1, unl: [unlocked ids] }.
 // Classic script, loaded after js/menus/etc.js.
 (function () {
   const TRACKS = [
-    { id: 'skyward', t: 'Limitless Skyward', k: 'Home Theme', c: 'menu', file: 'limitless_skyward', art: 'logo' },
-    { id: 'waltz', t: 'Wet Asphalt Waltz', k: 'Shop and Bag', c: 'menu', file: 'wet_asphalt_waltz', art: 200 },
-    { id: 'strike', t: 'Before the First Strike', k: 'Free Roam', c: 'battle', file: 'before_the_first_strike', art: 28 },
+    { id: 'skyward', t: 'Limitless Skyward', k: 'Journey Theme', c: 'menu', file: 'limitless_skyward', art: 'logo' },
+    { id: 'waltz', t: 'Wet Asphalt Waltz', k: 'Town Theme', c: 'menu', file: 'wet_asphalt_waltz', art: 200 },
+    { id: 'strike', t: 'Before the First Strike', k: 'Battle Theme', c: 'battle', file: 'before_the_first_strike', art: 28 },
     { id: 'grip', t: 'Grip on the Hilt', k: 'Battle Theme', c: 'battle', file: 'grip_on_the_hilt', art: 350 },
     { id: 'overload', t: 'Violet Overload', k: 'Boss Theme', c: 'battle', file: 'violet_overload', art: 290 },
-    { id: 'calle', t: 'Calle del Olvido', k: 'World Map', c: 'ost', file: 'calle_del_olvido', art: 45 },
+    { id: 'calle', t: 'Calle del Olvido', k: 'Story Theme', c: 'ost', file: 'calle_del_olvido', art: 45 },
     { id: 'credits', t: 'The Road So Far', k: 'Credits Theme', c: 'ost', file: 'the_road_so_far', art: 270 },
   ];
-  const VOL = .4, HOLD = 6000;      // HOLD: the battle theme stays this long (ms) after the last enemy stops fighting, so it does not flip between waves
+  const VOL = .4;
   const CATS = [['fav', 'Favorites'], ['all', 'All'], ['menu', 'Menu'], ['battle', 'Battle'], ['ost', 'Soundtrack']];
   const SORTS = ['Default', 'A-Z', 'Favorites first'];
   const ic = (d, c) => `<svg viewBox="0 0 24 24"${c ? ` class="${c}"` : ''}><path d="${d}"/></svg>`;
@@ -45,20 +45,14 @@
   const pg = document.createElement('div'); pg.className = 'page'; pg.id = 'p-music';
   $('p-shop').before(pg);
   const els = {};      // one Audio per track, made when first needed
-  let a = null, fought = -1e9;
+  let a = null;
   const playing = () => !o().off;
   const sync = () => { if (pg.classList.contains('on')) draw(); mini(); fabDraw(); };
   const cur = () => { let t = byId(o().cur); if (!open(t)) { t = nav()[0] || TRACKS.find(open) || TRACKS[0]; } o().cur = t.id; return t; };
   const audio = t => els[t.id] || (els[t.id] = Object.assign(new Audio(`assets/music/${t.file}.mp3?v=${VER}`), { volume: VOL, onended: () => { if (els[t.id] === a && !scene()) step(1, true); } }));
   const progress = () => a && a.duration ? Math.min(100, a.currentTime / a.duration * 100) : 0;
   const inRoam = () => !!document.querySelector('#frRoot.on');
-  function scene() {      // the track this place insists on, or null for the player's own choice      [DRAFT]
-    if (inRoam()) { if (window.frBossFight && frBossFight()) { fought = -1e9; return 'overload'; } if (window.frFighting && frFighting()) fought = performance.now(); return performance.now() - fought < HOLD ? 'grip' : 'strike'; }
-    fought = -1e9;
-    if (window.bgmCredits) return 'credits';
-    const page = document.body.dataset.page;
-    return page === 'shop' || page === 'bag' ? 'waltz' : page === 'wmap' ? 'calle' : null;
-  }
+  const scene = () => window.bgmCredits ? 'credits' : null;      // the track that takes over for a moment, or null for the playlist
   function drive() {      // make what is heard match the place and the switch
     const fixed = scene(), t = fixed ? byId(fixed) : cur(), el = audio(t);
     if (el !== a) { if (a) a.pause(); a = el; if (t.id === 'credits') a.currentTime = 0; }
@@ -117,70 +111,54 @@
     if (k === 'prev' || k === 'next') step(k === 'next' ? 1 : -1);
   };
 
-  // the hidden button: a faint tab on an edge until swiped out, above everything but the loading screens
+  // the music ball: free to drag, above everything but the loading screens
   const fab = document.createElement('button'); fab.id = 'bgmFab'; fab.type = 'button'; document.body.appendChild(fab);
-  const SIZE = 46, STRIP = 20, LEN = 72, GAP = 8, SWIPE = 24, IDLE = 3000;      // px and ms
-  let out = false, drag = null, timer = 0;
+  const SIZE = 46, SLOP = 10, DOUBLE = 300;      // px, px a finger may wobble in a tap, ms between the taps of a double tap
+  let drag = null, one = 0;
   const atMenu = () => document.body.classList.contains('home') && !inRoam();
-  const spot = () => o().fab || { e: 'r', f: .27 };      // upper right, clear of Free Roam's Menu button      // e = the edge it sticks to (l r t b), f = how far along it (0-1)
+  const clamp = (v, max) => Math.max(0, Math.min(max, v));
   function place() {
-    const { e, f } = spot(), W = innerWidth, H = innerHeight, side = e === 'l' || e === 'r';
-    const w = out ? SIZE : side ? STRIP : LEN, h = out ? SIZE : side ? LEN : STRIP, m = out ? GAP : 0;
-    const along = (room, len) => Math.max(m, Math.min(room - len - m, f * room - len / 2));
-    Object.assign(fab.style, { width: w + 'px', height: h + 'px', left: (side ? (e === 'l' ? m : W - w - m) : along(W, w)) + 'px', top: (side ? along(H, h) : e === 't' ? m : H - h - m) + 'px' });
+    const b = o().ball || { x: 1, y: .3 };      // right edge, clear of Free Roam's Menu button
+    Object.assign(fab.style, { left: clamp(b.x * (innerWidth - SIZE), innerWidth - SIZE) + 'px', top: clamp(b.y * (innerHeight - SIZE), innerHeight - SIZE) + 'px' });
   }
   function fabDraw() {
-    fab.className = out ? 'out' : 'at-' + spot().e;      // at-l / r / t / b: which side the faint tab is drawn on
-    fab.setAttribute('aria-label', out ? (playing() ? 'Turn music off' : 'Turn music on') : 'Music button: swipe to open');
-    fab.innerHTML = out ? ic(I.note + (playing() ? '' : 'M3 3l18 18')) : '';
-    if (!drag || !drag.moved) place();
-  }
-  function setOut(v) {
-    out = v; clearTimeout(timer); if (v) timer = setTimeout(() => setOut(false), IDLE);
-    fabDraw();
+    fab.setAttribute('aria-label', (playing() ? 'Turn music off' : 'Turn music on') + ', double tap for the next track');
+    fab.classList.toggle('off', !playing());
+    fab.innerHTML = ic(I.note + (playing() ? '' : 'M3 3l18 18'));
   }
   function fabSync() {
     const menu = atMenu(); if (menu === fab.hidden) return;
-    fab.hidden = menu; drag = null; setOut(false);
+    fab.hidden = menu; drag = null; clearTimeout(one); one = 0;
+    if (!menu) place();
+  }
+  function tap() {
+    SFX('click_001');
+    if (one) { clearTimeout(one); one = 0; step(1); if (!playing()) toggle(); return; }      // second tap: next track
+    one = setTimeout(() => { one = 0; toggle(); }, DOUBLE);      // a single tap waits to see if a second one follows
   }
   fab.addEventListener('pointerdown', e => {
-    e.preventDefault(); fab.setPointerCapture(e.pointerId); clearTimeout(timer);
-    drag = { x: e.clientX, y: e.clientY, was: out, moved: false };
+    e.preventDefault(); fab.setPointerCapture(e.pointerId);
+    const r = fab.getBoundingClientRect();
+    drag = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
   });
   fab.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.was) {      // hidden: only a swipe away from its edge opens it
-      const edge = spot().e, away = { l: dx, r: -dx, t: dy, b: -dy }[edge];
-      if (!out && away >= SWIPE) setOut(true), clearTimeout(timer);
-      return;
-    }
-    if (!drag.moved && Math.hypot(dx, dy) < 10) return;
-    drag.moved = true; fab.classList.add('drag');
-    Object.assign(fab.style, { left: e.clientX - SIZE / 2 + 'px', top: e.clientY - SIZE / 2 + 'px' });
+    if (!drag || !drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < SLOP) return;
+    drag.moved = true;
+    Object.assign(fab.style, { left: clamp(e.clientX - drag.dx, innerWidth - SIZE) + 'px', top: clamp(e.clientY - drag.dy, innerHeight - SIZE) + 'px' });
   });
   function drop(e) {
     const d = drag; drag = null; if (!d) return;
-    if (d.moved) {      // let go: it sticks to the nearest edge and hides
-      const x = e.clientX, y = e.clientY, W = innerWidth, H = innerHeight;
-      const near = [['l', x], ['r', W - x], ['t', y], ['b', H - y]].sort((a, b) => a[1] - b[1])[0][0];
-      o().fab = { e: near, f: Math.max(0, Math.min(1, near === 'l' || near === 'r' ? y / H : x / W)) }; save();
-      return setOut(false);
-    }
-    if (e.type === 'pointercancel') return setOut(out);
-    if (d.was) { SFX('click_001'); toggle(); return setOut(true); }
-    if (out) return setOut(true);      // just swiped out: the hiding countdown starts now
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 10) return;
-    fab.style.pointerEvents = 'none';      // a tap on the hidden strip belongs to whatever is under it
-    const under = document.elementFromPoint(e.clientX, e.clientY); fab.style.pointerEvents = '';
-    if (under) under.click();
+    if (!d.moved) { if (e.type === 'pointerup') tap(); return; }
+    const r = fab.getBoundingClientRect();
+    o().ball = { x: r.left / Math.max(1, innerWidth - SIZE), y: r.top / Math.max(1, innerHeight - SIZE) }; save();
   }
   fab.addEventListener('pointerup', drop); fab.addEventListener('pointercancel', drop);
+  fab.addEventListener('contextmenu', e => e.preventDefault());
   fab.addEventListener('click', e => e.stopPropagation());
   addEventListener('resize', place);
   addEventListener('pointerup', () => drive());
   document.addEventListener('visibilitychange', () => drive());
-  setInterval(tick, 250); mini(); fabSync();
+  setInterval(tick, 250); mini(); fabDraw(); fab.hidden = atMenu(); place();
 
   pg.onclick = e => {
     const c = e.target.closest('.mpCat'); if (c) { o().cat = c.dataset.c; save(); SFX('click_001'); return draw(); }
