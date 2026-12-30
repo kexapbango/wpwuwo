@@ -52,7 +52,7 @@ function gmPick(p) {
   SFX('click_001'); gearDraw(gH());
 }
 function gmReplace() {
-  const p = gPk[1], h = gH(), m = run ? GEAR_LOCK : gearEquip(h, S.gear.bag.indexOf(p.it), 0);
+  const p = gPk[1], h = gH(), m = gearEquip(h, S.gear.bag.indexOf(p.it), 0);
   if (!m) gPk = [];
   SFX(m ? 'back_001' : 'click_001'); renderGear(); showStats(); save(); gMsg(m);
 }
@@ -67,7 +67,6 @@ function gmRarity() {          // "...": pick a rarity, every shown item of it t
   o.classList.add('on'); SFX('open_001');
 }
 async function gmDismantle() {
-  if (run) return gMsg(GEAR_LOCK);
   if (!gPk.length) return gMsg('Select gear first.');
   const items = gPk.map(p => p.it), got = {}; let up = false;
   for (const it of items) { if (gearU(it)) up = true; for (const k in GDIS[it.r]) got[k] = (got[k] || 0) + GDIS[it.r][k]; }

@@ -1,4 +1,4 @@
-// Hero stats: the build (heroBase), stat lists and sheets (ARCHITECTURE 3), stats() and heal(). Loaded after js/core/save.js.
+// Hero stats: the build (heroBase), stat lists and sheets (ARCHITECTURE 3), stats(). Loaded after js/core/save.js.
 const heroRaw = h => Object.assign({}, HERO_BASE, (ROLES[h.role] || {}).base, h.base);      // a hero's own base stats: no level, upgrades or gear (the Stats page shows the gain over these)
 function heroBase(h = hero()) {                 // base stats + Upgrade tab (core % of this hero's base, then its specials)
   const b0 = heroRaw(h), p = Object.assign({}, b0);
@@ -21,9 +21,9 @@ function heroPower(h) {        // one hero's part of the profile's Total Power; 
 // every stat of a hero build, even the empty ones (Equip + Upgrade tabs); b = a heroBase() result
 const STAT_GROUPS = [['Core', ['maxhp', 'atk', 'mp', 'def', 'mdef']], ['Offense', ['spd', 'aspd', 'crit', 'critDmg', 'acc', 'ppen', 'mpen', 'combo', 'steal', 'vamp', 'ddmg']], ['Defense', ['dodge', 'block', 'dr', 'dres', 'resil', 'eres', 'rgn', 'thorns']], ['Hero', ['opening', 'lastStand', 'swChance', 'skdmg', 'smdmg', 'smvamp']]];
 // The stat rows of a hero build, in groups: [[group name, [{ k, s (the STATS entry), v (shown value), z (empty), t (tap text), gs (gain over the base b0, e.g. '+12' or '+4.5%'; '' when none or no b0) }]]]
-function statList(b, h, b0) {      // adv view: card-only stats (Thorns, lifesteal, spellvamp, accuracy, resilience) show only when above 0
+function statList(b, h, b0) {      // adv view: extra stats (Thorns, lifesteal, spellvamp, accuracy, resilience) show only when above 0
                        // the stats EVERY hero has (even when empty) + the hero's own special stats (only the ones in his `sp` list, e.g. 2nd Wind only on the Warden)
-  const by = {}; for (const s of STATS) { if (s.k === 'spd' && !T.SPEED_ON) continue; const own = s.basic || (h && (h.sp || []).some(k => k === s.spk)), card = s.cardOnly && !s.basic; if (card ? b[s.k] > 0 : own) by[s.k] = s; }      // every basic stat (even at 0) + the hero's own special stats
+  const by = {}; for (const s of STATS) { if (s.k === 'spd' && !T.SPEED_ON) continue; const own = s.basic || (h && (h.sp || []).some(k => k === s.spk)), extra = s.extra && !s.basic; if (extra ? b[s.k] > 0 : own) by[s.k] = s; }      // every basic stat (even at 0) + the hero's own special stats
   const tot = (o, k) => (o[k] || 0) + (by[k].add || []).reduce((a, x) => a + (o[x] || 0), 0);
   const at = b.atype || (b.mp > 0 ? (b.atk > 0 ? 'hyb' : 'mag') : 'phys');      // the attack stat a build uses: the other one shows only when it is above 0 (DEF and MDEF stay paired)
   const one = k => { const s = by[k], v = STAT_FMT[s.f](tot(b, k)); let gs = ''; if (b0) { const d = STAT_GAIN[s.f](tot(b, k), tot(b0, k)); if (parseFloat(d) > 0) gs = '+' + d; } return { k, s, v, z: v === 0 || v === '0%', t: s.t ? s.t(b) : '', gs }; };
@@ -70,18 +70,8 @@ document.addEventListener('click', e => {
   tip.style.left = left + 'px'; tip.style.top = (above ? sp.offsetTop - tip.offsetHeight - 9 : sp.offsetTop + sp.offsetHeight + 9) + 'px'; tip.style.setProperty('--ax', (cx - left) + 'px'); if (above) tip.classList.add('up');
 });
 
-// ---------- hero stats for this run (base + cards + the speed / max HP run effects; ATK / DEF run effects are in js/heroes/statmods.js) ----------
+// ---------- the active hero's stats (base, limits, domains) ----------
 function stats() {
   const p = heroBase();
-  if (run) {          // cards and effects are hybrid: replay them on a copy that carries Magical DEF as its `def`, then read it back
-    const q = Object.assign({}, p, { def: p.mdef, _m: true });
-    for (const t of [p, q]) {
-      for (const id in (typeof CARD_BY_ID === 'object' ? run.cards : {})) { const c = CARD_BY_ID[id]; if (!c) continue; if (c.fl) c.fl(t, run.cards[id]); else for (let i = 0; i < run.cards[id]; i++) c.f(t); }
-      for (const e of run.effects) if (!RUN_STATS[e.stat]) t[e.stat] *= e.mult;      // ATK / DEF effects are in the modifier layer (js/heroes/statmods.js); other stats (speed, max HP) are applied here
-    }
-    p.mdef = q.def;
-  }
-  limitStats(p); p.dom = domsOf(hero()); if (run && run.comp && run.comp.hp > 0) p.hungerMul *= 1.1;      // Meadow Companion: +10% hunger while he is alive
-  p.arc = S.asks.eq && S.asks.own.includes(S.asks.eq) && ARCSK[S.asks.eq].built !== false ? { id: S.asks.eq, v: Math.min(S.asks.v[S.asks.eq] || 0, ARCSK[S.asks.eq].vars.length - 1) } : null; return p;      // dodge is capped at 55%
+  limitStats(p); p.dom = domsOf(hero()); return p;
 }
-const heal = (amt, p = stats(), kind = 'heal') => { const was = S.hp; S.hp = amt < 0 ? Math.max(Math.min(1, S.hp), S.hp + amt) : Math.min(p.maxhp, S.hp + amt); if (amt < 0) typeof fdAdd === 'function' && fdAdd('self', was - S.hp); else { fdAdd(kind, S.hp - was); fdAdd('over', amt - (S.hp - was)); } };      // a negative amount (Starfall's Spellvamp) never kills; kind: 'ls' | 'sv' | 'heal' (Fight data)

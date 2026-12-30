@@ -1,4 +1,4 @@
-// Shop screen (page p-shop). The goods are the list SHOP in js/data.js; ITEM below says how each kind is shown and given. Tap a card to buy ONE (the price is for one).
+// Shop screen (page p-shop). The goods are the list SHOP in js/data/upgrades.js; ITEM below says how each kind is shown and given. Tap a card to buy ONE (the price is for one).
 // The number on a card is how many you can still buy; it comes back by itself when the period (day, week, month) turns over, or never ('never').
 // Classic script, loaded after js/menus/bagpage.js (it uses MUSH, S, spend, save, showStats, GSFX, message).
 (function () {

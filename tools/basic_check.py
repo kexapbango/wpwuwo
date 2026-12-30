@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Proves the game runs without the old Adventure: loads it with every js/adventure/ file blocked, plays Free Roam,
-presses the menu buttons at random and fails on any page error. Also run with a saved Adventure run in the save."""
+"""Basic check: loads the game, plays Free Roam, presses the menu buttons at random and fails on any page error."""
 import functools, http.server, json, pathlib, random, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
@@ -14,12 +13,10 @@ CLICK = """n => { const l = [...document.querySelectorAll('button, [data-p], [da
 bad = []
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for label, seed in [('new save', None), ('save with a run in progress', {'run': {'id': 1, 'day': 2, 'node': 0, 'lv': 3, 'xp': 0, 'coins': 5, 'junk': 2, 'cards': {'atk': 1}, 'flags': {}, 'effects': [], 'plan': []}})]:
+    for label in ['new save']:
         pg = b.new_context(viewport={'width': 812, 'height': 375}).new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.route('**/js/adventure/**', lambda r: r.fulfill(body='', content_type='application/javascript'))
         pg.goto(URL); pg.wait_for_timeout(1200)
-        if seed: pg.evaluate('x => { Object.assign(S, x); run = S.run; save(); }', seed); pg.reload(); pg.wait_for_timeout(1500)
         pg.evaluate('FreeRoam.open()'); pg.wait_for_timeout(3000); pg.evaluate('FreeRoam.close()')
         rnd, last = random.Random(1), []
         for i in range(400):

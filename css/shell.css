@@ -12,18 +12,13 @@ body { background:#14161b; font-family:system-ui, -apple-system, "Segoe UI", Rob
 .ov .box { background:var(--paper); border:0; box-shadow:0 .5em 2em #0008; width:min(80%, 34em); max-height:94%; overflow-y:auto; }
 .ov .box.cards { width:min(94%, 46em); }
 .ov h3 { font-size:1.2em; }
-.ribbon { font-size:1.2em; }
-#cardList:not(.grid) { flex-direction:row; align-items:stretch; }
-#cardList:not(.grid) .card { flex:1; flex-direction:column; align-items:center; text-align:center; }
-.cwrap { overflow-y:auto; }
+
 /* title bar */
 #top { height:var(--bar); padding:.4em .7em; background:var(--ch); justify-content:flex-end; }
 #top .pill { flex:none; min-width:6.5em; background:var(--glass); }
-#top .pill.hung { flex:none; width:11em; }
 #top .pill { display:none; } body[data-page="shop"] #top .pill.cn { display:flex; }      /* the main menu has its own currency row; BD2 shows one currency on its store */
 #title { display:flex; align-items:center; gap:.7em; margin-right:auto; color:var(--text); font-size:1.4em; }
 #title button { font:inherit; color:inherit; background:var(--ch2); border:0; border-radius:2em; width:2.6em; height:1.8em; }
-body.run #title { display:none; }
 /* left rail on every page but the main menu */
 #tabs { top:var(--bar); right:auto; width:var(--rail); height:auto; padding:0; flex-direction:column; align-items:stretch; background:var(--ch); border:0; }
 .tab, .tab.mid { flex:1; height:auto; color:#9a9da8; border-radius:0; }
@@ -31,28 +26,14 @@ body.run #title { display:none; }
 .tab.on { background:var(--ch2); color:#fff; }
 #tabs .tab[data-p="upgrade"] svg rect, #tabs path[fill="#3a2718"] { fill:var(--ch); }
 .page { top:var(--bar); left:var(--rail); bottom:0; }
-body.run .page#p-adv, body.rest .page#p-adv { left:0; }
-body.run #tabs, body.rest #tabs, body.cut #tabs { display:none; }
 /* the road: scene left, log and choices right */
-#effBar { top:var(--bar); right:45%; background:transparent; }
-body.home #effBar, body:not(.run) #effBar, body.cut #effBar { display:none !important; }
-body .page#p-adv.on { top:var(--bar); bottom:0; }
-body.cut .page#p-adv.on { top:0; }
-body.run #cv { width:55%; } body.cut #cv { width:100%; }
-body.run #stageName, body.run #capt { right:45%; }
-body.run #freezeBtn { right:calc(45% + .5em); }
-body.run #skipBtn { right:.6em; }
-#panel { left:55%; top:0 !important; transform:translateX(105%); padding:0 .7em calc(.5em + var(--sb)); background:var(--ch); }
-#statbar { background:var(--ch2); border:0; }
-#log, #talkTx { background:var(--paper); border:0; }
-#talk { min-height:0; max-height:75%; overflow-y:auto; flex:none; }
-#next { width:80%; font-size:1.2em; }
+body .page#p-home.on { top:var(--bar); bottom:0; }
 /* main menu */
 #home { position:absolute; inset:0; z-index:10; display:none; overflow:hidden; color:var(--text);
   background:radial-gradient(ellipse at 50% 60%, #3b404d 0%, var(--ch) 72%); }      /* the dark backdrop of the selected hero screen, centred on the portrait */
 body.home #home { display:block; }
-body.home .page#p-adv.on { top:0 !important; left:0; }      /* beats the inline body:has(#p-adv.on) rule */
-body.home #top, body.home #menuBtn, body.home #cardsBtn, body.home #fdBtn, body.home #start { display:none; }
+body.home .page#p-home.on { top:0 !important; left:0; }      /* beats the inline body:has(#p-home.on) rule */
+body.home #top { display:none; }
 #home button { font:inherit; color:var(--text); border:0; cursor:pointer; }
 #hHall { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
 #hArt { position:absolute; left:50%; top:-1%; height:172%; transform:translateX(-50%); filter:drop-shadow(0 .6em .8em #0007); pointer-events:none; }      /* hips-up: the screen's bottom edge crops the standing figure */
@@ -79,17 +60,14 @@ body.home #menuDd { left:auto; right:.8em; top:3.6em; }      /* the Menu icon op
 body.home #tabs { top:auto; left:0; right:0; width:auto; height:5.4em; padding-bottom:.4em; flex-direction:row; justify-content:flex-start; background:linear-gradient(transparent, rgba(10,11,15,.72)); z-index:11; }      /* no bar: the buttons float over a soft fade, as in BD2 */
 body.home .tab { flex:none; width:6.4em; color:var(--text); background:none; }
 body.home .tab[data-p="draw"] { order:1; } body.home .tab[data-p="equip"] { order:2; } body.home .tab[data-p="bag"] { order:3; } body.home .tab[data-p="coll"] { order:5; } body.home .tab[data-p="mission"] { order:6; } body.home .tab[data-p="event"] { order:7; } body.home .tab[data-p="shop"] { order:8; }
-.tab[data-p="notif"], .tab[data-p="mail"], .tab[data-p="etc"], .tab[data-p="music"], .tab[data-p="achv"], .tab[data-p="skills"] { display:none !important; }      /* opened from the top-right icons and ETC */
+.tab[data-p="notif"], .tab[data-p="mail"], .tab[data-p="etc"], .tab[data-p="music"], .tab[data-p="achv"], { display:none !important; }      /* opened from the top-right icons and ETC */
 body.home .tab { text-shadow:0 .1em .2em #000; } body.home .tab svg { filter:drop-shadow(0 .1em .15em #0008); }
 .tab[data-p="upgrade"] { display:none !important; }      /* Growth opens from the hero screen; the tab stays only so openGrowth() can show the page */
-body.home .tab.mid { order:9; width:13em; margin-left:auto; flex-direction:row; gap:.6em; background:var(--paper); color:#23252c; border-radius:3em; align-self:center; height:3.6em; margin-right:.8em; font-size:.95em; font-weight:700; }
-body.home .tab.mid svg { width:2em; height:2em; }
+body.home .tab.mid { display:none; }
 #menuDd { z-index:12; background:var(--paper); border:0; }
 /* phones held upright: the browser could not rotate the game by itself */
 #rotate { display:none; }
 @media (orientation:portrait) and (pointer:coarse) { #rotate { display:flex; position:fixed; inset:0; z-index:100; align-items:center; justify-content:center; padding:2em; text-align:center; background:#14161b; color:#f1eee7; font-size:1.2em; } }
-/* Adventure is off: the main menu button is greyed out */
-body.home.advoff .tab.mid { background:#6d6f76; color:#b5b7bd; box-shadow:none; }
 /* character menu: the selected hero on the left, a card per hero on the right */
 #p-chars { overflow:hidden; color:var(--text); background:radial-gradient(ellipse at 22% 60%, #3b404d 0%, var(--ch) 72%); }
 #cArt { position:absolute; left:0; bottom:0; width:38%; height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 .6em .8em #0007); pointer-events:none; }

@@ -2,8 +2,6 @@
 (function () {
   const ic = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
   const ROUND = [
-    ['mBag', 'Fruit bag', 'M12 8c-3-3-8-1-7 5s5 8 7 6c2 2 6 0 7-6s-4-8-7-5zm0 0c0-3 1-5 4-5'],
-    ['mLoot', 'Loot bag', 'M8 8h8l3 7c1 4-2 6-7 6s-8-2-7-6zM8 8L7 3l5 2 5-2-1 5'],
     ['mGlo', 'Glossary', 'M6 4h11a2 2 0 012 2v14H8a2 2 0 01-2-2zM6 18a2 2 0 012-2h11M10 8h5'],
     ['friends', 'Friends', 'M9 5a3 3 0 100 6 3 3 0 000-6zM3 20c0-4 3-6 6-6s6 2 6 6M16 6a3 3 0 010 5M18 14c2 1 3 3 3 6'],
   ];
@@ -18,15 +16,14 @@
   const PILL = {      // icons of the currency pills
     Coins: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
     Scrap: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/>',
-    Hunger: '<path d="M12 8c-3-3-8-1-7 5s5 8 7 6c2 2 6 0 7-6s-4-8-7-5zm0 0c0-3 1-5 4-5"/>',
   };
-  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', skills: 'Arc skills', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw Costume', coll: 'Collection', craft: 'Gear Craft', wmap: 'World Map', mission: 'Mission', event: 'Event', mail: 'Mailbox', notif: 'Notifications', etc: 'ETC', music: 'BGM', achv: 'Achv' };
+  const NAMES = { shop: 'Shop', chars: 'Character', equip: 'Equip', hero: 'Hero', upgrade: 'Growth', hstats: 'Stats', bag: 'Bag', draw: 'Draw Costume', coll: 'Collection', craft: 'Gear Craft', wmap: 'World Map', mission: 'Mission', event: 'Event', mail: 'Mailbox', notif: 'Notifications', etc: 'ETC', music: 'BGM', achv: 'Achv' };
   const home = document.createElement('div'); home.id = 'home';
   home.innerHTML = `<img id="hHall" alt="" src="assets/ui/lobby_hall.svg?v=7i"><img id="hArt" alt=""><button id="hProfile"><i></i><span><b></b><small></small></span></button>
     <div id="hRound">${ROUND.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>
     <div id="hQuick">${QUICK.map(r => `<button data-go="${r[0]}">${ic(r[2])}${r[1]}</button>`).join('')}</div>
     <div id="hMoney"></div><div id="hIcons">${ICONS.map(r => `<button data-go="${r[0]}" aria-label="${r[1]}">${ic(r[2])}</button>`).join('')}</div>`;
-  $('p-adv').insertBefore(home, $('menuDd'));
+  $('p-home').insertBefore(home, $('menuDd'));
   const title = document.createElement('div'); title.id = 'title';
   title.innerHTML = '<button aria-label="Back">&#8249;</button><span></span>';
   $('top').prepend(title);
@@ -39,14 +36,10 @@
     if (typeof collBack === 'function' && collBack(id)) return;
     if (typeof craftBack === 'function' && craftBack(id)) return;
     if (typeof inboxBack === 'function' && inboxBack(id)) return;      // an opened mail or notice closes first
-    if (id === 'p-achv') tab('etc').click(); else if (id === 'p-music') tab(window.bgmFrom === 'home' ? 'adv' : 'etc').click(); else if (id === 'p-upgrade' || id === 'p-hstats') openHero(); else (id === 'p-hero' ? tab('equip') : tab('adv')).click();
+    if (id === 'p-achv') tab('etc').click(); else if (id === 'p-music') tab(window.bgmFrom === 'home' ? 'home' : 'etc').click(); else if (id === 'p-upgrade' || id === 'p-hstats') openHero(); else (id === 'p-hero' ? tab('equip') : tab('home')).click();
   };
   $('hProfile').onclick = () => { if (typeof openProfile === 'function') openProfile(); };
   home.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.stopPropagation(); if (b.dataset.go === 'lobby') { if (typeof openLobby === 'function') openLobby(); } else if (b.dataset.go === 'friends') Friends.open(); else $(b.dataset.go).click(); });
-  // on the main menu the Adventure button starts (or continues) the run
-  let wasHome = false;
-  tab('adv').addEventListener('pointerdown', () => { wasHome = document.body.classList.contains('home'); });
-  tab('adv').addEventListener('click', () => { if (wasHome) $('start').click(); wasHome = false; });
 
   // 5 quick taps on an empty part of the main menu open Debug (the other pages use the top bar, which the main menu hides)
   let taps = [];
@@ -74,15 +67,14 @@
     set($('hProfile').querySelector('b'), typeof profileName === 'function' ? profileName() : 'Wanderer');
     set($('hProfile').querySelector('small'), typeof profilePower === 'function' ? `ID ${profileId()} · Power ${profilePower().toLocaleString('en-US')}` : '');
     const pill = (n, v) => `<span aria-label="${n}"><svg viewBox="0 0 24 24">${PILL[n]}</svg>${v}</span>`;
-    set($('hMoney'), pill('Coins', S.coins) + pill('Scrap', S.junk) + pill('Hunger', Math.round(S.hunger)));
+    set($('hMoney'), pill('Coins', S.coins) + pill('Scrap', S.junk));
   }
   function sync() {
     const cur = document.querySelector('.page.on'); if (!cur) return;       // a tab click switches pages in two steps; skip the moment in between
     const b = document.body.classList, page = cur.id.slice(2);
-    const on = page === 'adv' && !b.contains('run') && !b.contains('rest') && !b.contains('cut');
+    const on = page === 'home';
     document.body.dataset.page = page;
     if (b.contains('home') !== on) b.toggle('home', on);
-    if (b.contains('advoff') === advOn()) b.toggle('advoff', !advOn());
     const inb = (page === 'mail' || page === 'notif') && typeof inboxTitle === 'function';
     set(title.querySelector('span'), page === 'coll' && typeof collTitle === 'function' ? collTitle() : page === 'craft' && typeof craftTitle === 'function' ? craftTitle() : page === 'hero' ? heroTitle() : page === 'bag' ? bagTitle() : inb ? inboxTitle(page) : page === 'mission' && typeof missionTitle === 'function' ? missionTitle() : page === 'achv' && typeof achvTitle === 'function' ? achvTitle() : page === 'upgrade' && typeof growthTitle === 'function' ? growthTitle() : NAMES[page] || '');
     title.style.visibility = NAMES[page] ? '' : 'hidden';
@@ -90,6 +82,6 @@
   }
   const mo = new MutationObserver(sync);
   [document.body, ...document.querySelectorAll('.page')].forEach(e => mo.observe(e, { attributes: true, attributeFilter: ['class'] }));
-  setInterval(sync, 500);   // coins, hunger and the selected hero change without a class change
+  setInterval(sync, 500);   // coins and the selected hero change without a class change
   sync();
 })();

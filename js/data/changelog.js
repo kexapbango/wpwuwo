@@ -1,138 +1,38 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
-  { v: '13t', lines: ['New hero: Mimic, a 4-star Fighter. His skill, Mastery and Potential come later.'] },
-  { v: '13s', lines: ['The game can be installed as an app and opened without a connection. Settings shows when the offline copy is ready.'] },
-  { v: '13r', lines: ['Free Roam: Attack, Skill and Dash sink, flash and send out a ring in your hero’s colour when you tap them.'] },
-  { v: '13q', lines: [
-    'Free Roam: new analog stick, and every hero has his own attack button. Corvin’s turns red with his pink sword.',
-    'Settings: Button opacity for the analog stick and the attack button.',
+  { v: '14g', lines: ['Free Roam: Mimic can be picked as a companion. He follows and attacks; he has no skill yet.'] },
+  { v: '14f', lines: ['Behind the scenes: old save handling is cleared out.'] },
+  { v: '14e', lines: ['Old junk items are removed from the game.'] },
+  { v: '14d', lines: ['Behind the scenes: more unused code is cleared out.'] },
+  { v: '14c', lines: ['Behind the scenes: unused code is cleared out. Heroes and numbers are unchanged.'] },
+  { v: '14b', lines: ['Fixed: Craft Gear’s hammer and finish sounds were silent.', 'Out-of-date text is corrected on the Regen and Movement Speed stats and on Expedition.'] },
+  { v: '14a', lines: ['The old Loot bag is removed. Gear still in it moves to your equipment bag (it waits if the bag is full), and old junk is sold for coins.'] },
+  { v: '13', t: 'Recap 13a to 13z', recap: true, lines: [
+    'Adventure is removed, with Fruit, Hunger, its missions and achievements (including the Monster Slayer title).',
+    'New hero: Mimic, a 4-star Fighter. His skill, Mastery and Potential come later.',
+    'The game can be installed as an app and opened without a connection.',
+    'DEF, Magic DEF and damage reduction from different sources add up (DEF and Magic DEF at most 90%).',
+    'Movement Speed shows as a percentage and gear gives much less of it. Iron Resolve adds at most 30%. Accuracy cuts enemy Evasion.',
+    'Free Roam: new analog stick, an attack button for each hero and a Button opacity setting.',
+    'Free Roam: pick your hero and companion from character cards; one button changes the companion’s command.',
+    'Free Roam: damage numbers are red or purple, with clearer criticals, and add up per attack and skill.',
+    'Free Roam: new effects for enemy states and parries.',
+    'Music: seven tracks in one playlist, with a draggable music button.',
+    'Glossary rewritten for Free Roam.',
   ] },
-  { v: '13p', lines: [
-    'Fixed: the main menu could lose its buttons after leaving Free Roam.',
-    'Fixed: the game could ask which save to keep although only this phone had saved.',
-  ] },
-  { v: '13o', lines: [
-    'Damage numbers now add up per attack and per skill. Change it in Settings.',
-    'The parry burst is bigger, shows in front of your hero, and replaces the "Parry!" word.',
-  ] },
-  { v: '13n', lines: [
-    'Music is now one playlist that keeps playing wherever you are.',
-    'The music button is a ball you can drag anywhere: tap to mute or unmute, double tap for the next song.',
-  ] },
-  { v: '13m', lines: ['Free Roam effects: chicks over stunned enemies, mist around the hidden Knife Scout, a heal tick on the Blade Warden, and a new parry warning flash and parry burst.'] },
-  { v: '13l', lines: ['Free Roam: enemy effects show as icons, not words. Slowed and Taunted now show too, and the Boar King shows his.'] },
-  { v: '13k', lines: ['Two new tracks: Violet Overload for Free Roam boss fights and Calle del Olvido for the World Map.'] },
-  { v: '13j', lines: [
-    'Music: five tracks. The home theme, Shop and Bag, Free Roam, a battle theme and a credits theme.',
-    'Outside the main menu, swipe in from the right edge for a music on / off button. Drag it anywhere; it hides against the nearest edge as a faint tab.',
-  ] },
-  { v: '13h', lines: ['Glossary rewritten for Free Roam in simpler words, with new entries for fighting and companions.'] },
-  { v: '13g', lines: ['Free Roam: pick your hero and companion from character cards. One button now gives the companion’s command: tap to change it.'] },
-  { v: '13f', lines: ['Free Roam Debug: skill cooldowns and numbers, enemy speed, reach and notice range, dash speed and length, and Reset tab.'] },
-  { v: '13e', lines: ['Free Roam Debug: new look, headings, a Companion tab and many more stats.', 'Accuracy now cuts enemy Evasion (no enemy has Evasion yet).', 'Ally heal removed.'] },
-  { v: '13d', lines: [
-    'Free Roam Debug is sorted into tabs, with new settings for the Boar King and the waves.',
-  ] },
-  { v: '13c', lines: [
-    'Behind the scenes: stats are now defined in one place. Heroes and numbers are unchanged.',
-  ] },
-  { v: '13b', lines: [
-    'DEF is now a plain percentage. Movement Speed shows as a percentage and gear gives much less of it. Iron Resolve adds at most 30%.',
-  ] },
-  { v: '13a', lines: [
-    'DEF, Magic DEF and damage reduction from different sources now add up (DEF and Magic DEF at most 90%).',
-    'Free Roam damage numbers are red for physical and purple for magic, with much clearer criticals.',
-  ] },
-  { v: '12z', lines: [
-    'Free Roam: new hero bar, joystick and buttons, a boss bar at the top, and the same menu in two-player, where the friend can change hero.',
-  ] },
-  { v: '12y', lines: [
-    'Free Roam: tidier controls with icons; Menu opens a small panel over the game.',
-  ] },
-  { v: '12x', lines: [
-    'Free Roam loads hero and enemy art first, hides the main menu while you play, and has a Menu button to bring it back.',
-  ] },
-  { v: '12w', lines: [
-    'Boar King: longer reach, a catch slash, a cleaver that hits out and back and returns when parried, a fiercer rage and marks that fill up.',
-  ] },
-  { v: '12v', lines: [
-    'The Boar King now waits at the end of the stage and comes after the last wave.',
-    'He charges and throws less often, so he chases you more.',
-  ] },
-  { v: '12u', lines: [
-    'Attack and skill effects are prepared during loading; changing hero or companion in Free Roam shows a small circle.',
-    'Debug: enemies in the Performance test die and come back.',
-  ] },
-  { v: '12t', lines: [
-    'Debug: the Performance test now attacks and casts, and the Live readout also catches short stutters.',
-  ] },
-  { v: '12s', lines: [
-    'Debug: Live readout shows FPS while you play and keeps the three worst moments.',
-  ] },
-  { v: '12r', lines: [
-    'Debug: Performance test in Free Roam lists the FPS with one thing switched off at a time.',
-  ] },
-  { v: '12q', lines: [
-    'Free Roam: the Boar King now charges and throws his cleaver. Both can be dodged or parried.',
-    'Free Roam: below 30% HP he gets angry: faster, with shorter pauses.',
-  ] },
-  { v: '12p', lines: [
-    'Free Roam: the Boar King is bigger and sometimes leans in and runs at you.',
-    'Free Roam: arrows, knives and orbs passing behind a character are now hidden behind them.',
-  ] },
-  { v: '12o', lines: [
-    'Free Roam: a new Enemy setting, boss: the Boar King. Attack in the white flash to parry his heavy swing.',
-    'Free Roam: a Corvin pillar now damages a boss, without pulling him.',
-  ] },
-  { v: '12n', lines: [
-    'Free Roam: a new Enemy setting, stage: walk the road through three unaware groups, some on patrol.',
-    'Free Roam, two players: fixed walking enemies not animating properly for the friend.',
-  ] },
-  { v: '12m', lines: [
-    'Free Roam: the Heavy Goblin is now an Ogre.',
-    'Free Roam, two players: the friend now sees the wave number and the warning arrow.',
-  ] },
-  { v: '12l', lines: [
-    'Free Roam: a new Enemy setting, waves: three waves from the front, both sides, then a pincer.',
-    'Free Roam: the fast and hard Goblins are now a Satyr Raider and a Satyr Brute.',
-  ] },
-  { v: '12k', lines: [
-    'Free Roam: a new Enemy setting, camp. Enemies are unaware until they see you in front or hear you running behind.',
-    'Free Roam: hit an unaware enemy for an ambush: more damage and a stagger.',
-  ] },
-  { v: '12j', lines: [
-    'Arcs are gone from the main menu, Records, Achievements and the Guide.',
-    'Arc skills now sit in ETC and show only while Adventure is on.',
-    'Music: the battle themes are renamed.',
-  ] },
-  { v: '12i', lines: [
-    'Shop: now also sells every currency and material, at test prices.',
-  ] },
-  { v: '12h', lines: [
-    'Weapon and shield tiles now show their real look: design and rarity.',
-    'Equipping a weapon no longer changes what your hero holds. Each hero keeps their own weapon.',
-  ] },
-  { v: '12g', lines: [
-    'Gear no longer has an Arc: one rarity table for every drop, and weapons and shields drop in all 8 designs.',
-    'Gear expedition: each trip now brings Ore and Timber, sometimes with gear. New Drop pool button shows what can drop and the rates.',
-  ] },
-  { v: '12f', lines: [
-    'Free Roam: dashing now cancels your attack.',
-    'Free Roam Debug: try any melee weapon on a melee hero.',
-  ] },
-  { v: '12e', lines: [
-    'Free Roam: each melee weapon now has its own reach, area, speed and damage. The Blade Warden\u2019s spear reaches much further, in a thinner line, a little slower.',
-  ] },
-  { v: '12d', lines: [
-    'Free Roam: a melee companion\u2019s swing now catches the same area as yours.',
-  ] },
-  { v: '12c', lines: [
-    'Free Roam: with no enemy ahead, your next attack turns where you push, without letting go.',
-    'Smite now picks the strongest enemy, and Void Pillar the biggest group.',
-  ] },
-  { v: '12b', lines: [
-    'Free Roam: a new enemy, the Satyr Caster. He lines up and shoots an orb that bursts on whoever it touches: step up or down, or dash.',
+  { v: '12', t: 'Recap 12b to 12z', recap: true, lines: [
+    'Free Roam: the Boar King waits at the end of the stage. He charges, throws a cleaver and rages when low; parry or dodge him.',
+    'Free Roam: enemy settings camp, waves and stage, with unaware enemies, patrols and ambush hits.',
+    'Free Roam: new enemy the Satyr Caster, whose orb bursts on whoever it touches. Satyrs and an Ogre join the fights.',
+    'Free Roam: every melee weapon has its own reach, area, speed and damage.',
+    'Free Roam: dashing cancels your attack, and an attack with no enemy ahead turns where you push.',
+    'Free Roam: Smite picks the strongest enemy and Void Pillar the biggest group.',
+    'Free Roam: new hero bar, joystick and buttons, a boss bar, and a Menu panel over the game.',
+    'Free Roam: art and effects load first. Arrows, knives and orbs pass behind characters.',
+    'Gear has one rarity table, and weapons and shields drop in 8 designs that show on their tiles. Each hero keeps their own weapon look.',
+    'Gear expedition: each trip brings Ore and Timber, sometimes with gear. Drop pool shows what can drop.',
+    'Shop sells every currency and material at test prices.',
   ] },
   { v: '11', t: 'Recap 11a to 11z', recap: true, lines: [
     'Free Roam: smaller characters and enemies, so the road has more room. Big skills stay full size.',
@@ -146,102 +46,16 @@ const CHANGELOG = [
     'Knife Scout: a new Shadow Step. Archer, Scout and Warden have 3-star HP and ATK.',
     'Settings: Graphics High or Low.',
   ] },
-  { v: '10z', lines: [
-    'Corvin: Void Pillar ranks can be bought, with new icons. Rank 1 must be bought once.',
-    'Corvin: Mastery (Searing Void, Devour, Prey).',
-    'Corvin: 5 burn stacks now stay on an enemy; the next hit bursts them.',
-  ] },
-  { v: '10y', lines: [
-    'Corvin: Void Pillar and his pink slashes now burn. 5 stacks burst, also hitting enemies close by.',
-  ] },
-  { v: '10x', lines: [
-    'Behind the scenes: Void Pillar is rebuilt. It should play as before.',
-  ] },
-  { v: '10w', lines: [
-    'Behind the scenes: Smite is rebuilt. It should play as before.',
-  ] },
-  { v: '10v', lines: [
-    'Behind the scenes: Shadow Step is rebuilt. It should play as before.',
-  ] },
-  { v: '10u', lines: [
-    'Behind the scenes: Rush and Taunt are rebuilt. They should play as before.',
-  ] },
-  { v: '10t', lines: [
-    'Void Pillar no longer holds enemies: it drags them in, then slows them. Your pink attacks slow too.',
-  ] },
-  { v: '10s', lines: [
-    'Corvin has his skill, Void Pillar: it pulls enemies in, holds them and hits 10 times.',
-    'For 5 s after casting, his sword and slash turn pink.',
-  ] },
-  { v: '10r', lines: [
-    'Corvin has a longer sword. His dark slash now sweeps with the blade, from over his head down to his feet.',
-  ] },
-  { v: '10q', lines: [
-    'Corvin is playable: a 5-star assassin with a sword and a dark slash. You have him from the start. His skill is not in yet.',
-    'Night Auditor, his other costume, still comes from the Draw.',
-  ] },
-  { v: '10p', lines: [
-    'Debug menu: buttons are grouped and give much more.',
-  ] },
-  { v: '10o', lines: [
-    'Card Book is hidden while Adventure is off.',
-    'Behind the scenes: files sorted into folders.',
-  ] },
-  { v: '10n', lines: [
-    'Behind the scenes: the old Adventure now sits apart from the rest of the game. Nothing changes in play.',
-  ] },
-  { v: '10m', lines: [
-    'Behind the scenes: code tidied up. The game plays the same.',
-  ] },
-  { v: '10l', lines: [
-    'Free Roam: Goblin Archer arrows arc like yours and stick in the ground on a miss.',
-  ] },
-  { v: '10k', lines: [
-    'Free Roam: the 3rd Oracle’s basic attack is a lance of light.',
-    'The 3rd Oracle is 5 stars.',
-  ] },
-  { v: '10j', lines: [
-    'Free Roam: Blade Warden has a Taunt button and the Archer a Rush button.',
-    'Free Roam: Smite cooldown is 8 s.',
-    'Hero skill descriptions now describe Free Roam.',
-  ] },
-  { v: '10i', lines: [
-    'Judgement Smite: the straight orange bar beside the impact is now a jagged crack.',
-  ] },
-  { v: '10h', lines: [
-    'Free Roam: Knife Scout has a Shadow Step button. He hides for up to 3 s; attack to ambush with Shadow Step knives.',
-    'Free Roam: a combo hit now deals half the damage of the hit it follows.',
-  ] },
-  { v: '10g', lines: [
-    'Free Roam: the Judgement Smite has its hard rays of light back.',
-    'Free Roam: enemies around a Smite take half its damage, stun and debuffs.',
-    'Free Roam: Smite cooldown is 7 s. Judgement debuffs last 4.5 s.',
+  { v: '10', t: 'Recap 10a to 10z', recap: true, lines: [
+    'Corvin is playable: a 5-star assassin with a long sword and a dark slash. Night Auditor, his other costume, comes from the Draw.',
+    'Corvin’s skill, Void Pillar, drags enemies in, hits them 10 times and slows them. His sword then turns pink for 5 s.',
+    'Corvin burns enemies; 5 stacks stay until the next hit bursts them. He has Mastery and Void Pillar ranks.',
+    'Free Roam: Blade Warden has Taunt, the Archer Rush and Knife Scout Shadow Step.',
+    'The 3rd Oracle is 5 stars. Her basic attack is a lance of light.',
+    'Smite strikes with a flash and rays, stays where it was cast and does half damage at the edge. Judgement does double damage.',
     'Free Roam: Blinded enemies stumble around and swing where they think you are.',
-  ] },
-  { v: '10f', lines: [
-    '3rd Oracle: new Smite effects, one great strike with a flash and rays of light.',
-    'In Free Roam the Smite stays where it was cast, so enemies can walk out of it.',
-    'The Smite hits every enemy in its area in full. A Judgement Smite does double damage.',
-    'Skill Damage mastery: the separate Judgement Smite bonus is gone.',
-  ] },
-  { v: '10e', lines: [
-    'Free Roam: enemy arrows now glow red.',
-  ] },
-  { v: '10d', lines: [
-    'Free Roam: a new enemy, the Goblin Archer. He keeps his distance and shoots along your lane: step up or down, or dash.',
-  ] },
-  { v: '10c', lines: [
-    'Free Roam: Knife Scout and 3rd Oracle can be your companion. The Oracle casts Smite on her own.',
-    'Free Roam: the swap button is round again, with your companion\u2019s HP as a ring around it.',
-  ] },
-  { v: '10b', lines: [
-    'Free Roam: the swap button is now a bar with your companion’s face, name and HP.',
-    'Free Roam: the companion window moved to the left, under your HP.',
-  ] },
-  { v: '10a', lines: [
-    'Free Roam: on Attack your companion hunts enemies up to about a screen away, including ones that have not noticed you.',
-    'Free Roam: a small window shows your companion while he is off screen.',
-    'Free Roam: enemies can now attack your companion off screen.',
+    'Free Roam: new enemy the Goblin Archer. Step up or down, or dash, to dodge his arrows.',
+    'Free Roam: Knife Scout and 3rd Oracle can be your companion. A companion on Attack hunts nearby enemies.',
   ] },
   { v: '9', t: 'Recap 9a to 9z', recap: true, lines: [
     'Free Roam: live Goblins with three variants, which give chase, pick a target and warn before they strike.',

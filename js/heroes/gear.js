@@ -1,7 +1,7 @@
-// Gear: the item list, rarity, the stat maths and the equipment bag operations (add, equip, unequip, upgrade, dismantle, move from the loot bag).
+// Gear: the item list, rarity, the stat maths and the equipment bag operations (add, equip, unequip, upgrade, dismantle).
 // The Equip tab's gear screen (slots, bag grid, the item window) is in js/menus/gearpage.js.
-// Classic script, loaded after js/heroes/statmods.js and BEFORE js/adventure/adventure.js: heroBase() calls gearApply while the page loads, so this file must exist by then.
-// Only the data below runs at load; everything that reads S, T, run or hero() runs later, from handlers and the run. Numbers are placeholders (rules in GAME_DESIGN 5).
+// Classic script, loaded after js/heroes/domains.js and before js/core/stats.js: heroBase() calls gearApply while the page loads, so this file must exist by then.
+// Only the data below runs at load; everything that reads S, T or hero() runs later, from handlers. Numbers are placeholders (rules in GAME_DESIGN 5).
 
 const GSLOTS = ['weapon', 'off', 'head', 'armor', 'boots', 'acc'];
 const GSLOT_NAME = { weapon: 'Weapon', off: 'Off-hand', head: 'Head', armor: 'Armor', boots: 'Boots', acc: 'Accessory' };
@@ -136,20 +136,12 @@ function gearStats(it) {
 const gearPct = v => Math.round(v * 10000) / 100;
 const gearNum = s => GSTAT[s.stat].k === 'flat' ? String(s.stat === 'spd' ? statText('spd', s.v) : round1(s.v)) : gearPct(s.v) + '%';
 const gearLine = s => GSTAT[s.stat].k === 'flat' ? '+' + gearNum(s) + ' ' + GSTAT[s.stat].n : '+' + gearPct(s.v) + '% ' + GSTAT[s.stat].n + (GSTAT[s.stat].k.startsWith('blk') ? ' blocked' : s.stat === 'rgn' ? ' per turn' : '');
-const gearLines = it => gearStats(it).map(gearLine);
 const gearRar = r => RARITY[GRAR[r]];                                                     // { name, color, ... }
-const gearLootId = (id, r, d = 1, m) => 'g_' + id + '_' + r + (d > 1 ? '_' + d : '') + (m ? '_' + m : '');
 const gearFams = h => {                  // the families a hero may use: his weapon families (h.fams), one role off-hand (the Shield when he holds one, else ROLES.off) and the Charm
   const r = ROLES[h.role] || {}, sh = h.shield != null ? h.shield : r.shield;      // a hero's own `shield` overrides the role
   return (h.fams || []).concat(sh ? 'shield' : r.off || [], 'charm');
 };
 const gearUse = (h, id) => !GEAR[id].fam || gearFams(h).includes(GEAR[id].fam);
-
-// In the loot bag gear is an entry of kind 'gear' (one per item and rarity), so it stacks and shows like any loot but has no sell / scrap / discard.
-for (const id in GEAR) for (let r = 0; r < GRAR.length; r++) for (let d = 1; d <= (GEAR[id].base && r < 3 ? 0 : gearHasD(id) ? GDESIGNS : 1); d++) for (const m of id === 'lucky_charm' ? ['', 'hp', 'atk', 'def'] : ['']) {
-  LOOT[gearLootId(id, r, d, m)] = { name: GEAR[id].name + ' (' + gearRar(r).name + ')', icon: gearIcon(id, r, r, d), kind: 'gear', gear: Object.assign({ id, r, d }, m && { m }), v: d > 1 || !!m,      // v = a variant (the debug loot list skips these)
-    info: [GSLOT_NAME[GEAR[id].slot], GEAR[id].fam, gearDesignTxt({ id, d })].filter(x => x).join(' · ') + '. Moves to your equipment when the run ends.<br>' + gearLine(gearStats({ id, r, m })[0]) + '<br>Its small stats are rolled when it moves to your equipment.' };
-}
 
 // Adds gear and the other permanent bonuses of hero h to p (his stats after level and upgrades); b0 = his level 1 stats. Called at the end of heroBase().
 // ATK, Magic Power and HP: (level value + flat) x (1 + gear % + collection %). The point stats (atkf, hpf) are flat, a share of b0.
@@ -186,8 +178,8 @@ function gearApply(p, h, b0) {
 // A bag stack holds n copies of one item; c = the small stats of each copy ([stat, stat, stat], or null for a copy from before the rolls). A worn item keeps its own s.
 // m = the Charm's rolled group, u = upgrade level, o = see gearOrigin.
 // One item per bag square (entries keep the old stack shape with n = 1; gearNorm splits old stacks). equipSlots() squares (T.EQUIP_SLOTS at first, bigger with gearGrow). it.l = 1: locked, cannot be dismantled.
-const GEAR_LOCK = 'Gear can only be changed between runs.', GEAR_FULL = 'Your equipment bag is full.';
-// Bag size: T.EQUIP_SLOTS at first, +T.EQUIP_STEP slots for each extension bought with coins (S.eqBuy = how many), at most T.EQUIP_MAX. Any time, also in a run. [DRAFT prices]
+const GEAR_FULL = 'Your equipment bag is full.';
+// Bag size: T.EQUIP_SLOTS at first, +T.EQUIP_STEP slots for each extension bought with coins (S.eqBuy = how many), at most T.EQUIP_MAX. Any time. [DRAFT prices]
 const GBAG_PRICE = [1000, 5000, 10000];
 const equipSlots = () => Math.min(T.EQUIP_MAX, T.EQUIP_SLOTS + T.EQUIP_STEP * (S.eqBuy || 0));
 const equipNext = () => (S.eqBuy || 0) < GBAG_PRICE.length && equipSlots() < T.EQUIP_MAX ? GBAG_PRICE[S.eqBuy || 0] : 0;      // the price of the next extension, 0 = as big as it gets
@@ -220,7 +212,6 @@ function gearTake(i, j = 0) { const s = S.gear.bag[i]; s.c.splice(j, 1); s.n--; 
 // the three actions return '' when they worked, else the text to show
 function gearEquip(h, i, j = 0) {                      // copy j of bag stack i onto hero h; what was in that slot goes back to the bag
   gearNorm();
-  if (run) return GEAR_LOCK;
   const s = S.gear.bag[i]; if (!s) return '';
   if (!gearUse(h, s.id)) return h.name + ' cannot use this.';
   const it = gearCopy(s, j), eq = S.gear.eq[h.id] = S.gear.eq[h.id] || {}, sl = GEAR[s.id].slot, old = eq[sl];
@@ -229,7 +220,6 @@ function gearEquip(h, i, j = 0) {                      // copy j of bag stack i 
   eq[sl] = it; return '';
 }
 function gearUnequip(h, sl) {
-  if (run) return GEAR_LOCK;
   const eq = S.gear.eq[h.id] || {}, it = eq[sl]; if (!it) return '';
   if (!gearPut(it)) return GEAR_FULL;
   delete eq[sl]; return '';
@@ -238,7 +228,6 @@ function gearUnequip(h, sl) {
 const gearCost = it => gearU(it) >= GUP_MAX ? null : { k: gearStone(it.r), n: gearU(it) + 1, sh: it.r === 3 && gearU(it) === GUP_MAX - 1 ? GSHARD_COST : 0 };
 function gearUpgrade(h, sel) {          // returns { err } or { sel } (where the item is now)
   gearNorm();
-  if (run) return { err: GEAR_LOCK };
   const st = sel.slot ? null : S.gear.bag[sel.i], src = sel.slot ? (S.gear.eq[h.id] || {})[sel.slot] : st && gearCopy(st, sel.j || 0);
   const c = src && gearCost(src); if (!c) return { err: '' };
   if (stones(c.k) < c.n) return { err: 'You need ' + c.n + ' ' + GSTONE[c.k] + '.' };
@@ -258,21 +247,12 @@ function gearUpgrade(h, sel) {          // returns { err } or { sel } (where the
 }
 function gearDismantle(i, j = 0) {          // a bag copy only; returns '' when it worked
   gearNorm();
-  if (run) return GEAR_LOCK;
   const s = S.gear.bag[i]; if (!s) return '';
   if (s.l) return 'This item is locked.';
   const got = GDIS[s.r]; collScan(); gearTake(i, j);
   for (const k in got) S[k] = (S[k] || 0) + got[k];
   while (frags() >= GFRAG) { S.frags -= GFRAG; S.reforge = reforge() + 1; }
   return '';
-}
-function gearMigrate() {          // old saves: a Magical item (rarity 4) is a Legendary +5 now; called once the save is loaded
-  gearNorm();
-  for (const s of S.loot || []) s.id = s.id.replace(/^(g_.+_[0-3])_([1-8])_[0-7](?=$|_)/, (m, base, d) => base + (d > 1 ? '_' + d : ''));      // loot bag ids of older saves
-  const fix = it => { if (!it || it.r !== 4) return; it.r = 3; it.u = GUP_MAX; if (it.o === 3) delete it.o; };
-  S.gear.bag.forEach(fix); Object.values(S.gear.eq).forEach(e => Object.values(e).forEach(fix));
-  Object.values(S.gear.pre || {}).forEach(p => p.forEach(e => e && Object.values(e).forEach(fix)));
-  gearNorm();
 }
 // ---------- swapping: a small stat, or (i = -1) a Legendary's second main, for another stat of the item's pool ----------
 function gearSwapList(it, i) {          // what stat i can become
@@ -282,7 +262,6 @@ function gearSwapList(it, i) {          // what stat i can become
 // sel = { slot } (worn) or { i, j } (copy j of a bag stack). Returns { err } or { sel }.
 function gearSwap(h, sel, i, stat) {
   gearNorm();
-  if (run) return { err: GEAR_LOCK };
   const st = sel.slot ? null : S.gear.bag[sel.i], src = sel.slot ? (S.gear.eq[h.id] || {})[sel.slot] : st && gearCopy(st, sel.j || 0);
   if (!src || i >= gearOpen(src.r) || !gearSwapList(src, i).includes(stat)) return { err: '' };
   const cost = i < 0 ? GSWAP.main : GSWAP.cost;
@@ -293,17 +272,7 @@ function gearSwap(h, sel, i, stat) {
   return { sel };
 }
 
-// When a run ends (win, defeat, abandon) the gear of the loot bag moves to the equipment bag. What does not fit stays in the loot bag. Returns a note (html) for the end window, '' when everything moved.
-// A Boss Challenge moves nothing.
-function gearHome() {
-  if (chal || !S.loot.some(s => LOOT[s.id] && LOOT[s.id].kind === 'gear')) return '';
-  let left = 0;
-  for (const s of S.loot) { const f = LOOT[s.id]; if (!f || f.kind !== 'gear') continue; s.n -= gearAdd(f.gear.id, f.gear.r, s.n, f.gear.r, f.gear.d, f.gear); left += s.n; }
-  S.loot = S.loot.filter(s => s.n > 0); renderLoot(); if (typeof renderGear === 'function') renderGear(); save();
-  return left ? '<br>' + left + ' gear stays in your loot bag: your equipment bag is full.' : '';
-}
-
-// ---------- drops (the Expedition, and the adventure) ----------
+// ---------- drops (the Expedition) ----------
 const GEAR_DROP = [70, 22, 7, 1];          // Common, Rare, Epic, Legendary in % [placeholders]
 const gearDropPool = () => gearBaseIds();          // every item drops, even one no hero can use; each is equally likely (GAME_DESIGN 5)
 function rollGear() {          // one random piece of gear: { id, r, d?, m? }
@@ -313,10 +282,4 @@ function rollGear() {          // one random piece of gear: { id, r, d?, m? }
   if (d > 1) g.d = d;
   if (g.id === 'lucky_charm') { const m = Object.keys(GCHARM)[Math.floor(Math.random() * 4)]; if (m !== 'crit') g.m = m; }
   return g;
-}
-function findGear(p) {            // a piece of gear with chance p into the loot bag; returns the log text, '' when nothing dropped (a Boss Challenge drops nothing)
-  if (chal || Math.random() >= p) return '';
-  const g = rollGear(), put = addLoot(gearLootId(g.id, g.r, g.d, g.m), 1);
-  if (put) Scene.float('+gear', gearRar(g.r).color, 'hero');
-  return put ? 'You found ' + GEAR[g.id].name + ' (' + gearRar(g.r).name + ').' : 'You found gear, but your loot bag is full.';
 }

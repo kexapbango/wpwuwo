@@ -1,5 +1,5 @@
 // ETC page (BD2's ETC): a lobby hero's art on the left, long buttons on the right. The Menu icon of the main menu opens it through the hidden tab #tEtc (page p-etc; title and back arrow come from mainmenu.js).
-// Rows open what the old Menu list held (Stats, Card Book, Settings, Boss Challenge), the Glossary as the Guide, the Account window, a Gift Code window and Credits.
+// Rows open what the old Menu list held (Stats, Settings), the Glossary as the Guide, the Account window, a Gift Code window and Credits.
 // Gift codes: CODES (placeholders) -> a mail with the reward; S.codes = the codes already used.
 // Classic script, loaded after js/menus/inbox.js; lobbyArt (js/menus/lobby.js) and sendMail (js/menus/inbox.js) are called only when a row or the page needs them.
 (function () {
@@ -10,9 +10,6 @@
     ['achv', 'Achievement', 'M7 4h10v5a5 5 0 01-10 0zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3M12 14v4M8 20h8'],
     ['music', 'BGM', 'M9 18V6l11-2v12M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z'],
     ['stats', 'Stats', 'M5 20V11M12 20V4M19 20v-6'],
-    ['book', 'Card Book', 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14'],
-    ['chal', 'Boss Challenge', 'M5 19L17 7M14 4h6v6M4 20l3-1-2-2z'],
-    ['skills', 'Arc skills', 'M12 3l2.5 6 6.5.5-5 4.3 1.6 6.4-5.6-3.5-5.6 3.5 1.6-6.4-5-4.3 6.5-.5z'],
     ['set', 'Setting', 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2l2 3 3.5-.5.5 3.5 3 2-2 3 .5 3.5-3.5.5-2 3-3-2-3 2-2-3-3.5-.5.5-3.5-2-3 3-2 .5-3.5L10 5z'],
     ['acct', 'Account', 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 20a8 6 0 0116 0z'],
     ['credits', 'Credits', 'M12 3l2.5 5.5 6 .7-4.4 4.1 1.2 6-5.3-2.9-5.3 2.9 1.2-6L3.5 9.2l6-.7z'],
@@ -24,7 +21,7 @@
   pg.innerHTML = `<img class="eArt" alt=""><div class="eList">${ROWS.map(r => `<button class="eRow" data-r="${r[0]}">${ic(r[2])}<i></i><span>${r[1]}</span></button>`).join('')}</div>`;
   $('p-shop').before(pg);
   const art = () => { const im = pg.querySelector('.eArt'), src = portrait('shopkeeper_sundress'); if (im.getAttribute('src') !== src) im.src = src; };
-  const sync = () => { if (pg.classList.contains('on')) art(); pg.querySelector('[data-r="chal"]').classList.toggle('off', !advOn()); pg.querySelector('[data-r="skills"]').style.display = advOn() ? '' : 'none'; };
+  const sync = () => { if (pg.classList.contains('on')) art(); };
   $('tEtc').addEventListener('click', sync); setInterval(sync, 500);
 
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'codeOv';
@@ -51,9 +48,6 @@
     achv: () => $('tAchv').click(),
     music: () => { window.bgmFrom = 'etc'; $('tMusic').click(); },
     stats: () => $('mStat').click(),
-    book: () => $('mBook').click(),
-    chal: () => $('mChal').click(),
-    skills: () => document.querySelector('.tab[data-p="skills"]').click(),
     set: () => $('mSet').click(),
     acct: () => Account.open(),      // js/core/account.js, loaded later
     credits: () => { window.bgmCredits = true; message('Credits', `<b>Wanderblade</b><br>Build ${VER}`).then(() => { window.bgmCredits = false; }); },

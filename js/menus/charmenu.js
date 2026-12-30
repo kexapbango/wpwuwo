@@ -14,7 +14,7 @@
   const heroStars = h => window.costumeStars ? costumeStars(costumeOf(h)) : 3;
   const ATK = { phys: 'atk', mag: 'mp' }, ATK_N = { phys: 'Physical', mag: 'Magic' };
   const atkIcon = a => window.statIcon ? statIcon(ATK[a]) : '';
-  const tagOf = h => h.ph ? (heroOwned(h) ? '' : 'Not owned') : heroAway(h) ? 'Away' : run && h.id === hero().id ? 'On a run' : '';
+  const tagOf = h => h.ph ? (heroOwned(h) ? '' : 'Not owned') : heroAway(h) ? 'Away' : '';
 
   // The domain, attack-type and search bar, shared with the Collection books (window.heroFilter). Each bar keeps its own picks; empty = every hero.
   function heroFilter(bar, change, mid = '') {          // mid = extra buttons before the search

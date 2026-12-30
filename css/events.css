@@ -188,7 +188,7 @@ body.home .tab[data-p="event"], body.home .tab[data-p="mission"] { position:rela
 .avList { position:absolute; left:36%; right:7.5%; top:5em; bottom:3.5em; overflow-y:auto; display:flex; flex-direction:column; gap:.6em; scrollbar-width:thin; scrollbar-color:#fff4 transparent; }
 .avNone { margin:2em 0; text-align:center; color:#8b909c; }
 .avRow { flex:none; display:flex; align-items:center; gap:.9em; min-height:6.2em; padding:0 1em 0 .6em; border-radius:.4em; background:#ffffff14; }
-.avRow.dim, .avRow.got { opacity:.55; }
+.avRow.got { opacity:.55; }
 .avRib { position:relative; align-self:stretch; flex:none; width:4.4em; margin-top:-.1em; padding:0; border:0; display:grid; place-items:center; color:#fff; cursor:pointer; background:linear-gradient(#6a3a9a, #3c1d5e); clip-path:polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%); }
 .avRow { --ring:#a45cff; } .avRow.t { --ring:#ff5a5a; }
 .avRow.t .avRib { background:linear-gradient(#b3161c, #5e0a0e); }

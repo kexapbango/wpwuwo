@@ -90,7 +90,7 @@ function drawGear() {
   if (gSel.slot) it = (S.gear.eq[h.id] || {})[gSel.slot];
   else { const s = S.gear.bag[gSel.i]; if (s) { gSel.j = Math.min(gSel.j || 0, s.n - 1); it = gearCopy(s, gSel.j); } }
   if (!it) return closeGear();
-  const worn = !!gSel.slot, can = !run, cost = gearCost(it), slot = GEAR[it.id].slot, rar = gearRar(it.r);
+  const worn = !!gSel.slot, cost = gearCost(it), slot = GEAR[it.id].slot, rar = gearRar(it.r);
   drawGearPic(it); $('gPic').style.filter = $('gImg').style.filter = gearTint(it.id); $('gImg').style.display = $('gPic').style.display === 'none' ? '' : 'none'; $('gImg').src = gearIcon(it.id, it.r, gearLook(it), gearD(it)) + '?v=' + VER;
   $('gPick').innerHTML = ''; $('gSlotIc').src = gSlotSrc(slot); $('gArt').classList.toggle('leg', it.r === 3);
   $('gTitle').innerHTML = `${GEAR[it.id].name} <em style="color:${rar.color}">${rar.name}</em>`;
@@ -98,14 +98,14 @@ function drawGear() {
   $('gSub').insertAdjacentHTML('beforeend', ` <button class="gsw glock${it.l ? ' on' : ''}" data-lock="1" aria-pressed="${!!it.l}">${GLOCK} ${it.l ? 'Locked' : 'Lock'}</button>`);
   const all = gearStats(it), main = all[0], base = gearMain(it.id, it, 0), gain = main.v - base.v;
   const mainTxt = `${GSTAT[main.stat].n}${GSTAT[main.stat].k.startsWith('blk') ? ' blocked' : ''} ${gearNum(base)}` + (it.u ? ` <em>+${gearNum({ stat: main.stat, v: gain })}</em>` : '');
-  const sec = all.find(s => s.m2), secTxt = sec ? `<p class="gmain">${GSTAT[sec.stat].n} ${gearNum(sec)}${can ? ' <button class="gsw" data-i="-1" aria-label="Swap the second main stat">⇄</button>' : ''}</p>` : '';
+  const sec = all.find(s => s.m2), secTxt = sec ? `<p class="gmain">${GSTAT[sec.stat].n} ${gearNum(sec)} <button class="gsw" data-i="-1" aria-label="Swap the second main stat">⇄</button></p>` : '';
   $('gInfo').innerHTML = `<h4>Basic Attributes${it.u ? ` <b>+${it.u}</b>` : ''}</h4><p class="gmain">${mainTxt}</p>${secTxt}<h4>Option <button class="gsw ghelp" data-help="1" aria-label="Help">?</button></h4>` +
     (gHelp ? '<small>Options are the item’s small stats. Rarity sets how many are open. ⇄ swaps a stat for another of this item’s pool.</small>' : '') +
-    all.slice(sec ? 2 : 1).map((s, i) => `<p>${gearLine(s)}${can ? ` <button class="gsw" data-i="${i}" aria-label="Swap this stat">⇄</button>` : ''}</p>`).join('');
-  $('gErr').textContent = gNote || (can ? '' : GEAR_LOCK);
-  $('gDis').style.display = worn ? 'none' : ''; $('gDis').disabled = !can || !!it.l; $('gDisT').textContent = worn ? '' : it.l ? 'Locked: cannot be dismantled.' : 'Dismantle gives ' + gearGain(it.r);
+    all.slice(sec ? 2 : 1).map((s, i) => `<p>${gearLine(s)} <button class="gsw" data-i="${i}" aria-label="Swap this stat">⇄</button></p>`).join('');
+  $('gErr').textContent = gNote || '';
+  $('gDis').style.display = worn ? 'none' : ''; $('gDis').disabled = !!it.l; $('gDisT').textContent = worn ? '' : it.l ? 'Locked: cannot be dismantled.' : 'Dismantle gives ' + gearGain(it.r);
   $('gUp').style.display = cost ? '' : 'none'; $('gCost').textContent = '';
-  if (cost) { $('gUp').disabled = !can || stones(cost.k) < cost.n || shards() < cost.sh; $('gUp').textContent = `Upgrade to +${cost.n}`;
+  if (cost) { $('gUp').disabled = stones(cost.k) < cost.n || shards() < cost.sh; $('gUp').textContent = `Upgrade to +${cost.n}`;
     $('gCost').textContent = `Next: ${gearNum(gearMain(it.id, it, cost.n))}. Costs ${cost.n} ${cost.n > 1 ? GSTONE[cost.k] : GSTONE[cost.k].slice(0, -1)} (you have ${stones(cost.k)})${cost.sh ? `, ${cost.sh} Aether Shard (you have ${shards()})` : ''}`; }
 }
 const gearGain = r => Object.entries(GDIS[r]).map(([k, n]) => n + ' ' + (GSTONE[k] || (n > 1 ? 'Reforge fragments' : 'Reforge fragment'))).join(', ');
@@ -236,7 +236,6 @@ function presetOpen(n) {
   o.classList.add('on'); SFX('open_001');
 }
 function presetEquip(h, e) {          // put the preset's copies on the hero; what the bag lacks stays as it is and is named
-  if (run) return GEAR_LOCK;
   const eq = S.gear.eq[h.id] = S.gear.eq[h.id] || {}, miss = []; let note = '';
   for (const sl of GROW) {
     const want = e[sl];
@@ -313,7 +312,6 @@ function gearUpMany(h, sels) {          // raise the lowest item first, one leve
 }
 async function upMany(worn) {
   const h = gH(), sels = worn ? Object.keys(S.gear.eq[h.id] || {}).map(slot => ({ slot })) : [...$('gGrid').querySelectorAll('.gi[data-i]')].map(c => ({ i: +c.dataset.i }));
-  if (run) return gMsg(GEAR_LOCK);
   if (!sels.length) return gMsg('Nothing to upgrade.');
   if (!(await ask(worn ? 'Upgrade equipped gear?' : 'Upgrade all?', `Spends stones on ${sels.length} ${worn ? 'worn' : 'shown'} items, lowest level first, until they run out. Aether Shards are not used.`, 'Upgrade'))) return;
   const n = gearUpMany(h, sels); gTap = null; renderGear(); showStats(); save(); SFX(n ? 'click_001' : 'back_001'); gMsg(n ? n + ' upgrades done.' : 'Not enough stones, or all at the limit.');

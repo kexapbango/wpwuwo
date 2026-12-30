@@ -4,7 +4,8 @@
 (function () {
   const NAME = 'Wanderer';
   const FULL = ['ph_marug', 'ph_gmd2', 'ph_rain2', 'ph_robot2'];      // art that is not a standing figure: shown whole instead of cropped hips-up
-  const REGION = { mimic: 'marsh', ranger1: 'village', ranger2: 'village', ranger3: 'village', dark_oracle3: 'academy', ph_astro: 'academy', ph_blood: 'academy', ph_gmd: 'desert', ph_debala: 'highcliff', ph_carni: 'grove', ph_ronin: 'thunder', ph_fox: 'shrine', ph_raven: 'castle', ph_hollow: 'castle', ph_marug: 'cave', ph_scholar: 'academy', ph_rain: 'grove', ph_alch: 'academy', ph_nun: 'village', ph_sister: 'village', ph_robot: 'highcliff', ph_hare: 'village' };      // hero id -> region backdrop name (assets/ui/region_<name>); a hero not listed keeps the hall
+  const REGION = { ranger1: 'village', ranger2: 'village', ranger3: 'village', dark_oracle3: 'academy', ph_astro: 'academy', ph_blood: 'academy', ph_gmd: 'desert', ph_debala: 'highcliff', ph_carni: 'grove', ph_ronin: 'thunder', ph_fox: 'shrine', ph_raven: 'castle', ph_hollow: 'castle', ph_marug: 'cave', ph_scholar: 'academy', ph_rain: 'grove', ph_alch: 'academy', ph_nun: 'village', ph_sister: 'village', ph_robot: 'highcliff', ph_hare: 'village' };      // hero id -> region backdrop name (assets/ui/region_<name>); a hero not listed keeps the hall
+  HEROES.forEach(h => h.region && (REGION[h.id] = h.region));
   const find = id => allHeroes().find(h => h.id === id);
   const artAt = (h, c) => portrait(cosArt(h, costumesOf(h)[Math.min(c || 0, costumesOf(h).length - 1)]));
   const spec = v => { const h = v && find(v.h); return h && owns(h, v.c || 0) ? { h, c: v.c || 0 } : null; };

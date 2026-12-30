@@ -1,5 +1,5 @@
 // Menu button, Stats window, Settings, Glossary windows.
-// Classic script, loaded after js/adventure/adventure.js: shares its globals (S, T, run, $, Scene, ...). Everything here runs after the core file has loaded.
+// Classic script, shares the globals of the core files (S, T, $, ...). Everything here runs after the core file has loaded.
 // Glossary (Step 4d-4b)
 let gloSel = 0;
 function gloShow(k) {
@@ -11,27 +11,9 @@ $('gloList').onclick = e => { const b = e.target.closest('.gt'); if (b) { gloSho
 document.querySelectorAll('.gloBtn').forEach(b => b.onclick = openGlossary); $('gloClose').onclick = () => { $('gloOv').classList.remove('on'); SFX('close_001'); };
 
 // Menu + full stat view (Step 4d-8a)
-const DT_NAME = { phys: 'Physical', mag: 'Magical', hyb: 'Hybrid' };
-function abilLines(e) {
-  const a = e.abil || {}, l = [], pc = x => Math.round(x * 100) + '%';
-  if (a.heavy) l.push(`<b>Heavy blow</b>: every ${a.heavy.every}th round its first hit does ${a.heavy.mul}x damage.`);
-  if (a.enrage) l.push(`<b>Enrage</b>: below ${pc(a.enrage.at)} HP its ATK rises by ${pc(a.enrage.atk)}${a.enrage.spd ? `, its Speed by ${a.enrage.spd}` : ''}${a.enrage.steal ? ` and it heals for ${pc(a.enrage.steal)} of the damage it deals` : ''}.`);
-  if (a.minions) l.push(`<b>Backup</b>: calls helpers at ${a.minions.at.map(x => pc(x)).join(' and ')} HP.`);
-  if (e.pack) l.push('<b>Pack</b>: fights with helpers at its side.');
-  return l;
-}
-function statViews() {       // [{tab, title, sub(), html(), extra}] for you, each ally and the enemy
-  const v = [], p = stats(), h = hero(), r = run;
-  v.push({ tab: 'You', title: h.name, sub: () => `HP ${Math.max(0, Math.ceil(S.hp == null ? p.maxhp : S.hp))}/${p.maxhp}${r ? ' · Level ' + r.lv : ''} · Threat ${r1(p.threat)}${domsOf(h).length ? ' · ' + domNames(h) : ''}`, html: () => statSheet(fightStatsNow(), h, true), extra: [] });
-  const al = curFoe ? curTeam : (r && r.comp && r.comp.hp > 0 ? [{ comp: true, def: ALLIES.meadow, hp: r.comp.hp, max: r.comp.max, atk: 0, df: viewStats(p).def, mdf: viewStats(p).mdef, v: r.comp.v }] : []);
-  for (const a of al) {
-    const vr = a.comp && ARCSK.meadow.vars[a.v || 0], vn = vr ? (typeof vr === 'string' ? vr : vr.n || vr.name || '') : '';
-    v.push({ tab: a.def.name, title: a.def.name + (vn ? ' · ' + vn : ''), sub: () => `HP ${Math.max(0, Math.ceil(a.hp))}/${a.max}${a.down ? ' · down' : ''} · Threat ${r1(a.def.threat)}`,
-      html: () => statSheet({ maxhp: a.max, atk: a.atk, mp: 0, def: a.df, mdef: a.mdf, spd: a.spd || 100 }, null, true), extra: a.comp ? ['<b>Companion</b>: no attack of his own; he takes hits for you.'] : [] });
-  }
-  if (curFoe) { const e = curFoe;
-    v.push({ tab: e.name, title: e.name, sub: () => `HP ${Math.max(0, Math.ceil(e.hp))}/${e.maxhp} · ${DT_NAME[e.dtype] || 'Physical'} damage${domsOf(e).length ? ' · ' + domNames(e) : ''}`,
-      html: () => statSheet({ maxhp: e.maxhp, atk: e.dtype === 'mag' ? 0 : e.atk, mp: e.dtype === 'phys' || !e.dtype ? 0 : e.atk, def: e.def, mdef: e.mdef == null ? e.def : e.mdef, combo: e.combo || 0, resil: e.resil || 0, eres: e.eres || 0, steal: e.steal || 0, spd: e.spd || 100 }, null, true), extra: abilLines(e) }); }
+function statViews() {       // [{tab, title, sub(), html(), extra}] for your hero
+  const v = [], p = stats(), h = hero();
+  v.push({ tab: 'You', title: h.name, sub: () => `HP ${Math.round(p.maxhp)} · Threat ${r1(p.threat)}${domsOf(h).length ? ' · ' + domNames(h) : ''}`, html: () => statSheet(stats(), h, true), extra: [] });
   return v;
 }
 let stView = 0;
@@ -45,14 +27,8 @@ function renderStatView(keep) {
 function openStats(i) { stView = i || 0; renderStatView(); $('statOv').classList.add('on'); SFX('open_001'); }
 $('stClose').onclick = () => { $('statOv').classList.remove('on'); SFX('close_001'); };
 setInterval(() => { if ($('statOv').classList.contains('on')) { const open = document.querySelector('#stBody .stip'); renderStatView(!!open); } }, 500);
-$('cv').addEventListener('click', e => {         // tap the enemy (right) or yourself / an ally (left) for the full stat view
-  if (!run || document.body.classList.contains('cut') || (mode !== 'run' && !curFoe)) return; const r = $('cv').getBoundingClientRect(), x = (e.clientX - r.left) / r.width, vs = statViews();
-  if (x > .5) { if (curFoe) openStats(vs.length - 1); } else openStats(x < .2 && vs.length > (curFoe ? 2 : 1) ? 1 : 0);
-});
 const menuClose = () => $('menuDd').classList.remove('on');
-$('menuBtn').onclick = e => { e.stopPropagation(); $('mChal').classList.toggle('off', S.arc < 1 || !!run || !advOn()); $('menuDd').classList.toggle('on'); SFX('click_001'); };
-document.addEventListener('click', e => { if (!e.target.closest('#menuDd, #menuBtn')) menuClose(); });
-$('mBag').onclick = () => { menuClose(); bagSel = -1; renderBag(); $('bagOv').classList.add('on'); SFX('open_001'); };      // just a window: the run is not paused, but CONTINUE is covered
+document.addEventListener('click', e => { if (!e.target.closest('#menuDd')) menuClose(); });
 $('mGlo').onclick = () => { menuClose(); openGlossary(); };
 $('mSet').onclick = () => { menuClose(); $('setOv').classList.add('on'); SFX('open_001'); };
 $('mStat').onclick = () => { menuClose(); openStats(0); };

@@ -1,10 +1,10 @@
 // Gear expedition: send one hero out alone; after T.EXP_SEC he comes back with gear for the equipment bag (works while the app is closed: it runs on a timestamp).
-// Classic script, loaded after js/menus/bags.js: shares its globals (S, T, run, $, HEROES, GEAR, rollGear, gearAdd, ...). The window is #expOv, opened from the menu entry #mExp.
+// Classic script, loaded after js/core/ui.js: shares its globals (S, T, run, $, HEROES, GEAR, rollGear, gearAdd, ...). The window is #expOv, opened from the menu entry #mExp.
 // S.exp = null | { hero: id, end: ms timestamp, found: null | [{ id, r, d?, m? }], mats: null | { ore, timber } }. One trip at a time. found and mats are rolled when he is first seen back; gear that does not fit in the bag waits in found.
 if (S.exp === undefined) S.exp = null;
 const expLeft = () => S.exp ? Math.max(0, S.exp.end - Date.now()) : 0;
 const expBack = () => !!S.exp && expLeft() === 0;
-const heroAway = (h = hero()) => !!S.exp && S.exp.hero === h.id && expLeft() > 0;      // an away hero cannot start a run or a Boss Challenge
+const heroAway = (h = hero()) => !!S.exp && S.exp.hero === h.id && expLeft() > 0;
 const EXP_MATN = { ore: 'Ore', timber: 'Timber' };
 function expFound() {              // the finds of a finished trip (rolled once, gear and materials)
   if (!S.exp.found) {
@@ -15,7 +15,7 @@ function expFound() {              // the finds of a finished trip (rolled once,
   return S.exp.found;
 }
 function expSend(hid) {
-  if (S.exp || (run && hid === S.hero)) return;      // one trip at a time; the hero on the road cannot leave
+  if (S.exp) return;      // one trip at a time
   S.exp = { hero: hid, end: Date.now() + T.EXP_SEC * 1000, found: null }; save();
 }
 function expCollect() {            // finds go into the equipment bag; what does not fit stays for later. Returns the note ('' = all taken)
@@ -43,8 +43,8 @@ function drawExp() {
   const hs = HEROES.filter(h => !h.legacy), away = S.exp && HEROES.find(h => h.id === S.exp.hero);
   let info = '', btns = '', go = false;
   if (!S.exp) {
-    info = `Send one hero out alone for ${Math.round(T.EXP_SEC / 60)} minutes. He comes back with materials and sometimes gear, but cannot adventure while he is away.`;
-    btns = hs.map(h => `<button class="cbtn yellow" data-h="${h.id}"${run && h.id === S.hero ? ' disabled' : ''}>Send ${h.name}${run && h.id === S.hero ? ' (on the road)' : ''}</button>`).join('');
+    info = `Send one hero out alone for ${Math.round(T.EXP_SEC / 60)} minutes. He comes back with materials and sometimes gear.`;
+    btns = hs.map(h => `<button class="cbtn yellow" data-h="${h.id}">Send ${h.name}</button>`).join('');
   } else if (!expBack()) {
     const s = Math.ceil(expLeft() / 1000); info = `${away.name} is away. Back in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}.`;
   } else {

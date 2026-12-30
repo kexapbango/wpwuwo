@@ -1,17 +1,8 @@
 // Mastery (GAME_DESIGN 2, Mastery stats; ARCHITECTURE 2): the hero's three specials as three arms of 5 nodes. One per hero, active in every costume.
-// Loaded after js/heroes/potential.js (uses potPath, potRing, potSvg) and BEFORE js/adventure/adventure.js (mstMig runs while the page loads).
-// Saved as levels, the same as before: S.up[heroId][special] = { b, u }, a node = MST_LV levels, so UP_SPECIAL (js/data.js) still does the numbers.
+// Loaded after js/heroes/potential.js (uses potPath, potRing, potSvg) and before js/core/save.js.
+// Saved as levels: S.up[heroId][special] = { b, u }, a node = MST_LV levels, so UP_SPECIAL (js/data/upgrades.js) still does the numbers.
 const MST_LV = 2, MST_N = 5, MST_COST = [64, 80, 100, 125, 157];       // coins for node 1..5 of an arm [DRAFT]
 const mstNodes = (h, k) => Math.floor(upOf(h.id, k).u / MST_LV);
-function mstMig() {                                                     // bought specials: 2 levels = 1 free node, an odd level is refunded, everything is on
-  if (S.mstMig) return;
-  for (const u of Object.values(S.up)) for (const k in UP_SPECIAL) if (u[k]) {
-    let b = u[k].b;
-    if (b % MST_LV) { b--; S.coins += Math.round(UP_COST.special.base * Math.pow(UP_COST.special.grow, b)); }
-    u[k] = { b, u: b };
-  }
-  S.mstMig = 1;
-}
 function mstBuy(h, k) {                                                 // the next node of an arm; '' when it worked, else why not
   const n = mstNodes(h, k);
   if (n >= MST_N) return 'This arm is full.';

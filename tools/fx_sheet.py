@@ -2,7 +2,7 @@
 """Render a pixelfx effect with node, depixelate it and pack it as one sprite sheet for the game.
 usage: python3 tools/fx_sheet.py <pixelfx dir> <effect id e.g. fire/campfire> <out.png> [--step 2] [--scale 2] [--crop x0,y0,x1,y1]
 Depixelate = scale2x twice, Lanczos down (premultiplied), light blur, soft alpha re-threshold; then crop, keep every <step>th frame, quantize.
-Needs node (for pixelfx), numpy, Pillow. Prints the frame size / columns / count to put in the game code (FX in js/scene/scene.js)."""
+Needs node (for pixelfx), numpy, Pillow. Prints the frame size / columns / count to put in the game code."""
 import sys, os, subprocess, json, tempfile
 import numpy as np
 from PIL import Image, ImageFilter

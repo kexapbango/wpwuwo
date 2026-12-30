@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """Smoke test for the current build: does the game still boot and does the last change work? (NOT a balance sim: no formulas are measured.)
-Default run (about 30 s): boot with no errors / 404s, every tab and menu window, every hero's base stats at ability rank 0..5 (plain data), and the fight's own stats at the start of
-a few seeded fights for ONE hero (Underdog + Coin Toss, Fresh Legs + Shield Bash, Berserk, run effects, card stats): the numbers every stat rule shows up in. No fight is played to the end.
---full adds all heroes, two long seeded fights (pills and HP at the end) and a real run per hero (fights are won, his own ability fires, rest mode works): for wide or risky changes.
+It checks boot (no errors or 404s), every tab and menu window, menu features, gear, Free Roam, and every hero's base stats at ability rank 0..5 (the fingerprint; with --save / --compare also scripted Free Roam fights, combat_fp.py).
 usage (from the project root, no server needed, the script starts its own):
-  python3 tools/smoke.py                       the default run, hero ranger3 (Blade Warden)
-  python3 tools/smoke.py --hero ranger1        the same with another hero (when a step touches his ability)
-  python3 tools/smoke.py --full                everything, all heroes (about 3 min)
+  python3 tools/smoke.py                       the run
+  python3 tools/smoke.py --full                fingerprint for every hero
   python3 tools/smoke.py --save before.json    also write the fingerprint (do this BEFORE a refactor)
-  python3 tools/smoke.py --compare before.json also compare the fingerprint with a saved one (AFTER the refactor): any change = FAIL; only entries that both files have are compared
+  python3 tools/smoke.py --compare before.json compare with a saved one (AFTER the refactor): any change = FAIL
 Exit code 0 = all PASS, 1 = something FAILED. Needs python3 playwright with Chromium."""
 import sys, os, json, threading, functools, http.server, socketserver, time
 from playwright.sync_api import sync_playwright
+from combat_fp import combat_fingerprint
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 ARGS = sys.argv[1:]
@@ -37,84 +35,17 @@ def serve():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, srv.server_address[1]
 
-# The bot: one tick = deal with whatever is on screen, else press CONTINUE. Returns what it did (for debugging).
-BOT = """(()=>{
-  const on = id => { const e = document.getElementById(id); return e && e.classList.contains('on'); }, vis = e => e && e.offsetParent !== null && !e.disabled;
-  if (on('confirmOv')) { document.getElementById('cYes').click(); return 'confirm'; }
-  if (on('msgOv')) { document.getElementById('mOk').click(); return 'msg'; }
-  if (on('cardOv')) {
-    const c = document.querySelector('#cardList > *'); if (c && !document.getElementById('cardGo').offsetParent) { c.click(); }
-    const go = document.getElementById('cardGo'); if (vis(go)) { go.click(); return 'card go'; }
-    if (c) { c.click(); return 'card pick'; }
-    const sk = document.getElementById('cardSkip'); if (vis(sk)) { sk.click(); return 'card skip'; }
-    return 'card wait';
-  }
-  if (on('lootOv') || on('bagOv') || on('statOv') || on('cardsOv')) return 'window';
-  const tb = [...document.querySelectorAll('#talkBtns button')].find(vis); if (tb && document.getElementById('talk').offsetParent) { tb.click(); return 'talk'; }      // first button that is not greyed out
-  if (typeof busy !== 'undefined' && busy) return 'busy';
-  const nx = document.getElementById('next'); if (vis(nx)) { nx.click(); return 'next'; }
-  return 'idle';
-})()"""
-
-def hero_run(pg, hid, label, lose_ok=True, secs=100):
-    """Play a real run with this hero until his ability label shows and a fight is won (or time is up)."""
-    pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(800)
-    pg.evaluate("""(hid)=>{ DEBUG.find(d=>d[0]==='Max all heroes')[2](); S.hero=hid; S.up[hid].lv={b:10,u:10};      /* strong but at a low level: fights last long enough for the ability to fire */ S.speed=2; applySpeed(); S.hp=stats().maxhp; S.hunger=100;
-      window.__fl=[]; const f=Scene.float; Scene.float=function(t,c,w,b){ try{ window.__fl.push(String(t)); }catch(e){} return f.apply(this,arguments); };
-      document.querySelector('[data-p="adv"]').click(); }""", hid)
-    pg.wait_for_timeout(300)
-    pg.evaluate("document.getElementById('start').click()")
-    t0 = time.time(); seen = False; won = False; acts = {}
-    while time.time() - t0 < secs:
-        a = pg.evaluate(BOT); acts[a] = acts.get(a, 0) + 1
-        pg.wait_for_timeout(350)
-        fl = pg.evaluate("window.__fl")
-        seen = seen or any(label in x for x in fl)
-        won = won or 'defeated' in pg.evaluate("document.getElementById('log').innerText")
-        if seen and won: break
-        if pg.evaluate("!S.run"):                        # a lost run ends it: start a new one
-            if not lose_ok: break
-            pg.evaluate("S.hp=stats().maxhp; document.getElementById('start').click()")
-    return seen, won, acts, round(time.time() - t0)
-
-
-FIGHT_FP = """async([cards,hpfrac,quick,eff])=>{       /* seeded fight: the pills (ATK / DEF / MDEF as shown) at every change, the enemy's and your HP at the end; quick = only the fight's own stats at its start */
-  let seed=12345; const rnd=()=>{ seed=(seed+0x6D2B79F5)|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
-  const R=Math.random, sa=showAtk; Math.random=rnd; let rec=null; const log=[];
-  Object.assign(run.cards, cards); if(eff) run.effects.push(...eff); S.hp=Math.round(stats().maxhp*hpfrac); const hp0=S.hp;
-  window.showAtk=function(){ const r=sa.apply(this,arguments); if(!rec && curSt && curP) rec={atk:curP.atk,def:curP.def,mdef:curP.mdef}; log.push([$('sAtk').textContent,$('sDef').textContent,$('sMdef').textContent].join('/')); return r; };
-  const e=makeEnemy(Object.keys(ENEMIES)[quick?0:1],'elite'); if(quick) DBG.win=true; else e.hp=e.maxhp=e.maxhp*3;
-  try { await Promise.race([fight(e), new Promise(r=>setTimeout(r,quick?8000:20000))]); } finally { Math.random=R; window.showAtk=sa; }
-  return quick ? rec : {hp0, hp:Math.round(S.hp), ehp:Math.round(e.hp), pills:log.filter((x,i)=>i===0||x!==log[i-1]).slice(0,14).join(' ')}; }"""
-SCENARIOS = [('fight', {'underdog': 2, 'cointoss': 3}, 1.0, True),          # Underdog + Coin Toss, stats at the start of the fight
-             ('fight_fresh_bash', {'fresh': 2, 'shieldbash': 2, 'underdog': 1}, 1.0, True),      # Fresh Legs + Shield Bash + Underdog
-             ('fight_berserk', {'fresh': 3, 'berserk': 2}, 0.4, True),      # Berserk needs HP under 50%
-             ('fight_effects', {'fresh': 1, 'berserk': 1}, 0.4, True, [{'stat': 'atk', 'mult': 1.2, 'fights': 3, 'src': 'Hot meal'}, {'stat': 'atk', 'mult': 0.9, 'fights': 2, 'src': 'Weather'}, {'stat': 'def', 'mult': 1.3, 'fights': 3, 'src': 'Polished armor'}])]      # run effects add with the card buffs: ATK 1 + .2 - .1 + Berserk + Fresh Legs, DEF 1 + .3
-SCENARIOS.append(('fight_cards', {'s_atk_c': 3, 'borrowed': 1, 'endless': 1, 'fort': 2}, 1.0, True))      # card stats add: ATK 1 + .15 + 2 - .3, DEF 1 + .5 x 2
-LONG = [('long_fresh_bash', {'fresh': 2, 'shieldbash': 2, 'underdog': 1}, 1.0, False),      # --full only: a whole fight, the pills and the HP at the end
-        ('long_berserk', {'fresh': 3, 'berserk': 2}, 0.4, False)]
-
-def fight_fp(pg, hid, cards, hpfrac, quick, eff=None):
-    """One seeded fight in a brand-new browser context (empty storage): the game saves on pagehide, so reloading the same page would bring the last run (and its cards) back."""
-    cx = pg.context.browser.new_context(viewport={'width': 812, 'height': 375}); q = cx.new_page()
-    try:
-        q.goto(pg.url.split('#')[0]); q.evaluate('S.advOn=true'); q.wait_for_timeout(800)
-        q.evaluate("""(hid)=>{ DEBUG.find(d=>d[0]==='Max all heroes')[2](); S.hero=hid; S.speed=3; applySpeed(); S.hp=stats().maxhp; S.hunger=100; document.querySelector('[data-p="adv"]').click(); }""", hid)
-        q.wait_for_timeout(300); q.evaluate("document.getElementById('start').click()"); q.wait_for_timeout(500)
-        return q.evaluate(FIGHT_FP, [cards, hpfrac, quick, eff])
-    finally: cx.close()
-
 with sync_playwright() as p:
     srv, port = serve(); URL = 'http://127.0.0.1:%d/index.html' % port
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 812, 'height': 375}); pg.set_default_timeout(12000)
     errs = []; pg.on('pageerror', lambda e: errs.append('JS ' + str(e)))
     pg.on('response', lambda r: errs.append('HTTP %d %s' % (r.status, r.url)) if r.status >= 400 else None)
     pg.on('console', lambda m: errs.append('console ' + m.text) if m.type == 'error' else None)
-    pg.goto(URL); pg.evaluate('localStorage.clear()'); pg.reload(); pg.evaluate('S.advOn=true'); pg.wait_for_timeout(1200)
+    pg.goto(URL); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(1200)
     pg.evaluate("window.collReal = collSum; window.collSum = () => ({ atk: 0, mp: 0, hp: 0 })")      # fixed-number stat checks run without the collection
 
     # 1. boot
-    check('boot: game objects exist', pg.evaluate("typeof S==='object' && typeof Scene==='object' && typeof HEROES==='object' && HEROES.length>0"))
+    check('boot: game objects exist', pg.evaluate("typeof S==='object' && typeof HEROES==='object' && HEROES.length>0"))
     check('boot: no errors, no 404', not errs, errs[:3])
     heroes = pg.evaluate("HEROES.filter(h=>!h.legacy && h.ab).map(h=>[h.id, h.ab, h.name])")
     check('boot: heroes with an ability found', len(heroes) >= 3, [h[0] for h in heroes])
@@ -167,22 +98,21 @@ with sync_playwright() as p:
       if (keep[0]==='null') delete S.up.ranger3; else S.up.ranger3=JSON.parse(keep[0]); S.coins=keep[1]; return o; }"""
     ms = pg.evaluate(MS)
     check('mastery: 15 nodes, one node costs 64 and gives 2 levels, Bulk Master fills the rest of a 1000 coin purse', ms['nodes'] == 15 and ms['one'] == [936, 2] and ms['all'][1] > 1 and ms['all'][0] >= 0, ms)
-    tops = pg.evaluate("[...document.querySelectorAll('.page:not(#p-adv)')].filter(e=>getComputedStyle(e).borderTopWidth!=='0px' || getComputedStyle(e).top!=='0px').map(e=>e.id)")
+    tops = pg.evaluate("[...document.querySelectorAll('.page:not(#p-home)')].filter(e=>getComputedStyle(e).borderTopWidth!=='0px' || getComputedStyle(e).top!=='0px').map(e=>e.id)")
     check('no top band: every menu page starts at the top edge', tops == [], tops)
     pg.evaluate("document.querySelector('#title button').click()")
 
-    BG = """()=>{ const o={}, sv=[JSON.stringify(S.loot), JSON.stringify(S.bag), JSON.stringify(S.own), S.hunger];
-      S.loot=[]; S.bag=[]; S.own=[]; addLoot('rust_nail',12); addLoot('feather',1); S.bag.push({id:'blueberry',n:5},{id:'blueberry',n:2}); S.hunger=10;
+    BG = """()=>{ const o={}, sv=[JSON.stringify(S.loot), JSON.stringify(S.own)];
+      S.loot=[{id:'feather',n:1}]; S.own=[];
       document.querySelector('.tab[data-p=bag]').click(); bagDraw(); const bt=()=>document.querySelector('#p-bag').dataset.s, cells=()=>[...document.querySelectorAll('#bGrid .gi')];
-      o.goods=cells().map(c=>c.getAttribute('aria-label')); o.nail=cells().find(c=>c.getAttribute('aria-label')==='Rusty Nail').querySelector('b').textContent; o.title=bagTitle();
+      o.goods=cells().map(c=>c.getAttribute('aria-label')); o.title=bagTitle();
       document.querySelector('#bRail [data-s=col]').click(); o.col=cells().map(c=>c.getAttribute('aria-label')); o.colT=bagTitle();
       cells()[0].click(); o.win=[$('itemOv').classList.contains('on'), $('iName').textContent, $('iHave').textContent]; $('iClose').click();
       document.querySelector('#bRail [data-s=cos]').click(); o.cos=cells().length; o.cosOwned=allHeroes().reduce((a,h)=>a+costumesOf(h).filter((c,i)=>owns(h,i)).length,0);
       cells()[0].click(); o.cwin=$('iCat').textContent.includes('Costume') && $('iInfo').textContent.length>10; $('iClose').click();
       document.getElementById('bSortB').click(); o.sort=document.getElementById('bSortB').textContent.trim();
       document.querySelector('#bRail [data-s=gear]').click(); o.gear=[bt(), getComputedStyle($('bBuy')).display!=='none', getComputedStyle($('bSortB')).display==='none'];
-      document.querySelector('#bRail [data-s=items]').click(); const bb=cells().find(c=>c.getAttribute('aria-label')==='Blueberries'); bb.click(); o.eatN=$('iHave').textContent; $('iEat').click(); o.eatAfter=cells().find(c=>c.getAttribute('aria-label')==='Blueberries').querySelector('b').textContent; $('iClose').click();
-      S.loot=JSON.parse(sv[0]); S.bag=JSON.parse(sv[1]); S.own=JSON.parse(sv[2]); S.hunger=sv[3]; return o; }"""
+      S.loot=JSON.parse(sv[0]); S.own=JSON.parse(sv[1]); return o; }"""
     bg = pg.evaluate(BG)
     pg.evaluate("document.querySelector('.tab[data-p=coll]').click()"); pg.evaluate("document.getElementById('cMap').click()"); pg.wait_for_timeout(400); wm0 = pg.evaluate("document.querySelectorAll('#p-wmap .wmb').length"); pg.evaluate("document.querySelector('#p-wmap .wmb[data-r=castle]').click()"); pg.wait_for_timeout(300); pg.evaluate("document.querySelector('#p-wmap .wmp nav [data-t=heroes]').click()"); wm1 = pg.evaluate("[wmapState().region, wmapState().heroes, document.querySelectorAll('#p-wmap .wmmh, #p-wmap .wmh').length]"); pg.evaluate("document.querySelector('#title button').click()"); wm2 = pg.evaluate("[wmapState().region, document.querySelector('.page.on').id]"); pg.evaluate("document.querySelector('#title button').click()"); wm3 = pg.evaluate("document.querySelector('.page.on').id")
     check('world map: 11 region banners, a tap opens the region with its heroes (Dark Castle: 2), Back closes the region, then returns to Collection', wm0 == 11 and wm1[0] == 'castle' and wm1[1] == 2 and wm2 == [None, 'p-wmap'] and wm3 == 'p-coll')
@@ -190,10 +120,7 @@ with sync_playwright() as p:
     hp1 = pg.evaluate("[wmapState().hero, wmapState().rel, getComputedStyle(document.querySelector('#p-wmap .wmo')).display, document.querySelector('#p-wmap .wmo-rel button b').textContent.length > 0]"); pg.evaluate("document.querySelector('#p-wmap .wmo-rel button[data-h=ph_hollow]').click()"); hp2 = pg.evaluate("[wmapState().hero, document.querySelector('#p-wmap .wmo h3').textContent]")
     pg.evaluate("document.querySelector('#title button').click()"); hp3 = pg.evaluate("[wmapState().hero, wmapState().region]"); pg.evaluate("document.querySelector('#title button').click()"); hp4 = pg.evaluate("wmapState().region")
     check('world map hero popup: a hero row opens it (Corvin: 5 relationships), a relationship portrait jumps to that hero, Back closes the popup, then the region', hp1 == ['ph_raven', 5, 'flex', True] and hp2[0] == 'ph_hollow' and hp3 == [None, 'castle'] and hp4 is None)
-    pg.evaluate("document.querySelector('.tab[data-p=coll]').click()"); pg.evaluate("document.getElementById('cBook').click()"); pg.wait_for_timeout(300)
-    check('popup layering: the Card Book opens visibly on top of Collection (not hidden under the page)', pg.evaluate("(()=>{ const o=document.getElementById('bookOv'); const r=o.getBoundingClientRect(); const e=document.elementFromPoint(r.x+r.width/2, r.y+r.height/2); return [o.classList.contains('on'), getComputedStyle(o).display!=='none' && r.width>100, o.contains(e), o.parentElement.id]; })()") == [True, True, True, 'wrap'])
-    pg.evaluate("document.getElementById('bookClose').click()")
-    check('bag: Goods merges stacks and leaves the keepsake out, Collection holds the Strange Feather, Costume lists every owned costume with its skill window, the sort pill cycles, Gear shows the + button and no sort, Eat works from a merged stack', 'Strange Feather' not in bg['goods'] and bg['nail'] == '12' and bg['col'] == ['Strange Feather'] and bg['win'][:2] == [True, 'Strange Feather'] and bg['cos'] == bg['cosOwned'] and bg['cwin'] and bg['sort'] == 'By Stars' and bg['gear'] == ['gear', True, True] and bg['eatN'] == '7 in bag' and bg['eatAfter'] == '6', bg)
+    check('bag: Goods leaves the keepsake out, Collection holds the Strange Feather, Costume lists every owned costume with its skill window, the sort pill cycles, Gear shows the + button and no sort', 'Strange Feather' not in bg['goods'] and bg['col'] == ['Strange Feather'] and bg['win'][:2] == [True, 'Strange Feather'] and bg['cos'] == bg['cosOwned'] and bg['cwin'] and bg['sort'] == 'By Stars' and bg['gear'] == ['gear', True, True], bg)
 
     BD = """()=>{ const o={}, keep=[JSON.stringify(S.up.ranger1||null), JSON.stringify(S.gear)];
       for (const id in GEAR) if (GEAR[id].slot) gearAdd(id,1,1); S.up.ranger1={ab:{b:5,u:5}};
@@ -220,10 +147,10 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#cFilt [data-e=space]').click()"); n3 = pg.evaluate("document.querySelectorAll('.hc').length")
     pg.evaluate("document.querySelector('#cFilt [data-e=thermal]').click()")
     check('character menu: every hero has a domain; the domain filter shows only that domain (a two-domain hero under both), adds up, and clears', all(pg.evaluate("allHeroes().map(h=>domsOf(h).length>0 && domsOf(h).every(k=>!!DOMAINS[k]))")) and (n1, n2, n3) == (4, 6, 2) and pg.evaluate("document.querySelectorAll('.hc').length") == 22, (n1, n2, n3))
-    pg.evaluate("document.querySelector('[data-p=adv]').click()"); pg.wait_for_timeout(300)      # the windows belong to the main menu page
+    pg.evaluate("document.querySelector('[data-p=home]').click()"); pg.wait_for_timeout(300)      # the windows belong to the main menu page
     pf = pg.evaluate("""(async () => {
       const r = {}, q = s => document.querySelector(s), qa = s => document.querySelectorAll(s), tabs = () => [...qa('#profOv .pftabs button')].map(b => b.dataset.t).join(','), E = '#cardEdOv ';
-      S.pname = null; S.pshow = null; S.rec = null; S.pid = null; S.pcard = null; S.hs = null; openProfile();
+      S.pname = null; S.pshow = null; S.pid = null; S.pcard = null; S.hs = null; openProfile();
       r.open = q('#profOv').classList.contains('on'); r.tabs = tabs(); r.id = String(profileId()).length === 8; r.power = profilePower() > 0;
       q('#pfFlip').click(); r.flip = q('.idc').classList.contains('flip'); r.def = qa('#profOv .stk').length === 1;
       q('#pfSet').click(); r.ed = q('#cardEdOv').classList.contains('on'); r.saveOff = q(E + '#ceSave').disabled; r.cnt = q(E + '.cph span').textContent;
@@ -246,22 +173,19 @@ with sync_playwright() as p:
       q('.pftabs [data-t=info]').click(); r.info = !!q('.pfinfo') && q('.pfrec').children.length === 2; q('#pfNmE').click(); q('.pfin').value = 'Tester'; q('.pfin').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); r.name = S.pname === 'Tester' && profileName() === 'Tester';
       q('#pfMsE').click(); q('.pfin').value = 'Hello there'; q('.pfin').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); r.msg = S.pmsg === 'Hello there';
       q('.pfsl[data-i="0"]').click(); document.querySelector('#pfPickOv .lt').click(); r.show = !!(S.pshow && S.pshow[0] && S.pshow[0].h);
-      recEnd(false); recEnd(true); r.rec = S.rec.runs === 2 && S.rec.wins === 1;
       return r; })()""")
     pg.evaluate("document.querySelector('#profOv .pfback').click(); S.pname = null; S.pmsg = null; S.pshow = null; S.pcard = null")
-    check('profile: the window opens with the tabs ID Card and Info; an ID and a Power number; Flip; the card editor adds, undoes, redoes, drags, pins and deletes stickers, picks a backdrop and a chip, applies a Preset, saves (asking before it leaves with unsaved changes); the PNG is drawn; Info lists two records, the pencils change the name and the message, a showcase slot takes a hero; run records count', all(pf.get(k) for k in ['open', 'id', 'power', 'flip', 'def', 'ed', 'saveOff', 'add', 'undo', 'redo', 'sel', 'drag', 'layers', 'pin', 'del', 'bg', 'blank', 'undo2', 'saved', 'chip', 'ask', 'still', 'closed', 'png', 'info', 'name', 'msg', 'show', 'rec']) and pf['tabs'] == 'card,info,avatar' and pf['avt'] and pf['cnt'] == 'Placement 1/34', pf)
+    check('profile: the window opens with the tabs ID Card and Info; an ID and a Power number; Flip; the card editor adds, undoes, redoes, drags, pins and deletes stickers, picks a backdrop and a chip, applies a Preset, saves (asking before it leaves with unsaved changes); the PNG is drawn; Info lists two records, the pencils change the name and the message, a showcase slot takes a hero', all(pf.get(k) for k in ['open', 'id', 'power', 'flip', 'def', 'ed', 'saveOff', 'add', 'undo', 'redo', 'sel', 'drag', 'layers', 'pin', 'del', 'bg', 'blank', 'undo2', 'saved', 'chip', 'ask', 'still', 'closed', 'png', 'info', 'name', 'msg', 'show']) and pf['tabs'] == 'card,info,avatar' and pf['avt'] and pf['cnt'] == 'Placement 1/34', pf)
     dm = pg.evaluate("""(() => ({
       chart: [domMatch(['thermal'], ['bio']), domMatch(['bio'], ['thermal']), domMatch(['mech'], ['mech']), domMatch([], ['bio']), domMatch(['mech'], [])],
       two: [domMatch(['mech'], ['em', 'matter']), domMatch(['mech', 'thermal'], ['bio']), domMatch(['mech', 'bio'], ['em', 'matter'])],
       stat: [domHit({ dom: ['mech'], ddmg: .2 }, { dom: ['em'], dres: .5 }), domHit({ dom: ['mech'] }, { dom: ['em'], dres: 2 }), domHit({ dom: [], ddmg: .5 }, { dom: ['em'], dres: .5 })],
-      deal: dealMul({ dealMul: 1, dom: ['matter'] }, { dom: ['mech'], hp: 1, maxhp: 1 }, { hp: 1, maxhp: 1 }, false),
       heroes: HEROES.filter(h => !h.legacy).map(h => h.id + ':' + h.dom.join('+')).join(','), p: stats().dom,
-      foes: ['goblin', 'satyr', 'satyr3', 'orc', 'golem', 'ogre'].map(k => ENEMIES[k].dom.join('+') || '-').join(','), boss: STAGES[0].boss.dom[0],
       off: (DOMR.on = false, domHit({ dom: ['thermal'] }, { dom: ['bio'] }))
     }))()""")
     pg.evaluate("DOMR.on = true")
-    check('domain rules: weakness x1.5, resist x0.5, neutral and no-domain x1; best matchup of two attacker domains; two target domains multiply (weak and resist cancel up to x2.25); Domain DMG and Resist on top (resist capped at 90%, no bonus without a domain); dealMul carries it; off switch', dm['chart'] == [1.5, .5, 1, 1, 1] and [round(x, 3) for x in dm['two']] == [.75, 1.5, 2.25] and [round(x, 3) for x in dm['stat']] == [.9, .15, 1] and dm['deal'] == 1.5 and dm['off'] == 1, dm)
-    check('domains: hero mapping (Archer Mechanics, Scout Spacetime, Warden Matter, Oracle Electromagnetism, Corvin and Mimic Biology), the hero build carries it, Arc 1 enemies and the Boar King have theirs', dm['heroes'] == 'ranger1:mech,ranger2:space,ranger3:matter,dark_oracle3:em,ph_raven:bio,mimic:bio' and dm['p'] == ['mech'] and dm['foes'] == '-,bio,mech,thermal,matter,mech' and dm['boss'] == 'mech', dm)
+    check('domain rules: weakness x1.5, resist x0.5, neutral and no-domain x1; best matchup of two attacker domains; two target domains multiply (weak and resist cancel up to x2.25); Domain DMG and Resist on top (resist capped at 90%, no bonus without a domain); off switch', dm['chart'] == [1.5, .5, 1, 1, 1] and [round(x, 3) for x in dm['two']] == [.75, 1.5, 2.25] and [round(x, 3) for x in dm['stat']] == [.9, .15, 1] and dm['off'] == 1, dm)
+    check('domains: hero mapping (Archer Mechanics, Scout Spacetime, Warden Matter, Oracle Electromagnetism, Corvin and Mimic Biology), the hero build carries it', dm['heroes'] == 'ranger1:mech,ranger2:space,ranger3:matter,dark_oracle3:em,ph_raven:bio,mimic:bio' and dm['p'] == ['mech'], dm)
     pg.evaluate("S.up.ranger1 = Object.assign({}, S.up.ranger1, { ab: { b: 2, u: 2 } }); document.querySelector('.tab[data-p=equip]').click()"); pg.wait_for_timeout(150)
     cm0 = pg.evaluate("[document.querySelector('.hc[data-id=ranger1] ins.sk')?.textContent, document.querySelector('.hc[data-id=ranger1] q').textContent, document.querySelectorAll('.hc ins.sk').length, getComputedStyle(document.querySelector('.hc[data-id=ranger1]')).backgroundImage.includes('gradient')]")
     pg.evaluate("document.querySelector('#cFilt [data-a=mag]').click()"); cm1 = pg.evaluate("[...document.querySelectorAll('.hc')].length")
@@ -274,27 +198,19 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#cSort [data-k=def]').click()"); cm7 = pg.evaluate("document.querySelector('.hc b').textContent"); pg.evaluate("document.getElementById('cSortB').click()")
     check('character menu: cards show stars, tint, and the skill upgrade (+2); attack-type filter, search, and sort (name A-Z / Z-A, default)', cm0 == ['+2', '★★★', 1, True] and 0 < cm1 < 19 and 0 < cm2 < 19 and cm3 == ['Kestrel'] and cm4 == 22 and cm5 == sorted(cm5) and cm6 == sorted(cm5)[-1] and cm7 == 'Rowan', (cm0, cm1, cm2, cm3, cm4, cm5, cm6, cm7))
     pg.evaluate("delete S.up.ranger1.ab")
-    pg.evaluate("S.advOn=false; setTimeout(startOrContinue, 0)"); pg.wait_for_timeout(200)
-    adv = pg.evaluate("[document.getElementById('msgOv').classList.contains('on'), document.getElementById('mMsg').innerHTML, !!run]")
-    pg.evaluate("document.getElementById('mOk').click(); S.advOn=true")
-    check('Adventure off: START only says it is unavailable and starts no run', adv[0] and 'unavailable' in adv[1] and not adv[2], adv)
-
     # 3. every menu window opens and closes
-    pg.evaluate("document.querySelector('[data-p=\"adv\"]').click()")
-    for mid, ov, close in [('mBag', 'bagOv', 'bagClose'), ('mLoot', 'lootOv', 'lootClose'), ('mExp', 'expOv', 'expClose'), ('mBook', 'bookOv', 'bookClose'), ('mGlo', 'gloOv', 'gloClose'),
+    pg.evaluate("document.querySelector('[data-p=\"home\"]').click()")
+    for mid, ov, close in [('mExp', 'expOv', 'expClose'), ('mGlo', 'gloOv', 'gloClose'),
                            ('mSet', 'setOv', 'setClose'), ('mStat', 'statOv', 'stClose')]:
-        pg.evaluate("document.getElementById('menuBtn').click()"); pg.wait_for_timeout(100)
         pg.evaluate("id=>document.getElementById(id).click()", mid); pg.wait_for_timeout(150)
         opened = pg.evaluate("id=>document.getElementById(id).classList.contains('on')", ov)
         pg.evaluate("id=>document.getElementById(id).click()", close); pg.wait_for_timeout(100)
         check('menu ' + mid, opened and not pg.evaluate("id=>document.getElementById(id).classList.contains('on')", ov))
-    pg.evaluate("document.getElementById('cardsBtn').click()"); pg.wait_for_timeout(150)
-    check('menu cards', pg.evaluate("document.getElementById('cardsOv').classList.contains('on')")); pg.evaluate("document.getElementById('cardsClose').click()")
 
     # 3b. ETC page (the Menu icon), its rows, the gift code and the grouped Glossary
     pg.evaluate("document.querySelector('#hIcons [data-go=tEtc]').click()"); pg.wait_for_timeout(200)
     etc = pg.evaluate("[document.getElementById('p-etc').classList.contains('on'), document.body.dataset.page, document.querySelectorAll('#p-etc .eRow').length, document.querySelector('#title span').textContent]")
-    check('ETC page opens from the Menu icon with 11 rows (Guide, Gift Code, Achievement, BGM, Stats, Card Book, Boss Challenge, Arc skills, Setting, Account, Credits)', etc == [True, 'etc', 11, 'ETC'], etc)
+    check('ETC page opens from the Menu icon with 8 rows (Guide, Gift Code, Achievement, BGM, Stats, Setting, Account, Credits)', etc == [True, 'etc', 8, 'ETC'], etc)
     pg.evaluate("S.codes=[]; S.mail=[]; document.querySelector('#p-etc [data-r=code]').click()"); pg.wait_for_timeout(100)
     def code(v): pg.evaluate("v=>{document.getElementById('codeIn').value=v; document.getElementById('codeGo').click()}", v); pg.wait_for_timeout(120); r = pg.evaluate("[document.getElementById('msgOv').classList.contains('on'), document.getElementById('mMsg').innerHTML, S.mail.length]"); pg.evaluate("document.getElementById('mOk').click()"); return r
     bad = code('nope'); ok = code('wander-blade'); pg.evaluate("document.querySelector('#p-etc [data-r=code]').click()"); again = code('WANDERBLADE')
@@ -303,10 +219,10 @@ with sync_playwright() as p:
     glo = pg.evaluate("[document.getElementById('gloOv').classList.contains('on'), document.querySelectorAll('#gloList .gt').length, [...document.querySelectorAll('#gloList .gt')].map(b => b.textContent).includes('Control effects'), GLOSSARY.reduce((n, g) => n + g[2].length, 0)]")
     pg.evaluate("document.getElementById('gloClose').click(); S.mail=[]; S.codes=[]")
     check('Guide row opens the grouped Glossary (12 entries, 46 sections)', glo == [True, 12, True, 46], glo)
-    pg.evaluate("document.querySelector('[data-p=\"adv\"]').click()")
+    pg.evaluate("document.querySelector('[data-p=\"home\"]').click()")
 
     # 3c. Event page: Login Event (one gift per real day), the reward pop-up, the red dot, an ended event
-    ev_open = lambda: (pg.evaluate("document.querySelector('[data-p=adv]').click()"), pg.wait_for_timeout(100), pg.evaluate("document.querySelector('[data-p=event]').click()"), pg.wait_for_timeout(300), pg.evaluate("(document.querySelector('.evBan.login') || {click(){}}).click()"), pg.wait_for_timeout(100))
+    ev_open = lambda: (pg.evaluate("document.querySelector('[data-p=home]').click()"), pg.wait_for_timeout(100), pg.evaluate("document.querySelector('[data-p=event]').click()"), pg.wait_for_timeout(300), pg.evaluate("(document.querySelector('.evBan.login') || {click(){}}).click()"), pg.wait_for_timeout(100))
     pg.evaluate("S.ev=null; S.coins=0; S.junk=0; S.mush={y:0,b:0,r:0}"); ev_open()
     e0 = pg.evaluate("[document.getElementById('p-event').classList.contains('on'), document.querySelectorAll('.evBan').length, document.querySelectorAll('.evDay').length, !!document.querySelector('.evDay.next'), document.querySelector('.evLeft').textContent, document.querySelector('.tab[data-p=event]').classList.contains('dot')]")
     check('Event page: Event Mission, Exchange Event and Login Event banners, 30 gifts, Day 1 ready, 40 days left, red dot on the tab', e0 == [True, 3, 30, True, 'Event 40 day(s) left', True], e0)
@@ -326,26 +242,26 @@ with sync_playwright() as p:
     d1 = pg.evaluate("[S.ev.n, !!document.querySelector('.evDay.next')]"); pg.evaluate("evDebug.nextDay()"); d2 = pg.evaluate("!!document.querySelector('.evDay.next')")
     pg.evaluate("evDebug.reset()"); d3 = pg.evaluate("[S.ev.n, document.querySelectorAll('.evDay.got').length, DEBUG.map(d => typeof d[0] === 'function' ? d[0]() : d[0]).filter(l => /Login Event/.test(l)).length]")
     check('Debug: Login Event next day allows another claim; reset starts the event over', d1 == [1, False] and d2 is True and d3 == [0, 0, 2], [d1, d2, d3])
-    pg.evaluate("S.ev=null; S.coins=0; S.junk=0; document.querySelector('[data-p=adv]').click()")
-    # 3c2. Event Mission: daily missions pay Event Tokens, Receive all, the daily reset, the kill counter
+    pg.evaluate("S.ev=null; S.coins=0; S.junk=0; document.querySelector('[data-p=home]').click()")
+    # 3c2. Event Mission: daily missions pay Event Tokens, Receive all, the daily reset
     pg.evaluate("S.ev=null; S.em=null; S.etok=0; S.drawLog=[]"); ev_open(); pg.evaluate("document.querySelector('.evBan.mission').click()"); pg.wait_for_timeout(100)
     m0 = pg.evaluate("[document.querySelectorAll('.emRow').length, document.querySelectorAll('.emRow.ready').length, document.querySelector('.emAll').classList.contains('off')]")
     pg.evaluate("document.querySelector('.emRow.ready .emGo').click()"); pg.wait_for_timeout(200)
     m1 = pg.evaluate("[S.etok, document.getElementById('rwdOv').classList.contains('on'), document.querySelectorAll('.emRow.got').length]"); pg.evaluate("document.getElementById('rwdOv').click()")
-    pg.evaluate("evKill(); evDebug.doneMissions()"); pg.wait_for_timeout(100)
-    m2 = pg.evaluate("[document.querySelectorAll('.emRow.ready').length, S.em.kill]"); pg.evaluate("document.querySelector('.emAll').click()"); pg.wait_for_timeout(200)
+    pg.evaluate("evDebug.doneMissions()"); pg.wait_for_timeout(100)
+    m2 = pg.evaluate("[document.querySelectorAll('.emRow.ready').length]"); pg.evaluate("document.querySelector('.emAll').click()"); pg.wait_for_timeout(200)
     m3 = pg.evaluate("[S.etok, document.querySelectorAll('.emRow.got').length, document.querySelector('.emAll').classList.contains('off')]"); pg.evaluate("document.getElementById('rwdOv').click(); S.em.d -= 1; evKit.render()")
-    m4 = pg.evaluate("[document.querySelectorAll('.emRow.got').length, document.querySelectorAll('.emRow.ready').length, S.em.kill]")
-    check('Event Mission: 4 missions, Daily Log in pays 30 tokens with the pop-up, Receive all pays the rest (120), a new day resets them', m0 == [4, 1, False] and m1 == [30, True, 1] and m2 == [3, 1] and m3 == [120, 4, True] and m4 == [0, 1, 0], [m0, m1, m2, m3, m4])
-    pg.evaluate("S.ev=null; S.em=null; S.etok=0; document.querySelector('[data-p=adv]').click()")
+    m4 = pg.evaluate("[document.querySelectorAll('.emRow.got').length, document.querySelectorAll('.emRow.ready').length]")
+    check('Event Mission: 3 missions, Daily Log in pays 30 tokens with the pop-up, Receive all pays the rest (90), a new day resets them', m0 == [3, 1, False] and m1 == [30, True, 1] and m2 == [2] and m3 == [90, 3, True] and m4 == [0, 1], [m0, m1, m2, m3, m4])
+    pg.evaluate("S.ev=null; S.em=null; S.etok=0; document.querySelector('[data-p=home]').click()")
     # 3c3. the template: a second mission event with other missions and rewards shares the layout, the claim rule and the daily counters
-    pg.evaluate("S.ev=null; S.em=null; S.coins=0; window.t2 = missionEvent({ id: 't2', name: 'Test', kind: 'Test Mission', small: 'Test', big: ['TEST', 'EVENT'], sub: 'x', pos: 1, tint: ['#6a3d3d', '#4a2a2a', '#1c1010', '#2323a3', '#371212'], missions: [{ type: 'kill', reward: { k: 'coins', n: 500 } }, { type: 'login', reward: { k: 'coins', n: 100 }, title: 'Hello' }] })"); ev_open()
+    pg.evaluate("S.ev=null; S.em=null; S.coins=0; window.t2 = missionEvent({ id: 't2', name: 'Test', kind: 'Test Mission', small: 'Test', big: ['TEST', 'EVENT'], sub: 'x', pos: 1, tint: ['#6a3d3d', '#4a2a2a', '#1c1010', '#2323a3', '#371212'], missions: [{ type: 'shop', reward: { k: 'coins', n: 500 } }, { type: 'login', reward: { k: 'coins', n: 100 }, title: 'Hello' }] })"); ev_open()
     pg.evaluate("document.querySelector('.evBan.t2').click()"); pg.wait_for_timeout(100)
     t0 = pg.evaluate("[document.querySelectorAll('.evBan').length, document.querySelectorAll('.emRow').length, document.querySelector('.emRow .emTxt b').textContent.trim(), document.querySelector('.evPanel').style.getPropertyValue('--em-edge')]")
     pg.evaluate("evDebug.doneMissions()"); pg.evaluate("document.querySelector('.emAll').click()"); pg.wait_for_timeout(200)
     t1 = pg.evaluate("[S.coins, S.etok || 0, Object.keys(S.em.got.t2).length, Object.keys(S.em.got.mission || {}).length]"); pg.evaluate("document.getElementById('rwdOv').click()")
     pg.evaluate("evKit.EVENTS.splice(evKit.EVENTS.indexOf(window.t2), 1); S.ev=null; S.em=null; S.coins=0; evKit.render()")
-    check('Mission template: a second event (other rewards) shows its own rows and colours, Receive all pays its coins, its claims stay apart from the Event Mission', t0 == [4, 2, 'Defeat Enemies 0 / 1', '#2323a3'] and t1 == [600, 0, 2, 0], [t0, t1])
+    check('Mission template: a second event (other rewards) shows its own rows and colours, Receive all pays its coins, its claims stay apart from the Event Mission', t0 == [4, 2, 'Visit the Shop 0 / 1', '#2323a3'] and t1 == [600, 0, 2, 0], [t0, t1])
     # 3d. BGM page: opened from ETC, categories, player, favorites, locked tracks, Unlocked Only, back to ETC
     pg.evaluate("S.bgm=null; document.getElementById('tEtc').click()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('.eRow[data-r=\"music\"]').click()"); pg.wait_for_timeout(700)
     q = lambda js: pg.evaluate(js)
@@ -363,7 +279,7 @@ with sync_playwright() as p:
     b8 = q("[document.getElementById('p-etc').classList.contains('on'), document.getElementById('p-music').classList.contains('on')]")
     check('BGM page: opened from ETC, 5 categories with counts, 7 tracks, play runs the bar, next changes the track, favorites, Unlocked Only, repeat, back returns to ETC', b0 == [True, 'BGM', 5, '7/7', 7, 0] and b1 == ['Pause', True, True] and t0 != t1 and b3 == '1' and b4 == 7 and b5 == ['3/3', 3] and b6 == [True, 1] and b8 == [True, False], [b0, b1, t0, t1, b3, b4, b5, b6, b8])
 
-    # 3e. Achievement page: opened from ETC, 44 rows, a claim gives EXP, a title mission gives a title that the picker can wear, back returns to ETC
+    # 3e. Achievement page: opened from ETC, 37 rows, a claim gives EXP, a title mission gives a title that the picker can wear, back returns to ETC
     pg.evaluate("achDebug.reset(); document.getElementById('tEtc').click()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('#p-etc [data-r=achv]').click()"); pg.wait_for_timeout(700)
     c0 = pg.evaluate("[document.getElementById('p-achv').classList.contains('on'), document.querySelector('#title span').textContent, document.querySelectorAll('.avRow').length, document.querySelectorAll('.avRail button').length]")
     pg.evaluate("achDebug.done()"); pg.wait_for_timeout(1200)
@@ -373,8 +289,8 @@ with sync_playwright() as p:
     pg.evaluate("S.ach.sel='lucky'"); c3 = pg.evaluate("achTitle()")
     pg.evaluate("document.querySelector('#title button').click()"); pg.wait_for_timeout(300); c4 = pg.evaluate("document.getElementById('p-etc').classList.contains('on')")
     pg.evaluate("achDebug.reset()")
-    check('Achievement page: opened from ETC (3 rail tabs, 44 rows), a claim gives EXP, a Title Mission gives its title with the reward pop-up, the picked title is read by achTitle(), back returns to ETC', c0 == [True, 'Achv <small>0/44</small>' if False else c0[1], 44, 3] and c0[1].startswith('Achv') and c1[0] > 0 and c1[1] == 1 and c2 == [True, 1, True] and c3 == 'Lucky Charm' and c4, [c0, c1, c2, c3, c4])
-    pg.evaluate("S.bgm=null; document.querySelector('[data-p=adv]').click()")
+    check('Achievement page: opened from ETC (3 rail tabs, 37 rows), a claim gives EXP, a Title Mission gives its title with the reward pop-up, the picked title is read by achTitle(), back returns to ETC', c0 == [True, 'Achv <small>0/37</small>' if False else c0[1], 37, 3] and c0[1].startswith('Achv') and c1[0] > 0 and c1[1] == 1 and c2 == [True, 1, True] and c3 == 'Lucky Charm' and c4, [c0, c1, c2, c3, c4])
+    pg.evaluate("S.bgm=null; document.querySelector('[data-p=home]').click()")
     # 3d2. Mini player on the main menu: folds out to the right and back, plays, opens the BGM page (back returns to the main menu), pauses when you leave the main menu
     pg.evaluate("S.bgm=null; bgmDebug.lockAll()"); pg.wait_for_timeout(100)
     mm = lambda js: pg.evaluate(js)
@@ -389,7 +305,7 @@ with sync_playwright() as p:
     n4 = mm("[document.body.classList.contains('home'), document.getElementById('p-music').classList.contains('on'), document.querySelector('[data-m=\"play\"]').getAttribute('aria-label')]")
     mm("document.querySelector('.tab[data-p=shop]').click()"); pg.wait_for_timeout(600)
     n5 = mm("document.querySelector('[data-m=\"play\"]').getAttribute('aria-label')")
-    mm("document.querySelector('[data-p=adv]').click(); document.querySelector('.mmH').click()")
+    mm("document.querySelector('[data-p=home]').click(); document.querySelector('.mmH').click()")
     n6 = mm("[document.body.classList.contains('home'), document.getElementById('mpMini').classList.contains('open')]")
     check('Mini player: collapsed on the main menu, opens, plays, next changes the track, the cover opens BGM (back returns to the main menu, still playing), it goes on off the main menu, tucks away again', n0 == [True, False] and n1 is True and n2[0] == 'Pause' and u0 != u1 and n3 == [True, 'home', 'Pause'] and n4 == [True, False, 'Pause'] and n5 == 'Pause' and n6 == [True, False], [n0, n1, n2, u0, u1, n3, n4, n5, n6])
     # the music ball: not on the main menu; drag moves it, a tap turns the music off and on, a double tap plays the next track, another screen keeps the song
@@ -398,16 +314,14 @@ with sync_playwright() as p:
     pg.mouse.move(h1[1], h1[2]); pg.mouse.down(); pg.mouse.move(300, 200, steps=8); pg.mouse.up(); pg.wait_for_timeout(500); h2 = fab()
     pg.mouse.click(300, 200); pg.wait_for_timeout(600); h3 = fab(); pg.mouse.click(300, 200); pg.wait_for_timeout(600); h4 = fab()
     pg.mouse.click(300, 200); pg.wait_for_timeout(80); pg.mouse.click(300, 200); pg.wait_for_timeout(600); h5 = fab()
-    pg.evaluate("document.querySelector('[data-p=adv]').click(); document.querySelector('.tab[data-p=bag]').click()"); pg.wait_for_timeout(600); h6 = fab()
-    pg.evaluate("document.querySelector('[data-p=adv]').click()"); pg.wait_for_timeout(600); h7 = fab()
+    pg.evaluate("document.querySelector('[data-p=home]').click(); document.querySelector('.tab[data-p=bag]').click()"); pg.wait_for_timeout(600); h6 = fab()
+    pg.evaluate("document.querySelector('[data-p=home]').click()"); pg.wait_for_timeout(600); h7 = fab()
     check('Music ball: hidden on the main menu, drags and stays, tap mutes and unmutes, double tap plays the next track, the song stays across screens', h0[0] and not h1[0] and abs(h2[1] - 300) < 4 and abs(h2[2] - 200) < 4 and h2[3] == 0 and h3[3] == 1 and h4[3] == 0 and h5[3] == 0 and h5[4] != h4[4] and h6[4] == h5[4] and h7[0], [h0, h1, h2, h3, h4, h5, h6, h7])
     pg.evaluate("S.bgm=null")
-    # Loading screen goes away; the hidden Adventure scene is skipped under the main menu
+    # Loading screen goes away; then the main menu
     pg.wait_for_function("document.getElementById('loading').classList.contains('off')", timeout=13000)
-    pg.evaluate("document.querySelector('[data-p=adv]').click()"); pg.wait_for_timeout(700)
-    px = "(()=>{const c=document.getElementById('cv'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r([document.body.classList.contains('home'),g.getImageData(c.width>>1,c.height>>1,1,1).data[3]]))))})()"
-    s1 = pg.evaluate(px)
-    check('Loading screen leaves; the Adventure scene is not drawn under the main menu', s1 == [True, 0], s1)
+    pg.evaluate("document.querySelector('[data-p=home]').click()"); pg.wait_for_timeout(700)
+    check('Loading screen leaves', pg.evaluate("document.getElementById('loading').classList.contains('off')"))
 
     # Touch effect: a tap bursts, never takes input, ends by itself, and the Settings switch turns it off
     pg.mouse.click(400, 180); pg.wait_for_timeout(80)
@@ -433,11 +347,11 @@ with sync_playwright() as p:
     pg.evaluate("S.etok=1; evKit.render(); document.querySelector('.exX[data-n=\"1\"]').click()"); pg.wait_for_timeout(100)
     x6 = pg.evaluate("[S.etok, " + rem + ", document.getElementById('rwdOv').classList.contains('on')]")
     check('Exchange Event: 20 prizes, x 1 and x 100 take random prizes (126 in round 1) and pay, key items open Renew Now (asks), an emptied round starts the next, no tokens means nothing happens', x0 == [20, 'Remaining : 126/126', True, True] and x1 == ['Remaining : 125/126', True] and x2 == 'Remaining : 25/126' and x3 is True and x4 == [2, 'Remaining : 126/126', True] and x5 == [3, 'Remaining : 126/126'] and x6 == [1, 'Remaining : 126/126', False], [x0, x1, x2, x3, x4, x5, x6])
-    pg.evaluate("S.ev=null; S.exch=null; S.etok=0; document.querySelector('[data-p=adv]').click()")
+    pg.evaluate("S.ev=null; S.exch=null; S.etok=0; document.querySelector('[data-p=home]').click()")
 
     # 3a. Mail and Notifications pages
     card = lambda t: "[...document.querySelectorAll('#p-mail .icard')].find(c => c.textContent.includes('%s'))" % t
-    pg.evaluate("S.coins=0; S.junk=0; S.mail=[]; sendMail({t:'T1',b:'b',r:{coins:100,junk:7}}); sendMail({t:'T2',b:'b'}); sendMail({t:'T3',b:'b',r:{coins:50}}); document.querySelector('[data-p=adv]').click()"); pg.wait_for_timeout(200)
+    pg.evaluate("S.coins=0; S.junk=0; S.mail=[]; sendMail({t:'T1',b:'b',r:{coins:100,junk:7}}); sendMail({t:'T2',b:'b'}); sendMail({t:'T3',b:'b',r:{coins:50}}); document.querySelector('[data-p=home]').click()"); pg.wait_for_timeout(200)
     dot = pg.evaluate("document.querySelector('#hIcons [data-go=tMail]').classList.contains('dot')")
     pg.evaluate("document.getElementById('tMail').click()"); pg.wait_for_timeout(300)
     n1 = pg.evaluate("document.querySelectorAll('#p-mail .icard').length")
@@ -460,7 +374,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#title button').click()"); pg.wait_for_timeout(100)
     cl = pg.evaluate("[document.getElementById('p-notif').classList.contains('opened'), document.getElementById('p-notif').classList.contains('on')]")
     check('notifications: one card per build, a tap opens its full post and marks it read, back closes it', nn[0] == nn[1] and op == [True, True, True] and cl == [False, True], (nn, op, cl))
-    pg.evaluate("document.querySelector('[data-p=adv]').click()")
+    pg.evaluate("document.querySelector('[data-p=home]').click()")
 
     # 3a2. Draw (js/menus/draw.js): rules, ownership, the draw flow, mail cookies
     pg.evaluate("S.own=[]; S.soul=0; S.junk=1e9; S.cookie=0; S.pity=0")
@@ -472,7 +386,7 @@ with sync_playwright() as p:
     check('draw: cookies pay first, Scrap (200 each) pays the rest, too little pays nothing', cst == [True, [0, 600], None], cst)
     dup = pg.evaluate("(()=>{S.junk=1e9; S.own=[]; S.soul=0; drawDebug.drawN(10,''); const a=S.own.length+S.soul; S.own=drawPool().map(e=>e.h.id+':'+e.c.id); S.soul=0; drawDebug.drawN(10,''); return [a,S.soul,S.own.length,drawDebug.POOL.length]})()")
     check('draw: a new costume is owned, an owned one gives 1 Golden Soul each; the pool is the 26 placeholder costumes and Night Auditor', dup == [10, 10, 27, 27], dup)
-    pg.evaluate("S.own=['ph_fox:fox']; document.querySelector('[data-p=adv]').click()"); pg.wait_for_timeout(100)
+    pg.evaluate("S.own=['ph_fox:fox']; document.querySelector('[data-p=home]').click()"); pg.wait_for_timeout(100)
     lob = pg.evaluate("""(() => { const r = {}, q = s => document.querySelector(s), qa = s => document.querySelectorAll(s);
       S.hs = null; S.lobby = null; openLobby(); r.open = q('#homeOv').classList.contains('on'); r.costumes = qa('#homeOv .ht[data-c]').length;
       q('#homeOv .ht[data-c]').click(); r.slot = qa('#homeOv .hs:not(.e)').length === 1 && q('#homeOv .hcount').textContent === '1/50' && !q('#hoOk').disabled;
@@ -494,7 +408,7 @@ with sync_playwright() as p:
     fd = pg.evaluate("[document.getElementById('dRes').classList.contains('rv'), document.querySelectorAll('#dRes .fd').length, document.querySelectorAll('#dRes .rc').length]")
     pg.evaluate("document.querySelector('#dRes .stg').click()"); sp = pg.evaluate("document.querySelectorAll('#dRes .spl, #dRes .fsc').length"); pg.evaluate("for (let k=0;k<4 && !document.getElementById('rOk');k++) document.querySelector('#dRes .stg').click()"); pg.wait_for_timeout(100)
     res = pg.evaluate("[document.getElementById('dRes').classList.contains('on'), document.querySelectorAll('#dRes .rc').length, S.junk, S.drawLog[0].w]")
-    pg.evaluate("document.getElementById('rOk').click(); document.getElementById('dOne').click(); document.getElementById('wSkip').click()"); pg.wait_for_timeout(150); pg.evaluate("document.getElementById('rSkip').click(); if(!document.getElementById('rOk')) document.querySelector('#dRes .stg').click()"); pg.wait_for_timeout(100)
+    pg.evaluate("document.getElementById('rOk').click(); document.getElementById('dOne').click(); document.getElementById('wSkip').click()"); pg.wait_for_timeout(150); pg.evaluate("document.getElementById('rSkip').click(); for (let k=0;k<6 && !document.getElementById('rOk');k++) document.querySelector('#dRes .stg').click()")
     sk = pg.evaluate("[S.junk, S.drawLog[0].w, S.drawLog.length]"); pg.evaluate("document.getElementById('rOk').click()")
     pg.evaluate("document.getElementById('dProb').click()"); pb = pg.evaluate("document.getElementById('probOv').classList.contains('on')"); pg.evaluate("document.querySelector('#probOv .wx').click(); document.getElementById('dRec').click()")
     rc = pg.evaluate("document.getElementById('recOv').classList.contains('on') && document.querySelectorAll('#recOv .pr').length"); pg.evaluate("document.querySelector('#recOv .wx').click()")
@@ -532,77 +446,47 @@ with sync_playwright() as p:
     sh1 = pg.evaluate("[S.coins, S.mush.y, S.mush.r, document.querySelector('#sGrid .sc.buy[data-id=mush_y] .shn').textContent]")
     pg.evaluate("document.querySelector('#sGrid .shq').click()"); pg.wait_for_timeout(100)
     sh2 = pg.evaluate("document.getElementById('msgOv').classList.contains('on') && document.getElementById('msgOv').textContent.includes('49 more')"); pg.evaluate("document.querySelector('#msgOv button').click()")
-    pg.evaluate("S.coins=500; S.shop={mush_y:{n:50,p:shopPeriod('day')}, mush_b:{n:20,p:'old'}}; document.querySelector('[data-p=adv]').click(); document.querySelector('.tab[data-p=shop]').click()"); pg.wait_for_timeout(250)
+    pg.evaluate("S.coins=500; S.shop={mush_y:{n:50,p:shopPeriod('day')}, mush_b:{n:20,p:'old'}}; document.querySelector('[data-p=home]').click(); document.querySelector('.tab[data-p=shop]').click()"); pg.wait_for_timeout(250)
     sh3 = pg.evaluate("[document.querySelector('#sGrid .sc.buy[data-id=mush_y]').classList.contains('out'), document.querySelector('#sGrid .sc.buy[data-id=mush_y] .shp').textContent, document.querySelector('#sGrid .sc.buy[data-id=mush_b] .shn').textContent]")
     pg.evaluate("document.querySelector('#sGrid .sc.buy[data-id=mush_y]').click()"); sh4 = pg.evaluate("S.mush.y")
-    shr = pg.evaluate("(()=>{ const ks=SHOP.filter(s=>s.kind==='res'), o=[]; for (const s of ks) { S.coins=5000; const a=S[s.k]||0; document.querySelector('#sGrid .sc.buy[data-id='+s.id+']').click(); o.push((S[s.k]-a)===(s.n||1) && S.coins===5000-s.price); S[s.k]=a; document.querySelector('[data-p=adv]').click(); document.querySelector('.tab[data-p=shop]').click(); } return [ks.length, o.every(x=>x)]; })()")
+    shr = pg.evaluate("(()=>{ const ks=SHOP.filter(s=>s.kind==='res'), o=[]; for (const s of ks) { S.coins=5000; const a=S[s.k]||0; document.querySelector('#sGrid .sc.buy[data-id='+s.id+']').click(); o.push((S[s.k]-a)===(s.n||1) && S.coins===5000-s.price); S[s.k]=a; document.querySelector('[data-p=home]').click(); document.querySelector('.tab[data-p=shop]').click(); } return [ks.length, o.every(x=>x)]; })()")
     check('shop: every currency and material can be bought at its price', shr == [11, True], shr)
     sh5 = pg.evaluate("[shopPeriod('week', new Date(2026,11,14)) === shopPeriod('week', new Date(2026,11,20)), shopPeriod('week', new Date(2026,11,20)) !== shopPeriod('week', new Date(2026,11,21)), shopPeriod('month', new Date(2026,11,31)), shopPeriod('never')]")
     check('shop: cards show picture, how many you can still buy, reset line and ONE-item price; buying lowers the number; the info box says how many more', sh0 == [14, 8, '50,20,5', 'Resets daily,Resets weekly,Resets monthly'] and sh1 == [30, 1, 0, '49'] and sh2, (sh0, sh1, sh2))
     check('shop: a sold-out card is shut and says Sold out; a purchase from an old period no longer counts; weeks run Monday to Sunday', sh3 == [True, 'Sold out', '20'] and sh4 == 1 and sh5 == [True, True, '2026-12', 'x'], (sh3, sh4, sh5))
-    pg.evaluate("S.coins=0; S.mush={y:0,b:0,r:0}; document.querySelector('[data-p=adv]').click()")
-    pg.evaluate("S.cookie=0; S.mail=[]; sendMail({t:'CK',b:'b',r:{cookie:2}}); document.querySelector('[data-p=adv]').click()"); pg.wait_for_timeout(200); pg.evaluate("document.getElementById('tMail').click()"); pg.wait_for_timeout(250)
+    pg.evaluate("S.coins=0; S.mush={y:0,b:0,r:0}; document.querySelector('[data-p=home]').click()")
+    pg.evaluate("S.cookie=0; S.mail=[]; sendMail({t:'CK',b:'b',r:{cookie:2}}); document.querySelector('[data-p=home]').click()"); pg.wait_for_timeout(200); pg.evaluate("document.getElementById('tMail').click()"); pg.wait_for_timeout(250)
     pg.evaluate("document.querySelector('#p-mail .itabs button[data-k=box]').click()"); pg.wait_for_timeout(100)      # the Records tab was left open above
     pg.evaluate("document.querySelector('#p-mail .icard').click()"); pg.wait_for_timeout(150); pg.evaluate("document.getElementById('mGet').click()")
     check('mail: a Fortune Cookie reward arrives in S.cookie', pg.evaluate("S.cookie") == 2)
-    pg.evaluate("S.junk=0; S.cookie=0; S.soul=0; S.own=[]; S.drawLog=[]; S.mail=[]; S.pity=0; document.querySelector('[data-p=adv]').click()")
+    pg.evaluate("S.junk=0; S.cookie=0; S.soul=0; S.own=[]; S.drawLog=[]; S.mail=[]; S.pity=0; document.querySelector('[data-p=home]').click()")
 
-    # 3b. the stat modifier layer's own rules (plain numbers, no fight): converted stats
-    CONV = """()=>{ const mk=(extra)=>{ const p={atk:100,mp:0,def:10,mdef:10}, st={t:0}; for(const m of extra) addMod(p,st,m); return [p.atk,p.def,p.mdef].map(x=>Math.round(x*100)/100); };
-      const cv=(o)=>({convert:Object.assign({from:['def','mdef'],to:'atk',rate:2},o||{}),src:'test'});
-      return { all: mk([cv()]), atkPct: mk([cv(),{stats:['atk'],pct:.5,src:'t'}]), srcPct: mk([cv(),{stats:['def','mdef'],pct:.5,src:'t'},{stats:['atk'],pct:.5,src:'t'}]),
-               half: mk([cv({share:.5})]), off: mk([Object.assign(cv(),{when:()=>false})]), loop: mk([cv({from:['def'],to:'atk'}),cv({from:['atk'],to:'def',rate:1})]) }; }"""
-    cv = pg.evaluate(CONV)
-    check('layer: convert all DEF into ATK x2 (100 ATK, 10 + 10 DEF -> 140 / 0 / 0)', cv['all'] == [140, 0, 0], cv['all'])
-    check('layer: converted ATK is scaled by ATK percent buffs (+50% -> 210)', cv['atkPct'] == [210, 0, 0], cv['atkPct'])
-    check('layer: the source counts after its own percent buffs ((10 + 10) x 1.5 x 2, then +50% ATK -> 240)', cv['srcPct'] == [240, 0, 0], cv['srcPct'])
-    check('layer: convert half (120 / 5 / 5)', cv['half'] == [120, 5, 5], cv['half'])
-    check('layer: an inactive conversion does nothing', cv['off'] == [100, 10, 10], cv['off'])
-    check('layer: two conversions that feed each other finish with valid numbers', all(isinstance(x, (int, float)) and 0 <= x < 1e6 for x in cv['loop']), cv['loop'])
-
-    # 3b2. enemy Resilience (stun) and Effect Resistance (every other debuff); Suppress is a stun that Resilience cannot stop (plain numbers, rolls forced)
-    RES = """async()=>{ const R=Math.random, fl=Scene.float, w=window.wait, had=run, arc0=S.arc; run=had||{day:1,cards:{},flags:{}}; window.wait=()=>Promise.resolve(); Scene.float=()=>{}; const out={};
-      try { const bos=[0,1,2].map(a=>{ S.arc=a; const b=makeBoss(); return [b.resil,b.eres]; }); S.arc=0; run.day=1;
-        out.boss=bos; S.arc=0; const b1=makeBoss(); out.boar=[b1.def,b1.mdef,JSON.stringify(b1.abil.enrage)]; out.sm=[smDue({}),smDue({smFast:true})]; out.pool=Object.keys(ENEMIES).every(k=>(ENEMIES[k].resil||0)<=.8 && (ENEMIES[k].eres||0)<=.8); const g=makeEnemy('goblin','n'), o=makeEnemy('golem','n'); out.goblin=[g.resil,g.eres]; out.golem=[o.resil,o.eres];
-        const t={resil:.6,eres:.3}; Math.random=()=>.5; out.stunRoll=[foeResist(t,'stun'), foeResist(t,'eff')];      // .5 < .6 resists the stun, .5 >= .3 does not resist the debuff
-        Math.random=()=>.1; out.effRoll=foeResist(t,'eff'); Math.random=()=>.99; out.never=[foeResist({resil:.8,eres:.8},'stun'), foeResist({},'stun')]; Math.random=R;
-        const p={resil:1}, st={skip:0,ccName:'Stunned'}; await heroCC(p,st,'stun',1); out.stun=[st.skip]; await heroCC(p,st,'suppress',1); out.supp=[st.skip, st.ccName]; const st2={skip:0,ccName:'Stunned'}; await heroCC(p,st2,'frozen',1); out.froz=[st2.skip, st2.ccName]; out.noSupp = typeof st.supp; }
-      finally { Math.random=R; Scene.float=fl; window.wait=w; run=had; S.arc=arc0; } return out; }"""
-    rs = pg.evaluate(RES)
-    check('Oracle: the Smite comes every 3 rounds, every 2 with the hero card', rs['sm'] == [3, 2], rs['sm'])
-    check('enemy resist: every boss has 50% of both, the Boar King blocks 40% (DEF and MDEF 40) and enrages for +20% ATK / +20 Speed / 5% lifesteal, a goblin has none, a golem some, no creature above 80%', rs['boss'] == [[.5, .5], [.5, .5], [.5, .5]] and rs['boar'] == [0.4, 0.4, '{"at":0.5,"atk":0.2,"spd":20,"steal":0.05}'] and rs['goblin'] == [0, 0] and rs['golem'][0] > 0 and rs['pool'], rs)
-    check('enemy resist: Resilience rolls for a stun and Effect Resistance for each other debuff; 0 never resists', rs['stunRoll'] == [True, False] and rs['effRoll'] is True and rs['never'] == [False, False], rs)
-    check('hero CC: with 100% Resilience a Stun is resisted, a Suppress and a Frozen still make you lose a turn (same rule, own name)', rs['stun'] == [0] and rs['supp'] == [1, 'Suppressed'] and rs['froz'] == [1, 'Frozen'] and rs['noSupp'] == 'undefined', rs)
-
-    # 3c. gear: the stat rules, equip / merge / lock rules and the move from the loot bag (plain numbers, no fight)
+    # 3c. gear: the stat rules, equip / merge / lock rules (plain numbers, no fight)
     nc = lambda L: [{k: v for k, v in s.items() if k != 'c'} for s in L]      # a bag stack without its copies' small stats
-    GEARQ = """()=>{ const o={}, h=HEROES.find(x=>x.id==='ranger1'), sv=[JSON.stringify(S.gear), JSON.stringify(S.loot), JSON.stringify(S.up)], oldRun=run;
+    GEARQ = """()=>{ const o={}, h=HEROES.find(x=>x.id==='ranger1'), sv=[JSON.stringify(S.gear), JSON.stringify(S.loot), JSON.stringify(S.up)];
       S.up={}; S.gear={bag:[],eq:{}}; S.loot=[]; const b=heroBase(h), bs=JSON.stringify(b);
       gearAdd('short_bow',0,1,0,1,{s:['critDmg','crit','ppen']}); o.eq1=gearEquip(h,0); const g1=heroBase(h); o.atkGain=g1.atk-b.atk; o.mpGain=g1.mp-b.mp; o.critGain=g1.critDmg-b.critDmg;
-      gearAdd('leather_vest',2,1,2,1,{s:['pdef','dodge','hpf']}); o.eq2=gearEquip(h,0); const g2=heroBase(h), K=kNow(), s2=b.def+.0261+.0126+.0126, m2=b.mdef+.0261+.0126+.0126;
+      gearAdd('leather_vest',2,1,2,1,{s:['pdef','dodge','hpf']}); o.eq2=gearEquip(h,0); const g2=heroBase(h), s2=b.def+.0261+.0126+.0126, m2=b.mdef+.0261+.0126+.0126;
       o.defDiff=g2.def-s2; o.mdefOk=Math.abs(g2.mdef-m2)<1e-6; o.hpGain=g2.maxhp-b.maxhp-28; o.dodgeGain=g2.dodge-b.dodge;
       gearAdd('iron_sword',0,1); o.cant=gearEquip(h,0); S.gear.bag=[];
       o.un1=gearUnequip(h,'weapon')+gearUnequip(h,'armor'); o.back=JSON.stringify(heroBase(h))===bs; S.gear.bag=[];
       o.curve=[0,1,2,3].map(r=>gearStats({id:'short_bow',r})[0].v).concat(gearStats({id:'short_bow',r:3,u:5})[0].v); o.pts=gearStats({id:'lucky_charm',r:3})[0].v; o.icon=[gearIcon('iron_helm',1,0),gearIcon('wood_shield',0),gearIcon('leather_quiver',3)]; o.pics=[...new Set(Object.values(GEAR).map(g=>g.pic).filter(Boolean))];
-      S.gear.bag=[]; gearAdd('short_bow',0,1); run={x:1}; o.lock=gearEquip(h,0)+'|'+gearUpgrade(h,{i:0,j:0}).err+'|'+gearDismantle(0); run=oldRun; o.lockNone=!(S.gear.eq.ranger1&&S.gear.eq.ranger1.weapon);
-      S.gear={bag:[],eq:{}}; S.loot=[]; addLoot(gearLootId('short_bow',0),3); addLoot('rust_nail',2); o.note=gearHome(); o.homeBag=S.gear.bag.map(s=>[s.id,s.r,s.n,s.c.length,s.c.every(c=>c&&c.length===3)]); o.homeLoot=S.loot.map(x=>x.id);
-      chal={arc:0}; addLoot(gearLootId('short_bow',1),1); o.chal=gearHome()+S.loot.filter(x=>LOOT[x.id].kind==='gear').length; chal=null; S.gear.bag=[];
-      let k=0; for (const id in GEAR) for (let r=0;r<4;r++) if (S.gear.bag.length<equipSlots()) { gearAdd(id,r,1); k++; } S.loot=[]; addLoot(gearLootId('lucky_charm',0),2); o.full=gearHome(); o.fullLeft=S.loot.map(x=>x.n).join();
+      S.gear.bag=[]; gearAdd('short_bow',0,1);
+      S.gear.bag=[];
       S.gear=JSON.parse(sv[0]); S.loot=JSON.parse(sv[1]); S.up=JSON.parse(sv[2]); return o; }"""
     gq = pg.evaluate(GEARQ)
     AQ = """()=>{ const sv=JSON.stringify(S.gear), o={}, h=HEROES.find(x=>x.id==='ranger1'); const ds={}, plain=[];
       for(let i=0;i<4000;i++){ const g=rollGear(); if(gearHasD(g.id)) ds[gearD(g)]=(ds[gearD(g)]||0)+1; else plain.push(gearD(g)); }
       o.ds=ds; o.plain=Math.max(...plain);
       S.gear={bag:[],eq:{}}; gearAdd('short_bow',1,1,1,2); gearEquip(h,0); o.spec=S.gear.eq.ranger1.weapon; gearUnequip(h,'weapon'); o.back=S.gear.bag.some(s=>s.d===2&&s.r===1);
-      o.loot=LOOT[gearLootId('short_bow',1,2)].gear; const sl=S.loot; S.loot=[{id:'g_short_bow_1_2_3',n:1},{id:'g_sword_n1_3_1_4',n:1},{id:'g_lucky_charm_0_1_2_hp',n:1}]; gearMigrate(); o.old=S.loot.map(x=>x.id+':'+!!LOOT[x.id]); S.loot=sl; S.gear=JSON.parse(sv); return o; }"""
+      S.gear=JSON.parse(sv); return o; }"""
     aq = pg.evaluate(AQ)
-    check('gear designs: drops give all 8 evenly, only to weapons and shields; a design survives equip; old loot bag ids are converted', len(aq['ds']) == 8 and min(aq['ds'].values()) > 0.5 * max(aq['ds'].values()) and aq['plain'] == 1 and aq['spec']['d'] == 2 and 'a' not in aq['spec'] and aq['back'] and aq['loot']['d'] == 2 and aq['old'] == ['g_short_bow_1_2:true', 'g_sword_n1_3:true', 'g_lucky_charm_0_hp:true'], aq)
+    check('gear designs: drops give all 8 evenly, only to weapons and shields; a design survives equip', len(aq['ds']) == 8 and min(aq['ds'].values()) > 0.5 * max(aq['ds'].values()) and aq['plain'] == 1 and aq['spec']['d'] == 2 and 'a' not in aq['spec'] and aq['back'], aq)
     MQ = """()=>{ const sv=[JSON.stringify(S.gear), S.shards, S.stoneN, S.stoneS, S.frags, S.reforge], o={}, h=HEROES.find(x=>x.id==='ranger1'); S.gear={bag:[],eq:{}}; S.shards=0; S.stoneN=0; S.stoneS=0; S.frags=0; S.reforge=0;
       gearAdd('short_bow',0,2); o.poor=gearUpgrade(h,{i:0,j:0}).err; S.stoneN=15; const r1=gearUpgrade(h,{i:1,j:0}); o.split=S.gear.bag.map(s=>[s.n,s.u||0]); o.sel=r1.sel; for(let k=0;k<4;k++) gearUpgrade(h,r1.sel); o.max=[S.gear.bag[1].u, S.stoneN, gearCost(gearCopy(S.gear.bag[1]))];
       S.gear={bag:[],eq:{}}; S.stoneS=15; gearAdd('short_bow',3,1); gearEquip(h,0); for(let k=0;k<4;k++) gearUpgrade(h,{slot:'weapon'}); o.noShard=gearUpgrade(h,{slot:'weapon'}).err; o.look4=gearLook(S.gear.eq.ranger1.weapon); S.shards=1; gearUpgrade(h,{slot:'weapon'}); o.leg=[S.gear.eq.ranger1.weapon.u, gearLook(S.gear.eq.ranger1.weapon), S.stoneS, S.shards];
       gearUnequip(h,'weapon'); S.stoneS=0; for(let k=0;k<10;k++) { if(!S.gear.bag.length) gearAdd('short_bow',3,1); gearDismantle(0); } o.dis=[S.stoneS, S.frags, S.reforge, S.gear.bag.length];
       S.stoneN=0; S.stoneS=0; for (const r of [0,1,2]) { gearAdd('leather_cap',r,1); gearDismantle(0); } o.low=[S.stoneN, S.stoneS];
-      S.gear={bag:[{id:'short_bow',r:4,n:1,o:3,c:[null]},{id:'short_bow',r:4,n:1,o:1,c:[null]}],eq:{ranger1:{weapon:{id:'short_bow',r:4,o:3}}},pre:{ranger1:[{weapon:{id:'short_bow',r:4,o:3}}]}}; gearMigrate(); o.old=[S.gear.bag[0], S.gear.bag[1].o, S.gear.eq.ranger1.weapon, S.gear.pre.ranger1[0].weapon];
       S.gear=JSON.parse(sv[0]); [S.shards,S.stoneN,S.stoneS,S.frags,S.reforge]=sv.slice(1).map(v=>v||0); return o; }"""
     mq = pg.evaluate(MQ)
     SQ = """()=>{ const sv=[JSON.stringify(S.gear), S.reforge], o={}, h=HEROES.find(x=>x.id==='ranger1'); S.gear={bag:[],eq:{}}; S.reforge=0; gearAdd('short_bow',3,1,3,1,{p:'atk',s:['atkf','critDmg','atk']});
@@ -621,10 +505,9 @@ with sync_playwright() as p:
       o.units=Object.keys(POT).map(c=>+POT[c].reduce((t,x)=>t+x[1],0).toFixed(2)); o.nodes=Object.keys(POT).map(c=>potNodes(c).length);
       o.order=!!potBuy(h,'ranger1','s0'); o.buy=potBuy(h,'ranger1','p0')+potBuy(h,'ranger1','s0'); o.up=heroBase(h).atk>a; o.cost=100000-S.coins; o.lock=!!potBuy(h,'ranger1','g0');
       o.full=Object.keys(POT_COST).reduce((t,n)=>t+POT_COST[n],0); o.links=DOM_ORDER.every(k=>potPts(k).length===18 && POTLAY[k].bend.length<=17);
-      S.pot={h:{ranger1:[1,0,1]},c:{ranger1:[2,0,3]}}; const c0=S.coins; potMig(); o.mig=[S.coins-c0, S.pot===undefined];
       const p=JSON.parse(sv[0]); if(p) S.pot=p; else delete S.pot; S.coins=sv[1]; return o; }"""
     pq = pg.evaluate(PQ)
-    check('potential: every costume adds up to the same worth; nodes unlock in order and raise stats', pq == {'units': [6, 6, 6, 6, 6], 'nodes': [10, 10, 10, 10, 10], 'order': True, 'buy': '', 'up': True, 'cost': 1875, 'lock': True, 'full': 19500, 'links': True, 'mig': [10000, True]}, pq)
+    check('potential: every costume adds up to the same worth; nodes unlock in order and raise stats', pq == {'units': [6, 6, 6, 6, 6], 'nodes': [10, 10, 10, 10, 10], 'order': True, 'buy': '', 'up': True, 'cost': 1875, 'lock': True, 'full': 19500, 'links': True}, pq)
     UQ = """()=>{ const sv=[JSON.stringify(S.pot||null), S.coins], o={}; delete S.pot; S.coins=100000; openHero('ranger1'); o.block=!!document.getElementById('attB');
       document.getElementById('attB').click(); o.win=!document.getElementById('bondOv').hidden && document.getElementById('bondGo').disabled; document.getElementById('bondX').click();
       openGrowth('pot'); const q=s=>document.querySelectorAll(s).length, seen=s=>getComputedStyle(document.querySelector(s)).display!=='none';
@@ -647,7 +530,6 @@ with sync_playwright() as p:
       gearUnequip(h,'weapon'); o.back=JSON.stringify(S.gear.bag.map(s=>s.c[0]));
       S.gear={bag:[{id:'short_bow',r:1,n:2,s:['spd',null]},{id:'worn_boots',r:0,n:1}],eq:{ranger1:{weapon:{id:'short_bow',r:1}}}}; o.legacy=[JSON.stringify(gearMinis('short_bow',gearCopy(S.gear.bag[0],0))), (gearNorm(), JSON.stringify(S.gear.bag[0].c)), 's' in S.gear.bag[0], gearMinis('short_bow',S.gear.eq.ranger1.weapon).join()];
       gearUnequip(h,'weapon'); o.legacyBack=JSON.stringify(S.gear.bag.filter(s=>s.id==='short_bow').pop().c[0]);
-      o.loot=LOOT[gearLootId('short_bow',1)].info.includes('rolled');
       S.gear={bag:[],eq:{}}; const fake={id:'tmp'}; S.gear.eq.tmp={weapon:{id:'staff',r:0,s:['atkf','mpen','crit']}}; const p0={atk:10,mp:20,maxhp:100,spd:100,def:5,mdef:5,dr:0}, p=Object.assign({},p0); gearApply(p,fake,p0); o.either=[p.atk,p.mp];
       S.gear.eq.tmp={boots:{id:'worn_boots',r:0,s:['dodge','acc','combo']},acc:{id:'bone_amulet',r:2,s:['rgn','vamp','ahl']}}; const q=Object.assign({steal:0,vamp:0,rgn:0,ahl:0},p0); gearApply(q,fake,p0); o.new=[q.spd,q.steal,q.vamp,q.rgn,q.ahl];
       S.gear=JSON.parse(sv[0]); S.loot=JSON.parse(sv[1]); return o; }"""
@@ -659,12 +541,10 @@ with sync_playwright() as p:
     check('gear: Staff and Sword exist and drop; the Oracle uses the Staff, nobody the Sword yet; the Emblem is the Badge', rq['items'] == [[True, True, False], [True, False, False]] and rq['drop'] == [True, True] and rq['badge'] == 'Badge', rq)
     check('gear: each copy keeps its own small stats; equip takes the picked copy, unequip puts it back', rq['stack'] == [1, 1, 1] and json.loads(rq['worn'] if isinstance(rq['worn'], str) else json.dumps(rq['worn'])) == ['crit', 'ppen', 'combo'] and json.loads(rq['left']) == [['atkf', 'mpen', 'crit'], ['mpen', 'block', 'dodge']] and json.loads(rq['back'])[-1] == ['crit', 'atk', 'atk'], rq)
     check('gear: a save from before the rolls keeps its small stats (the item\'s own list), gets a copy list, and keeps them when moved', rq['legacy'][0] == '["atk","critDmg","crit"]' and rq['legacy'][1] == '[["spd",null]]' and rq['legacy'][2] is False and rq['legacy'][3] == 'atkf,critDmg,crit' and rq['legacyBack'] == '["atkf","critDmg","crit"]', rq)
-    check('gear: ATK and ATK points raise only the higher of ATK and Magic Power (mage: (base + flat) x (1 + ATK %)), Speed adds plain percentage points, older leech and heal small stats count as HP; the loot bag says the small stats are rolled later', abs(rq['either'][0] - 10) < 1e-9 and abs(rq['either'][1] - 22.05) < 1e-9 and abs(rq['new'][0] - 101.68) < 1e-9 and rq['new'][1] == 0 and rq['new'][2:5] == [0, 0, 0] and rq['loot'], rq)
+    check('gear: ATK and ATK points raise only the higher of ATK and Magic Power (mage: (base + flat) x (1 + ATK %)), Speed adds plain percentage points, older leech and heal small stats count as HP', abs(rq['either'][0] - 10) < 1e-9 and abs(rq['either'][1] - 22.05) < 1e-9 and abs(rq['new'][0] - 101.68) < 1e-9 and rq['new'][1] == 0 and rq['new'][2:5] == [0, 0, 0], rq)
     check('upgrade: no stones = no change; one of two copies goes up alone; +1 to +5 cost 15 stones', 'Normal' in mq['poor'] and mq['split'] == [[1, 0], [1, 1]] and mq['sel'] == {'i': 1, 'j': 0} and mq['max'] == [5, 0, None], mq)
     check('upgrade: a Legendary needs an Aether Shard for +5, then shows the fifth picture', 'Aether' in mq['noShard'] and mq['look4'] == 3 and mq['leg'] == [5, 4, 0, 0], mq)
     check('dismantle: stones by rarity; 10 Reforge fragments make 1 Reforge Stone', mq['dis'] == [20, 0, 1, 0] and mq['low'] == [3, 1], mq)
-    [x.pop('q', None) for x in mq['old'] if isinstance(x, dict)]          # the acquisition number is not part of this check
-    check('old save: Magical becomes Legendary +5 (bag, worn, preset); a merged item keeps its origin for the picture', mq['old'][0]['r'] == 3 and mq['old'][0]['u'] == 5 and 'o' not in mq['old'][0] and mq['old'][1] == 1 and mq['old'][2] == {'id': 'short_bow', 'r': 3, 'u': 5, 'p': 'atk'} and mq['old'][3] == {'id': 'short_bow', 'r': 3, 'u': 5, 'p': 'atk'}, mq['old'])
     oq = pg.evaluate("HEROES.filter(h=>!h.legacy).map(h=>gearFams(h).join()).concat([gearFams({role:'fighter'}).join(), gearFams({role:'fighter',shield:false}).join(), gearFams({role:'tank'}).join(), gearFams({role:'support'}).join()])")
     check('gear: off-hand by role (Quiver, Badge, Stone, Tome, Orb; a shield holder gets the Shield instead of the Stone / Bracer) and the Charm for everyone', oq == ['bow,quiver,charm', 'dagger,emblem,charm', 'spear,stone,charm', 'staff,tome,charm', 'sword,emblem,charm', 'sword,bracer,charm', 'shield,charm', 'bracer,charm', 'shield,charm', 'orb,charm'], oq)
     check('gear: a Common bow adds 5% ATK (level 1: 22.8 -> +1.14), no Magic Power; its first small stat (Crit dmg) is on', abs(gq['atkGain'] - 1.14) < 1e-6 and gq['mpGain'] == 0 and gq['eq1'] == '' and abs(gq['critGain'] - .027) < 1e-9, gq)
@@ -673,10 +553,6 @@ with sync_playwright() as p:
     check('gear: unequipping everything gives back the exact base stats', gq['un1'] == '' and gq['back'], gq)
     import os
     check('gear: the ATK main is 5 / 5 / 8.75 / 12.5% from Common to Legendary, 37.5% at +5 (Charm Crit x0.8), and an item shows the picture of the rarity it started at (the pictures exist)', all(abs(a - b) < 1e-9 for a, b in zip(gq['curve'], [.05, .05, .0875, .125, .375])) and abs(gq['pts'] - .1 / 3) < 1e-9 and gq['icon'] == ['assets/items/gear/head_0.png', 'assets/items/gear/held/shield_1_0.png', 'assets/items/gear/quiver_3.png'] and all(os.path.exists(f'assets/items/gear/{p}_{t}.png') for p in gq['pics'] for t in range(5)) and all(os.path.exists(f'assets/items/gear/held/{fam}_{d}_{t}.png') for fam in ['sword','saber','axe','cudgel','spear','dagger','bow','staff','shield'] for d in range(1, 9) for t in range(5)), gq['pics'])
-    check('gear: no equip, upgrade or dismantle while a run is active', gq['lock'].count('between runs') == 3 and gq['lockNone'], gq['lock'])
-    check('gear: a run ends -> loot bag gear moves to the equipment bag (each copy rolls 3 small stats), other loot stays', gq['note'] == '' and gq['homeBag'] == [['short_bow', 0, 1, 1, True]] * 3 and gq['homeLoot'] == ['rust_nail'], (gq['homeBag'], gq['homeLoot']))
-    check('gear: a Boss Challenge moves nothing', gq['chal'] == '1', gq['chal'])
-    check('gear: a full equipment bag leaves the rest in the loot bag with a note', 'stays' in gq['full'] and gq['fullLeft'], (gq['full'], gq['fullLeft']))
     BQ = """()=>{ const o={}, sv=[S.coins, S.eqBuy, JSON.stringify(S.gear)]; S.gear={bag:[],eq:{}}; S.coins=0; S.eqBuy=0;
       o.s0=equipSlots(); o.n0=equipNext(); o.poor=gearGrow(); o.same=equipSlots(); S.coins=20000; o.e1=gearGrow(); o.s1=equipSlots(); o.n1=equipNext(); o.e2=gearGrow(); o.s2=equipSlots(); o.e3=gearGrow(); o.s3=equipSlots(); o.max=gearGrow(); o.n3=equipNext(); o.left=S.coins;
       for (const id in GEAR) for (let r=0;r<4;r++) for (let d=1;d<=3;d++) gearAdd(id,r,1,r,d); o.fill=S.gear.bag.length; S.eqBuy=sv[1]; S.coins=sv[0]; S.gear=JSON.parse(sv[2]); return o; }"""
@@ -715,30 +591,25 @@ with sync_playwright() as p:
     au = pg.evaluate("S.gear.eq.ranger1.weapon.r")
     pg.evaluate("document.getElementById('gRem').click()"); pg.wait_for_timeout(150)
     check('gear: Auto Equip puts the rarer bow on (Rare beats Common); Remove All empties the slots and returns it to the bag', au == 1 and not_(pg.evaluate("Object.keys(S.gear.eq.ranger1||{}).length")) , au)
-    pg.evaluate("S.gear={bag:[],eq:{}}; renderGear(); showStats(); document.querySelector('[data-p=\"adv\"]').click()")
+    pg.evaluate("S.gear={bag:[],eq:{}}; renderGear(); showStats(); document.querySelector('[data-p=\"home\"]').click()")
 
     # 3d. gear drops and the expedition
-    DROPQ = """()=>{ const o={}, sv=[JSON.stringify(S.gear), JSON.stringify(S.loot), JSON.stringify(S.exp), S.hero, S.arc];
+    DROPQ = """()=>{ const o={}, sv=[JSON.stringify(S.gear), JSON.stringify(S.loot), JSON.stringify(S.exp), S.hero];
       const c=[0,0,0,0]; for(let i=0;i<20000;i++) c[rollGear().r]++; o.rar=c.map(n=>n/200);
-      S.loot=[]; S.arc=0; o.drop=findGear(1); o.lootGear=S.loot.filter(x=>LOOT[x.id].kind==='gear').length; o.none=findGear(0);
-      chal={arc:0}; o.chal=findGear(1); chal=null;
-      S.loot=[]; for(let i=0;i<50;i++) S.loot.push({id:'g_short_bow_'+(i%4),n:T.LOOT_STACK}); o.fullLoot=findGear(1);
       S.gear={bag:[],eq:{}}; S.loot=[]; S.exp=null; const e0=T.EXP_P; T.EXP_P=1;
       expSend('ranger2'); o.sent=!!S.exp && heroAway(HEROES.find(h=>h.id==='ranger2')) && !heroAway(HEROES.find(h=>h.id==='ranger1')); expSend('ranger1'); o.one=S.exp.hero;
-      S.hero='ranger2'; startOrContinue(); o.blocked=!run && document.getElementById('msgOv').classList.contains('on'); document.getElementById('mOk').click();
       o.backEarly=expBack(); S.exp.end=Date.now()-1; o.back=expBack()&&!heroAway(HEROES.find(h=>h.id==='ranger2')); o.found=expFound().length; o.mats=Object.assign({},S.exp.mats); const m0=[S.ore||0,S.timber||0];
       for(let i=0;i<equipSlots();i++) S.gear.bag.push({id:'iron_sword',r:i%4,n:T.EQUIP_STACK}); S.gear.bag.length=equipSlots(); S.gear.bag.forEach((b,i)=>{ b.id=Object.keys(GEAR)[i%14]; b.r=Math.floor(i/14)%4; });
       o.fullNote=expCollect(); o.stillWaits=!!S.exp&&S.exp.found.length; o.gain=[S.ore-m0[0],S.timber-m0[1]]; expCollect(); o.once=[S.ore-m0[0],S.timber-m0[1]];
       document.getElementById('mExp').click(); document.getElementById('expPoolBtn').click(); o.pool=[document.querySelectorAll('#expPool figure').length, gearDropPool().length, /Common 70%/.test(document.getElementById('expPool').textContent)];
       document.getElementById('expPoolBtn').click(); o.poolBack=!document.getElementById('expPool'); closeExp(); S.ore=m0[0]; S.timber=m0[1];
       S.gear.bag=[]; o.note=expCollect(); o.cleared=S.exp===null; o.bagN=S.gear.bag.reduce((a,b)=>a+b.n,0);
-      T.EXP_P=e0; S.gear=JSON.parse(sv[0]); S.loot=JSON.parse(sv[1]); S.exp=JSON.parse(sv[2]); S.hero=sv[3]; S.arc=sv[4]; return o; }"""
+      T.EXP_P=e0; S.gear=JSON.parse(sv[0]); S.loot=JSON.parse(sv[1]); S.exp=JSON.parse(sv[2]); S.hero=sv[3]; return o; }"""
     dq = pg.evaluate(DROPQ)
     check('drops: one fixed rarity table, about 70 / 22 / 7 / 1', all(abs(x - y) < 2 for x, y in zip(dq['rar'], [70, 22, 7, 1])), dq['rar'])
     check('expedition: a trip brings 4-8 Ore and Timber, given once even when gear has to wait', all(4 <= v <= 8 for v in dq['mats'].values()) and dq['gain'] == [dq['mats']['ore'], dq['mats']['timber']] and dq['once'] == dq['gain'], (dq['mats'], dq['gain'], dq['once']))
     check('expedition: the Drop pool lists every item that can drop and the rarity rates, and closes again', dq['pool'][0] == dq['pool'][1] and dq['pool'][2] and dq['poolBack'], dq['pool'])
-    check('drops: findGear puts gear in the loot bag, 0 chance drops nothing, a Boss Challenge drops nothing, a full loot bag says so', 'You found' in dq['drop'] and dq['lootGear'] == 1 and dq['none'] == '' and dq['chal'] == '' and 'full' in dq['fullLoot'], dq)
-    check('expedition: one trip at a time, the away hero cannot start a run, he is back after the time', dq['sent'] and dq['one'] == 'ranger2' and dq['blocked'] and not dq['backEarly'] and dq['back'] and dq['found'] == 3, dq)
+    check('expedition: one trip at a time, he is back after the time', dq['sent'] and dq['one'] == 'ranger2' and not dq['backEarly'] and dq['back'] and dq['found'] == 3, dq)
     check('expedition: a full equipment bag keeps the finds waiting; with room they are all collected', 'still waiting' in dq['fullNote'] and dq['stillWaits'] and dq['note'] == '' and dq['cleared'] and dq['bagN'] == 3, (dq['fullNote'], dq['stillWaits'], dq['note'], dq['bagN']))
 
     # 3c. weapon art data and the fit screen (js/heroes/weapons.js, js/scene/fit.js)
@@ -803,12 +674,10 @@ with sync_playwright() as p:
     check('collection: a +5 piece gives BD2\'s full total, Magic items give Magic Power, HP from collectibles and recipes, entries stay', near(cq['fresh'], .0252, .0084, .0075) and near(cq['some'], .0292, .0092, .01) and near(cq['kept'], .0292, .0092, .01), cq)
     check('collection: skill rank 3 adds +1 and +3, two lore groups, a card leads to the hero screen', near(cq['rank'], .0312, .0084, .0075) and cq['groups'] == 2 and cq['go'] == 'p-hero', cq)
     check('collection: 80% cap per stat, debug does not stack, recipe window opens and Back walks out', cq['full']['atk'] <= .8 and near(cq['dbg'], .8, .8, .8) and cq['win'] and cq['closed'].startswith('Recipes') and cq['main'] == 'Collection', cq)
-    tested = [h for h in fp if FULL or h == HERO]; scen = SCENARIOS + (LONG if FULL else [])
-    check('fingerprint: hero exists', HERO in fp, HERO)
-    for hid in tested:
-        for key, cards, hpf, quick, *eff in scen: fp[hid][key] = fight_fp(pg, hid, cards, hpf, quick, eff[0] if eff else None)
-    check('fingerprint: fight scenarios recorded', all(fp[h][k] for h in tested for k, *_ in scen), {h: fp[h]['fight_fresh_bash'] for h in tested})
     check('fingerprint: built', len(fp) >= 3, list(fp))
+    if SAVE or CMP:      # Free Roam fights (tools/combat_fp.py)
+        fights, ferr = combat_fingerprint(b, URL); fp.update(fights)
+        check('fingerprint: Free Roam fights ran', fights and not ferr, ferr[:3] or len(fights))
     if SAVE:
         json.dump(fp, open(SAVE, 'w'), indent=1, sort_keys=True); print('saved fingerprint ->', SAVE)
     if CMP:
@@ -821,28 +690,11 @@ with sync_playwright() as p:
                 if a != c:
                     d = [x for x in sorted(set(a) | set(c)) if a.get(x) != c.get(x)] if isinstance(a, dict) and isinstance(c, dict) else ['(different)']
                     bad.append('%s %s: %s' % (hid, k, ','.join(d)))
+        bad += ['%s: missing now' % k for k in old if k.startswith('fight ') and k not in fp]
+        if not any(k.startswith('fight ') for k in old): print('NOTE %s has no Free Roam fights: save it again with this smoke.py' % CMP)
         check('fingerprint: same as %s (%d entries compared)' % (CMP, n), n > 0 and not bad, bad[:6])
 
-    # 5. a real run with every hero: fights are won, his ability fires, rest mode works
-    LABELS = {'eagleEye': 'Eagle Eye!', 'shadowStep': 'Shadow Step!', 'ironResolve': 'Resolve x', 'smite': 'Stunned!'}
-    if FULL:
-        for hid, ab, name in heroes:
-            label = LABELS.get(ab)
-            if not label: print('SKIP ability check for', hid, ab, '(no label known: add it to LABELS in tools/smoke.py)'); label = ''
-            seen, won, acts, secs = hero_run(pg, hid, label)
-            check('%s (%s): fight won' % (hid, name), won, '%ds %s' % (secs, acts))
-            check('%s (%s): ability fired%s' % (hid, name, (' [' + label + ']') if label else ''), seen or not label)
-            check('%s: no errors during the run' % hid, not errs, errs[:3])
-        # rest mode (campfire): the last hero's run is still open
-        if pg.evaluate("!!S.run"):
-            for _ in range(20):
-                if pg.evaluate("mode==='run' && !busy"): break
-                pg.evaluate(BOT); pg.wait_for_timeout(300)
-            pg.evaluate("document.getElementById('rest').click()"); pg.wait_for_timeout(1500)
-            check('rest: camp mode on', pg.evaluate("Scene._camp_t.on === true && document.getElementById('start').textContent.indexOf('CONTINUE')===0"))
-            pg.evaluate("document.getElementById('start').click()"); pg.wait_for_timeout(600)
-            check('rest: continue works', pg.evaluate("Scene._camp_t.on === false"))
-        check('no errors at the end', not errs, errs[:3])
+    check('no errors so far', not errs, errs[:3])
     cx = b.new_context(viewport={'width': 812, 'height': 375}); z = cx.new_page(); z.goto(URL); z.wait_for_timeout(1200)
     z.evaluate("FreeRoam.open()"); z.wait_for_timeout(1500)
     r = z.evaluate("""()=>{ const $=i=>document.getElementById(i), t=FreeRoam._test, E=FREnemy, o={}; $('frMode').click();
@@ -908,7 +760,7 @@ with sync_playwright() as p:
     r = q.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), h=HEROES.find(x=>x.id==='ph_raven'), o={};
       S.hero=h.id; S.own=[]; S.up[h.id]={ab:{b:1,u:1}}; S.gear={bag:[],eq:{}}; applyHero(); const p=heroBase(h);
       o.base=[h.base.atk, p.critDmg, p.combo, p.aspd, costumeStars(costumeOf(h))]; o.own=[heroOwned(h), owns(h,0), owns(h,1)]; o.pool=drawPool().filter(e=>e.h.id===h.id).map(e=>e.c.id);
-      FreeRoam.open(); await W(1200); const t=FreeRoam._test, tg=t.targets[0]; Object.assign(tg,{x:t.pos.x+90,y:t.pos.y,curHp:1e6}); t.pos.facing=1; t.act('attack'); await W(300); o.hit=tg.curHp<1e6; Object.assign(tg,{x:t.pos.x+90,y:t.pos.y}); const hp=tg.curHp; t.act('skill'); await W(1000); o.pillar=[tg.slow>0, tg.curHp<hp, t.fr.skillCd>10, t.fr.enhT>3]; FreeRoam.close(); return o; }""")
+      FreeRoam.open(); await W(1200); const t=FreeRoam._test, tg=t.targets[0]; Object.assign(tg,{x:t.pos.x+90,y:t.pos.y,curHp:1e6}); t.pos.facing=1; t.act('attack'); for(let i=0;i<40 && !(tg.curHp<1e6);i++) await W(50); o.hit=tg.curHp<1e6; await W(300); Object.assign(tg,{x:t.pos.x+90,y:t.pos.y}); const hp=tg.curHp; t.act('skill'); await W(1000); o.pillar=[tg.slow>0, tg.curHp<hp, t.fr.skillCd>10, t.fr.enhT>3]; FreeRoam.close(); return o; }""")
     check('Corvin: owned from the start (Night Auditor from the Draw), 5 stars, assassin stats at ATK 23, the sword slash lands, Void Pillar slows and hits and starts its cooldown and the pink sword', r['pillar'] == [True, True, True, True] and r['base'] == [23, 1.75, .2, 1.1, 5] and r['own'] == [True, True, False] and r['pool'] == ['raven2'] and r['hit'], r)
     r = q.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), t=FreeRoam._test, [a,b,c]=t.targets, p=t.fr.p, o={};
       t.targets.forEach(x=>Object.assign(x,{burn:null,curHp:1e6,dead:false,eres:0,mdef:0}));
@@ -960,6 +812,19 @@ with sync_playwright() as p:
       t.asFriend(false); FreeRoam.close(); return {lists:Object.keys(all).length, lost, diff, foes:[foes,b.foes.length], mate:!!b.a}; }""")
     check('co-op sync: every effect list, both heroes and the enemies survive pack and apply', not r['lost'] and not r['diff'] and r['foes'][0] == r['foes'][1] > 0 and r['mate'], r)
     cx.close()
+    # old save on load (own page): removed loot ids are ignored, keepsakes stay
+    cx = b.new_context(viewport={'width': 812, 'height': 375}); pl = cx.new_page(); pl.on('pageerror', lambda e: errs.append('JS ' + str(e)))
+    pl.goto(URL); pl.wait_for_timeout(1500)
+    want = pl.evaluate("(()=>{ S.gear={bag:[],eq:{}}; S.coins=100; S.loot=[{id:'rust_nail',n:10},{id:'torn_cloth',n:2},{id:'cracked_pot',n:1},{id:'feather',n:1},{id:'g_short_bow_1',n:2}]; save(); return 100; })()")
+    got = []
+    for _ in range(2):
+        pl.reload(); pl.wait_for_timeout(1500)
+        got.append(pl.evaluate("[S.coins, S.loot.map(x=>x.id).join(), S.gear.bag.map(s=>s.id+':'+s.r).join()]"))
+    check('load: removed loot ids are ignored, keepsakes stay', got == [[want, 'rust_nail,torn_cloth,cracked_pot,feather,g_short_bow_1', '']] * 2, got)
+    pl.evaluate("document.querySelector('.tab[data-p=bag]').click()"); pl.wait_for_timeout(500)      # the Bag lists a save that still holds removed ids
+    check('load: no errors on those reloads', not errs, errs[:3])
+    cx.close()
+
     b.close(); srv.shutdown()
 
 print('\n' + ('ALL PASS' if not fails else 'FAILED: ' + '; '.join(fails)) + '  (%ds)' % (time.time() - T_START))

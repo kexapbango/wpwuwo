@@ -39,7 +39,7 @@ function collScan() {          // records everything owned now
     for (const [i, x] of collCos(h).entries()) for (const l in COLL_COS) if (rank >= +l && (!i || owns(h, i))) c.cos[h.id + ':' + x.id + ':' + l] = 1;
   }
   if (S.gear) { (S.gear.bag || []).forEach(add); Object.values(S.gear.eq || {}).forEach(e => Object.values(e).forEach(add)); }
-  for (const s of S.loot || []) { const f = LOOT[s.id]; if (!f) continue; if (f.kind === 'gear') add(f.gear); else if (f.kind === 'keep') c.keep[s.id] = 1; }
+  for (const s of S.loot || []) { const f = LOOT[s.id]; if (f?.kind === 'keep') c.keep[s.id] = 1; }
   for (const x of RECIPES) if (x.known) c.rec[x.id] = 1;
   return c;
 }

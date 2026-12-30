@@ -1,6 +1,6 @@
 // Player profile window (UI 3, Profile): three tabs, ID Card, Info and Avatar, as BD2. Loaded after js/menus/lobby.js (the avatar and wallpaper helpers, `lobbyKit`) and js/menus/cardedit.js (the card, `cardKit`).
 // Save: S.pname (name), S.pid (player ID, made once), S.pmsg (the one-line message), S.pshow ([{h, c}|null, {h, c}|null] showcase heroes), S.pcard (the ID card, see js/menus/cardedit.js), S.rec ({ runs, wins } filled by `recEnd`).
-// `profilePower()` is a rough score of the owned heroes (no effect in fights); `profileId()` the player ID; `recEnd(win)` is called when a run ends.
+// `profilePower()` is a rough score of the owned heroes (no effect in fights); `profileId()` the player ID.
 (function () {
   const K = window.lobbyKit, C = window.cardKit, MAXM = 24, ttl = () => typeof achTitle === 'function' ? achTitle() : 'Newcomer';
   const IC = { card: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18"/>', info: '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/>', avatar: '<circle cx="12" cy="9" r="4"/><path d="M4 21c1-5 5-7 8-7s7 2 8 7"/>', pen: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', flip: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', save: '<path d="M12 4v11m-4-4l4 4 4-4M5 20h14"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.6l2.100 2.1M16.300 16.3l2.100 2.1M5.600 18.4l2.100-2.1M16.300 7.7l2.100-2.1"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>' };
@@ -10,7 +10,6 @@
   window.profileId = ID;
   let pm = { t: 0, v: 0 };
   window.profilePower = () => { if (Date.now() - pm.t < 1500) return pm.v; pm = { t: Date.now(), v: Math.round(K.all().filter(heroOwned).reduce((s, h) => s + heroPower(h), 0)) }; return pm.v; };
-  window.recEnd = win => { const r = S.rec = S.rec || { runs: 0, wins: 0 }; r.runs++; if (win) r.wins++; };
   const recRows = () => {
     const hs = K.all(), cs = hs.reduce((s, h) => s + K.costumes(h).filter((c, i) => K.owns(h, i)).length, 0), ct = hs.reduce((s, h) => s + K.costumes(h).length, 0);
     return [['Heroes', `${hs.filter(heroOwned).length} / ${hs.length}`], ['Costumes', `${cs} / ${ct}`]];

@@ -1,10 +1,10 @@
-// Data: upgrade costs, hero level, shop goods, specials, abilities, arc skills. (Part of the old js/data.js; the files load in the order set in index.html.)
+// Data: upgrade costs, hero level, shop goods, specials, abilities. (Part of the old js/data.js; the files load in the order set in index.html.)
 // Playable heroes (swap them on the Equip tab). base = overrides on HERO_BASE. ranged heroes shoot, the others dash in and strike.
-// camp = which camp pose set (CAMP_POSES in scene.js) the hero uses when sitting by the fire (no camp = he stays in idle; fire:false = no campfire when he rests), cards = ids of the hero-only cards (cards.js) that only this hero is offered, counters:true = his ability counterattacks (Counter Stance can be offered), shield = true / false overrides whether the hero may use a shield (default: his role), atkAnim = the hero's OWN attack animation, played whatever he holds (only the Knife Scout: throw); without it the attack follows the weapon he holds (attackAnim in weapons.js), proj = projectile look. legacy = the old Kenney hero (no further updates).
+// shield = true / false overrides whether the hero may use a shield (default: his role), atkAnim = the hero's OWN attack animation, played whatever he holds (only the Knife Scout: throw); without it the attack follows the weapon he holds (attackAnim in weapons.js), proj = projectile look. legacy = the old Kenney hero (no further updates).
 // ---------- Upgrade tab (Step 3.7): bought per hero with coins; each level can be switched off/on freely up to what was bought ----------
 // cost of the next level = round(base * grow ^ levelsBought)
 const uv = (x, c) => `<span class="uv${c ? ' ' + c : ''}">${x}</span>`, uvR = x => uv(x, 'r'), uvM = x => uv(x, 'm'), uvB = x => uv(x, 'b'), uvG = x => uv(x, 'g'), uvY = x => uv(x, 'y');      // categories: r = attack/damage, m = magic, b = defense, g = health/healing, y = crit/luck      // marks the number a level upgrades (bold + colour on the Upgrade tab)
-const UP_COST = { core: { base: 15, grow: 1.10 }, special: { base: 30, grow: 1.12 }, ab: { base: 100, grow: 2, off: 1 } };   // ab: rank 1 is free, rank 2 costs 100, then 200, 400, 800 (Step 3.8c: cheaper curves, income x3)
+const UP_COST = { core: { base: 15, grow: 1.10 }, ab: { base: 100, grow: 2, off: 1 } };   // ab: rank 1 is free, rank 2 costs 100, then 200, 400, 800 (Step 3.8c: cheaper curves, income x3)
 // hero level, the same curve for every hero; stored as levels ABOVE 1. HP = base x (level + 5) / 6; ATK and Magic Power = base x (level + 10) / 11
 const LV_MAX = 100;
 // Hero level is EXP (6q): S.up[id].lv = { b: levels above 1, u: the same, x: EXP toward the next level }. Mushrooms (S.mush) are the only EXP source; xp = EXP each, price = coins in the Shop [DRAFT placeholders]
@@ -51,10 +51,10 @@ const UP_ABILITY = {
   eagleEye: { name: 'Eagle Eye', max: 5, f: (p, r) => p.eagle = { n: r >= 5 ? 2 : 3, mul: .10 * r },
     d: r => `RUSH (cooldown ${uv('7')} s): ${uv('+30%')} attack and movement speed for ${uv('4')} s.<br>Passive: every ${uv(r >= 5 ? '2nd' : '3rd')} attack is a charged arrow that always crits and deals ${uv('+' + 10 * r + '%')} damage.`,
     r5: 'Passive: the charged arrow comes every 2nd attack.' },
-  shadowStep: { name: 'Shadow Step', max: 5, f: (p, r) => { p.shadow = { lo: r >= 5 ? 2 : 1, hi: r >= 5 ? 4 : 2, mul: .45 + .10 * (r - 1), back: .5, stab: .1 * r, stun: r >= 5 }; },      // lo, hi, mul: the old Adventure's counter knives
+  shadowStep: { name: 'Shadow Step', max: 5, f: (p, r) => { p.shadow = { back: .5, stab: .1 * r, stun: r >= 5 }; },
     d: r => `SHADOW (cooldown ${uv('5')} s): hide for ${uv('3')} s. Your next attack blinks behind the nearest enemy, stabs for ${uv(10 * r + '%')} more and hops back. A kill with that stab resets the cooldown.<br>Passive: ${uv('50%')} more damage from behind.<br>Passive: each dodge takes ${uv('2')} s off the cooldown.`,
     r5: 'Passive: the stab stuns for 3 s. If it kills, enemies close by are stunned for 1.5 s.' },
-  // Iron Resolve (C1): each hit taken or dodged adds rank% hybrid DEF this fight, up to 10 stacks (50% at rank 5). Thorns 10% per rank (50% at rank 5, adds to Thorns cards). Rank 5: heal 50% of the damage Thorns deals. No DEF-to-ATK conversion any more.
+  // Iron Resolve (C1): each hit taken or dodged adds rank% hybrid DEF this fight, up to 10 stacks (50% at rank 5). Thorns 10% per rank (50% at rank 5). Rank 5: heal 50% of the damage Thorns deals. No DEF-to-ATK conversion any more.
   ironResolve: { name: 'Iron Resolve', max: 5, f: (p, r) => { p.resolve = { def: .006 * r, max: 10, heal: r >= 5 ? .5 : 0 }; p.thorns += .1 * r; },
     d: r => `TAUNT (cooldown ${uv('12')} s): hits every enemy on screen ${uv('3')} times for ${uv('100%')} ATK and draws their attacks for ${uv('4')} s.<br>Passive: each hit you take or dodge adds ${uv(Math.round(6 * r) / 10 + '%')} DEF and Magical DEF until the fight ends, up to ${uv('10')} stacks.<br>Passive: reflects ${uv(10 * r + '%')} of the damage you take.`,
     r5: 'Passive: you heal for half of the reflected damage.' },
@@ -68,14 +68,5 @@ const UP_ABILITY = {
 };
 
 
-// ---------- Roles (Step 4d-1): the AVERAGE stats of a kind of hero. HERO base = HERO_BASE (cards.js) < ROLES[role].base < HEROES[].base, so a hero only lists where it differs from its role.
+// ---------- Roles (Step 4d-1): the AVERAGE stats of a kind of hero. HERO base = HERO_BASE (unused) < ROLES[role].base < HEROES[].base, so a hero only lists where it differs from its role.
 // shield = holds a shield; off = the role's off-hand family, used when no shield is held (gearFams). Fighter / Mage / Support have no hero yet: placeholder templates, NOT balanced.
-// Arc skills (Step 4c-5): permanent picks, one equipped at a time, each with variants chosen in the Skills tab (locked during an adventure). built:false = data only, effect comes later.
-const ARCSK = {
-  meadow: { n: 'Meadow Companion', arc: 1, d: 'A companion travels with you for the whole adventure, a decoy with lots of HP and high threat. If he falls, he is gone. Costs <b>10% more hunger</b> while he lives.',
-    vars: [{ n: 'Healer', d: 'He heals himself 1% of his max HP every 2nd round, and heals you 5% of your max HP after a fight.' }, { n: 'Caster', d: 'Each round he casts one of your card skills at 50% power (a 20% basic hit if you have none).' }] },
-  ward:   { n: 'Verdant Ward', arc: 1, d: 'Nature shields you in every fight.',
-    vars: [{ n: 'Renew', d: '10% max HP shield at the start of every fight, and 1% more each round, up to 10%.' }, { n: 'Bastion', d: '20% max HP shield at the start of every fight.' }] },
-  mark:   { n: "Raider's Mark", arc: 1, d: 'Every 4th round you land a heavy mark strike.',
-    vars: [{ n: 'Steady', d: '200% ATK, can crit.' }, { n: 'Brutal', d: '300% ATK, cannot crit.' }] },
-};

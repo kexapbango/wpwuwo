@@ -8,12 +8,11 @@
 #hTabs button { text-align:left; padding:.45em .2em; border:0; border-bottom:.1em solid #fff3; background:none; color:var(--text); font:inherit; font-size:1.1em; opacity:.55; }
 #hTabs button.on { opacity:1; font-weight:700; border-bottom-color:var(--gold); } #hTabs button:disabled { opacity:.25; }
 #hsArt { position:absolute; left:16%; bottom:0; width:38%; height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 .6em .8em #0007); pointer-events:none; }
-#hsGear { position:absolute; left:6em; bottom:.8em; min-width:7em; }
 
 #hsGrow { position:absolute; right:.8em; bottom:.8em; min-width:10em; }
 #hsSet { position:absolute; right:.8em; bottom:3.8em; min-width:8em; }
 #p-hero[data-tab="gear"] #hsSet { display:none; }
-#p-hero[data-tab="costume"] #hBrief, #p-hero[data-tab="costume"] #hBar, #p-hero[data-tab="costume"] #hsGear, #p-hero:not([data-tab="costume"]) #hCos, #p-hero:not([data-tab="costume"]) #hPick { display:none; }
+#p-hero[data-tab="costume"] #hBrief, #p-hero[data-tab="costume"] #hBar, #p-hero:not([data-tab="costume"]) #hCos, #p-hero:not([data-tab="costume"]) #hPick { display:none; }
 /* Costume tab: skill chips on top, the selected skill's text in a light card */
 #hCos { position:absolute; right:.8em; top:.8em; bottom:4.4em; width:40%; display:flex; flex-direction:column; gap:.7em; overflow-y:auto; }
 #hCos section { font-size:.85em; padding:.9em 1em; background:var(--paper); color:#23252c; border-radius:.8em; line-height:1.4; }
@@ -57,7 +56,7 @@
 
 /* domains: a coloured emblem with a dark outline, no disc (BD2 style); .sm = a hero's second domain; the big ones glow */
 .el { display:inline-flex; align-items:center; justify-content:center; flex:none; width:1.5em; height:1.5em; vertical-align:middle; filter:drop-shadow(0 .06em .12em #000a); }
-.el svg { width:100%; height:100%; overflow:visible; } .hfilt .el, #hBrief header .el, .idh .el, #gpT .el { filter:drop-shadow(0 0 .22em color-mix(in srgb, var(--ec) 55%, transparent)) drop-shadow(0 .06em .1em #000a); }
+.el svg { width:100%; height:100%; overflow:visible; } .hfilt .el, #hBrief header .el, #gpT .el { filter:drop-shadow(0 0 .22em color-mix(in srgb, var(--ec) 55%, transparent)) drop-shadow(0 .06em .1em #000a); }
 .el.sm { width:1.05em; height:1.05em; margin-left:.12em; }
 #cFilt { position:absolute; left:40%; top:.8em; }
 .hfilt { display:flex; gap:.5em; }
@@ -146,7 +145,7 @@
 #gearOv .wx { position:absolute; right:.6em; top:.6em; z-index:2; }
 #gearOv .gwl { display:flex; flex-direction:column; min-height:0; overflow-y:auto; line-height:1.35; } #gearOv h3 { margin:0; } #gearOv h3 em { font-size:.75em; } #gSub { color:#aab0bd; }
 #gInfo h4 { margin:.5em 0 .1em; color:#aab0bd; font-size:.95em; } #gInfo h4 b, #gInfo .gmain { color:var(--gold); } #gInfo p { margin:.05em 0; font-weight:700; } #gInfo .gmain em { font-style:normal; color:#62d67a; }
-#gearOv .gsw { background:#fff1; border-color:#fff3; } #gearOv .gcp.on { background:#ffe28a; color:#23252c; } #gearOv .ghelp { border-radius:50%; font-size:.75em; } #gErr { margin:.2em 0; }
+#gearOv .gsw { background:#fff1; border-color:#fff3; }  #gearOv .ghelp { border-radius:50%; font-size:.75em; } #gErr { margin:.2em 0; }
 .gwf { display:flex; align-items:center; gap:.5em; margin-top:auto; } #gDis { font-size:1.5em; background:none; border:0; color:var(--text); cursor:pointer; } #gDis:disabled { opacity:.4; } #gDisT { color:#aab0bd; font-size:.8em; }
 .gwr { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:.3em; min-height:0; text-align:center; } #gCost { font-size:.8em; color:#c9ccd4; }
 #gArt { flex:1; min-height:0; align-self:stretch; display:grid; grid-template:minmax(0,1fr)/minmax(0,1fr); place-items:center; } #gArt.leg { background:radial-gradient(closest-side,#b45cffaa,#7a3bd044 60%,#0000); }

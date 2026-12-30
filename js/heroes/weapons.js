@@ -1,5 +1,5 @@
 // Weapon art data: the sheets of the weapon pack, and the fit numbers (grip, angle, size) that put a weapon in a hero's hand.
-// Classic script, loaded after js/heroes/gear.js and before js/adventure/adventure.js. Only data and small helpers run at load; the debug fit screen is js/scene/fit.js.
+// Classic script, loaded after js/heroes/gear.js and before js/core/save.js. Only data and small helpers run at load; the debug fit screen is js/scene/fit.js.
 // Rules are in GAME_DESIGN 5 (weapon art, defaults and exceptions); sheets are made by tools/pack_weapons.py into assets/weapons/<family>.png.
 
 // The cells are the rigs' STANDARD weapon boxes (held melee weapons 400 x 128 with the hilt at the left end, bows 200 x 320), so a weapon replaces a rig's own weapon part by a plain image swap (tools/pack_weapons.py).
@@ -95,9 +95,9 @@ const WGHOST = {
   ranger1: { fam: 'bow', own: true },                                          // his own bow (the arrow is a rig part)
   ranger2: { fam: 'dagger' },                                                  // the plainest dagger
   ranger3: { fam: 'spear', pic: 'assets/weapons/ghost_spear.png' },            // his own spear, the shaft lengthened to the 470 px of the spear designs (tools/ghost_spear.py)
-  mimic: { fam: 'sword', own: true },                                          // his own spiked bat
   ph_raven: { fam: 'sword', own: true },                                       // his own sword
 };
+HEROES.forEach(h => h.held && (WGHOST[h.spr] = h.held));
 const WGIMG = {};
 const wgImg = src => WGIMG[src] || (WGIMG[src] = Object.assign(new Image(), { src: src + '?v=' + VER }));
 function heroGhost(def) {

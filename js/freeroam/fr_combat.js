@@ -1,6 +1,6 @@
 // Free Roam combat rules in real time (FREEROAM 1 and 4). Numbers come from the hero build (heroBase) and the Free Roam enemy stats (js/freeroam/fr_enemy.js);
-// damage, defense, penetration and domain functions are the ones in js/adventure/combat.js and js/heroes/domains.js. freeroam.js draws what `view` is told.
-// Loaded before js/freeroam/freeroam.js. Never touches the Adventure save (S.hp, S.run).
+// damage, defense, penetration and domain functions are the ones in js/core/rules.js and js/heroes/domains.js. freeroam.js draws what `view` is told.
+// Loaded before js/freeroam/freeroam.js.
 (function () {
   const FR = {
     ROUND: 1.5,          // seconds that stand for one turn-based round

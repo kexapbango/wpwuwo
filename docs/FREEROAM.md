@@ -14,8 +14,7 @@ Find a section: `grep -n "^##" docs/FREEROAM.md`.
 ## 1. Basics, controls and world
 
 - **Combat Power** [DRAFT, display only]: round(10 x sqrt(offense x durability)); offense = the stronger of ATK / Magic Power x (1 + crit chance x (crit damage - 1)); durability = HP / (1 - the mean of DEF and MDEF blocked share). Counts only stats the hero has now (gear and upgrades included). Not used by any rule.
-- Free Roam is the main game; the old Adventure becomes a small minigame later [CONFIRMED]. It takes only the fight rules from Adventure: no cards, days or events [CONFIRMED].
-- The active hero with real stats (level, gear, growth, collection, domains). Arc skills and allies are not in.
+- The active hero with real stats (level, gear, growth, collection, domains).
 - [CONFIRMED] **Dash limit:** 3 dashes, then 3 s cooldown; 1.5 s without dashing resets the count; 0.55 s between dashes.
 - [CONFIRMED] **Control art:** each hero has his own attack button (it follows the hero you control; not the weapon), Corvin a second one while his sword is enhanced. Opacity (Settings > Button opacity): analog stick base 50%, attack button 100%, 20-100. [DRAFT] The knob stays solid; a control is solid while touched. Skill and dash buttons are drawn.
 - [CONFIRMED] **Press effect** (Attack, Skill, Dash): the button sinks and, if the press fired, flashes and sends out a patterned ring in the hero's colour (gold: Archer, Knife Scout, Blade Warden; cream: Oracle; violet: Corvin, red pink while enhanced). Attack's flash and ring follow its opacity. Holding does not repeat it.
@@ -201,10 +200,10 @@ Enemy button: **boss** (`js/freeroam/fr_boss.js`). He respawns for practice. Num
   | Arrow | 600 | 900 | aims at the first enemy ahead, arcs higher when far, a miss sticks in the ground |
   | Orb | 500 | 650 | straight, spinning, fades out |
   | Knife (the held dagger) | 380 | 900 | straight, spinning, drops over the last 30% and sticks |
-- [CONFIRMED] **3rd Oracle:** 5 stars. Free Roam basic attack is a light lance (forms in the wind-up, flies, strikes); range and speed as the old orb. The old adventure keeps the orb.
+- [CONFIRMED] **3rd Oracle:** 5 stars. Free Roam basic attack is a light lance (forms in the wind-up, flies, strikes); range and speed as the old orb.
 - [CONFIRMED] **Blade Warden, Taunt** (skill button, from ability rank 1): 3 hits of 100% ATK on every enemy on screen (count as skill) and they target him 4 s, both at once. Cooldown 12 s from the press.
 - [CONFIRMED] **Archer, Rush** (skill button, from ability rank 1; name [DRAFT]): +30% attack and movement speed 4 s. Cooldown 7 s from the press.
-- [CONFIRMED] Skill descriptions (`UP_ABILITY`) describe Free Roam, not the old adventure.
+- [CONFIRMED] Skill descriptions (`UP_ABILITY`) describe Free Roam.
 - The companion does not press these two. [OPEN]
 - [CONFIRMED] **Combo** (all heroes): the extra hit deals 50% of the final damage of the hit it follows, shows as now, and triggers nothing from basic attacks (for now).
 - [CONFIRMED] **Knife Scout, Shadow Step** (skill button, from ability rank 1; 40% evasion stays with Mastery):

@@ -45,12 +45,11 @@ Not counted: charged attack, ultimate.
 - With the first heavy attack: its ground mark, in the one system for ground effects.
 - Later: Warden attacks that scale with HP; hit flash, squash and stretch, palette-swap variants.
 - Waiting on art: the sword slash flipbook (user).
-- Not decided: what else comes from the fight rules (card skills, arc skills, allies, bosses), drops and EXP.
+- Not decided: what else comes from the fight rules (bosses), drops and EXP.
 - [IDEA] Make weaker devices run better (the user wants to talk about it after multiplayer).
 
 **Small, open**
 - A friend who renames shows the old name in the invite banner and 2P panel until a reload.
-- `run_shoot` and `run_throw` in `fr_anims.js` are no longer used.
 - `fr_shots.js` uses `shadowBlur` (use a pre-drawn glow).
 - A full-range arrow can land off the right edge.
 - The Scout's dagger stays in hand while the thrown one flies.
@@ -64,14 +63,13 @@ Not counted: charged attack, ultimate.
 
 ## Menus and growth (one step per GO)
 The BD2 references in `pics` decide the look; the skills only fill gaps.
-- Silent sounds: `SFX('bump')` and `SFX('gem')` have no `ui_` file (not needed now).
 - Shop: more goods, design, a use for Golden Soul; mini stat swapping comes with it.
 - Bag: Upgrade All (job not decided); real rarity for goods.
 - Domains: final icon art, enemy domains for later arcs, Domain DMG from Awakening.
 - ETC: Guidebook look for the Guide, real gift codes, the Credits text.
 - Profile: sticker art beyond hero art, text stickers.
 - Events: real Exchange prizes and prices. The Mailbox Receive could use the reward pop-up. [DRAFT] The Event Mission does not use the completed banner yet.
-- Music: how tracks unlock, their covers, the old Adventure run tracks.
+- Music: how tracks unlock, their covers.
 - Mission and Achievement: real rewards, missions, goals and level rewards (placeholders now).
 - Recommended Gear. Named Legendaries: own art, when the user has it.
 - The 7% side gap on the older menu screens.
@@ -82,13 +80,6 @@ The BD2 references in `pics` decide the look; the skills only fill gaps.
 
 ## Balance (later)
 - [CONFIRMED] No other balance changes until the action gameplay is playable with all four heroes; then enemies are matched to the new hero stats and Warden attacks get HP scaling.
-- Play-check Arc 1 (geared clears far above the bare 50% target; Arcs 2 and 3 are not simulated).
-- Arc 1: real enemy pools, boss abilities (a stun every N rounds), more mirrored enemy stats (evasion, Damage Reduction, crit, penetration, Physical / Magical DEF).
-- Hero gaps: Scout's Shadow Step weak in Arc 3; Warden's Iron Resolve does nothing in Arc 3 below rank 5.
-- Encounter book: text first (description, story, stats, unlocked when met), then pictures, then fixed encounter pools per arc.
-- Loaded Dice's "Miss!" is confusing; heroes have no Effect Resistance.
-- `tools/balance.py`: widen (cards, gear). Rebuild `tools/card_sim.js`.
-- [OPEN] Archer: stop offering him crit chance cards (no Archer buff for now).
 - Oracle: no more changes until played (SIM_LOG runs 6 and 7). Knobs if needed: splash length, base Magic Power.
 - Watch when playing: Archer and Oracle are close at mid (about 5% apart); rank 5 Oracle changes little in the numbers.
 
@@ -109,7 +100,6 @@ The BD2 references in `pics` decide the look; the skills only fill gaps.
 - 13q: control art sizes on the phone, the opacity slider, Corvin's red button, loading screens
 - 13p: menu buttons after leaving Free Roam; no save question after switching apps or a weak line
 - 13o: total damage numbers and the parry burst on the phone (size, readable on the road)
-- If the old Adventure returns: its DEF still counts in points and needs converting
 - 13f: Debug look, tabs, skill and enemy settings on the phone
 - Hero Resilience and Effect Resistance do nothing: no enemy stuns or debuffs a hero
 - 13b: boots feel, DEF numbers on the stat screen
@@ -149,7 +139,6 @@ The BD2 references in `pics` decide the look; the skills only fill gaps.
 - Expedition materials and Drop pool; gear without arcs
 - Weapon tiles with real art; heroes keep their own weapon
 - Shop currencies and materials
-- No arcs in menus; ETC with Adventure on (the Arc skills row, one more row in the list)
 - Gear and growth: new item window, Potential, Attunement, Mastery, Awakening, Stats page gain fix, Craft Gear and its animation
 - Collection: five books and their looks
 - Lore: Profile and Line tabs, hero and alt text (read-through), World Map, region screen, hero popup
@@ -158,26 +147,21 @@ The BD2 references in `pics` decide the look; the skills only fill gaps.
 - Placeholder roster and portraits, Alternate art, Growth page, mushroom cards, one Penetration row per stat sheet
 - Tap art and new art; five heroes (Juniper, Maren, Elsie, Cassian, Clover) and Odile, Nima, new Nima, Corvin, Grimm costumes (names, profiles, skills, stats [DRAFT])
 
-## Old Adventure (off and frozen, Boss Challenge too; Debug turns them on)
-- [CONFIRMED] Kept in `js/adventure/`, separate from the rest, to be reused.
-- [CONFIRMED] Boss Challenge: probably replaced by a Free Roam boss challenge, later.
-- The old tests in `tools/adventure/` are out of date.
-- [OPEN] Reusing it as a small minigame (it would take its extra actions from Attack Speed).
-- Its windows (pause, Boss Challenge, card pick, Your cards, fight data, arc skill pick) keep the old look.
-- Clean up remaining in-game wording (GAME_DESIGN 8).
-- DR-bypass cards.
-- Stat modifier layer: re-check stat card balance (percentages add); max HP, speed and "damage blocked" cards are outside it; should per-round buffs show on the effect strip only?
-- [CONFIRMED, not built] True damage for bosses and enemy skills: ignores DEF and Damage Reduction; flat or % of HP. "Unavoidable" (ignores Evasion and Block) is separate. Burn / poison are not true damage.
-- EXP by day, not by arc: a fight's EXP grows with the day; at most one level per fight, the rest carries over; other sources can give EXP; no forced 9 card slots. Draft: about level 8 at the boss (7 cards), lucky runs 10+; per fight day 1 about 17, day 3 about 52, day 5 about 87. Risk: a 3-day arc reaches only level 4 or 5. Today: EXP x 30 / (arc days - 0.5), so day 1 can give 1 to 2 levels.
-- Boss ATK x 0.75: Boar King 15 to 11.3, Ogre Chief 40.5 to 30.4, Stone Colossus 66 to 49.5. The heavy blow and enrage stay.
-- Polish, last (needs new assets): slash arc for rigs without a SlashFX part (GAME_DESIGN 5), fancier slash for natural Epic / Legendary.
+## Cleanup (one step per GO)
+- Play-check 14g: Mimic's card, hero screen, map popup; Mimic as companion.
+- Play-check 14f: startup, Collection, Expedition.
+- Play-check 14e: startup, Bag, Collection keepsakes.
+- Play-check 14d: menus look as before; Archer and Scout attack while moving.
+- Play-check 14c: startup, coins and Gear bag, Bag, Expedition, Debug, Craft Gear sounds, a Draw, hero Stats, the main menu and Back buttons.
+- Play-check 13x: main menu bottom row, ETC, Collection, Settings, Mission, Achievement, Event missions.
+- One template for heroes and placeholders, all in `data/heroes.js`; skills stay in `fr_skills.js`. Mimic is the trial; after the user's review: the other playable heroes, then the placeholders (`playable: false`, hidden from screens that need a playable hero).
+- Reorganize code, so a simple change does not touch several files: split `freeroam.js`, merge what changes together, update the new-file rule.
 
 ## Ideas
 - Another new hero whenever the user wants one.
 - How upgrade stones, Aether Shards and Reforge Stones are earned (debug only now); whether Mythic gear is ever built.
 - Weapon specials (wait for the user's art picks); abilities on natural Epic, Legendary and Mythic weapons.
 - Event-only Mythic gear. Gear items for later arcs.
-- Arc 2 and Arc 3 (LORE 3); their bosses must be harder (ADVENTURE 2.5).
+- Arc 2 and Arc 3 (LORE 3); their bosses must be harder.
 - "Hunter" hero that converts crit damage into crit rate.
-- Goblin rig is a placeholder for the Meadow Companion and the Stray card.
 - The user has a few more points to mention: ask at the next discussion.

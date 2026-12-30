@@ -104,7 +104,7 @@
         const a = Math.PI * (1.05 + Math.random() * .9), d = 2 + Math.random() * (4 + i);
         return `<s style="--x:${(Math.cos(a) * d).toFixed(1)}em;--y:${(Math.sin(a) * d).toFixed(1)}em"></s>`;
       }).join(''));
-      SFX('bump'); if (i === HITS.length - 1) { forge.classList.add('made'); SFX('gem'); }
+      GSFX('bump'); if (i === HITS.length - 1) { forge.classList.add('made'); GSFX('gem'); }
     }, t));
     timers.push(setTimeout(() => { talking = true; forge.classList.add('talk'); }, TALK));
   }

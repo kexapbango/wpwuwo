@@ -1,5 +1,5 @@
 // Awakening (ARCHITECTURE 2): level 100 only. Three nodes of 10 steps, then the center. S.awk = { heroId: { hp, atk, def, c } }
-// Classic script, loaded after js/heroes/potential.js and BEFORE js/adventure/adventure.js: gearApply calls awkStats.
+// Classic script, loaded after js/heroes/potential.js and before js/core/stats.js: gearApply calls awkStats.
 (function () {
   const STEPS = 10, CENTER = 5000, stepCost = n => 200 + 40 * n, KEYS = ['hp', 'atk', 'def'];
   let sel = 'hp', hero = null;
@@ -86,7 +86,7 @@
     }
   };
   (function loop() {                                        // the hero idling in the ring
-    const c = root.querySelector('canvas'), h = c.offsetParent && upHero;      // upHero exists only after adventure.js
+    const c = root.querySelector('canvas'), h = c.offsetParent && upHero;      // upHero exists only after js/core/ui.js
     if (h && !h.legacy) {
       const dpr = Math.min(window.devicePixelRatio || 1, 3), w = Math.round(c.clientWidth * dpr), ht = Math.round(c.clientHeight * dpr);
       if (c.width !== w || c.height !== ht) { c.width = w; c.height = ht; }

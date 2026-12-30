@@ -5,7 +5,7 @@ Find a section: `grep -n "^##" docs/LORE.md`.
 
 - 1. World and people: The continent, People, Worlds, Hero popup text, Relationships, Second wave: residents
 - 2. Regions and world map: Regions, World Map screen and the centre lake
-- 3. Arcs 2 and 3: ideas, not planned (NOTHING BUILT; the user decides everything): Principles, Arc 2: Gloomwater Marsh, Arc 3, The Lich: AGREED shape, Rigs for these arcs, Boss Challenge lore
+- 3. Arcs 2 and 3: ideas, not planned (NOTHING BUILT; the user decides everything): Principles, Arc 2: Gloomwater Marsh, Arc 3, The Lich: AGREED shape, Rigs for these arcs
 
 ## 1. World and people
 
@@ -174,7 +174,7 @@ Not regions (no banner): the northern ice (unsettled), the eastern wastes (land 
 - **Arc 1 stays as built.** **No four-directional bosses in future arcs:** bosses are chibi / tiny rigs scaled up.
 - Early arcs are standalone episodes. A bigger story comes later: do NOT build `S.dots` or any reveal; avoid hard-to-undo lore. No length limit on cutscene text.
 - **The Valkyrie does not return.** Normal citizens / villagers: a few in Arc 1, rarer later so they feel special.
-- Needs a loopable road / ground per scene and layered backdrops in `scene.js`.
+- Needs a loopable road / ground per scene and layered backdrops.
 - Magic enemies arrive (wraiths / shamans / fallen angels, `dtype:'mag'`); creatures with different Physical / Magical DEF bases are wanted. Enemy counters (pierce, armor shred, poison, unavoidable hits): not decided.
 
 ### Arc 2: Gloomwater Marsh (working name; swamp, undead, magic)
@@ -202,7 +202,6 @@ Not regions (no banner): the northern ice (unsettled), the eastern wastes (land 
 - **Weird events** (DRAFT, existing roles only): Drowned Farmer (Villager rig, hungry: "Have you seen my cow?"), Old Hero (storyteller, a bear tale, no lore), lost Fairy (lost / gambler), Sleeping Mummy (sleeper: "Is it Tuesday?"), blob merchant (static blob; needs a code-made bounce), optional Mimic ambush.
 - **Places,** swamp re-skins: crossroads, abandoned camp (a boat), well (a staring frog), weather (fog).
 - **Art:**
-  - `assets/scene/arc2/` uses the Arc 1 file names (missing files fall back to Arc 1 tinted by `theme`).
   - The environment pack has no loopable road: tint the Arc 1 road. Backdrop: `environment2` #3 (night forest).
   - Props from `swamp environment`: houses / stump houses → house_a/b, skull sign → sign, reeds / lily pads → grass, trees / planks → trees / fences, rocks / lantern → crates / barrels.
 
@@ -218,20 +217,15 @@ Not regions (no banner): the northern ice (unsettled), the eastern wastes (land 
 1. **Entrance cutscene:** the background darkens, ALL UI disappears, the hero is frozen, only the Lich on screen (wide shot). He says "Fall." The hero drops and can't move. A little talk. Then a NORMAL fight.
 2. **Phase 1:** completely normal (he takes and deals damage).
 3. **Below 80% HP:** hits harder, damage is a percentage of the hero's current HP (can't kill by itself), dodging doesn't work (OPEN: 'Dodge!' shows but damage lands, vs fully unavoidable). Scout / Warden notice they can't dodge.
-4. **"Cease"** (some time later): the fight PAUSES, UI disappears, black background, only hero and Lich; the camera ZOOMS into the Lich as he does / says something (OPEN; draft idea: a question the hero can't answer). The hero falls and can't move; then the fight resumes. (New code: camera zoom in `scene.js`.)
+4. **"Cease"** (some time later): the fight PAUSES, UI disappears, black background, only hero and Lich; the camera ZOOMS into the Lich as he does / says something (OPEN; draft idea: a question the hero can't answer). The hero falls and can't move; then the fight resumes. (New code: camera zoom.)
 5. **Green fog** builds on the battlefield, draining the hero (DRAFT: about 1% max HP per round rising to about 4%, until he dies; tune with the sim).
 6. **The Lich CAN be defeated.** He disappears. Silent marsh, no celebration, a shiver; then a VOICE in the hero's mind questions it ("you thought you killed me?", can be longer; draft idea: ask instead of declare, so the game never says whether he is dead or let the hero win). The hero wakes up in Arc 3.
-7. **After the wake-up the game continues NORMALLY:** congratulations, then the arc skill pick (Arc 2 has ONE arc skill). The kill is never confirmed in text; the voice is a future hook. Flag (DRAFT): `S.lich = 'beaten'` in the main save, like `S.valk`.
+7. **After the wake-up the game continues NORMALLY:** congratulations, The kill is never confirmed in text; the voice is a future hook. Flag (DRAFT): `S.lich = 'beaten'` in the main save, like `S.valk`.
 
 - **Rig:** the Lich, Mummy, Ghoul and Fairy rigs are being remade, NOT done; do not pack the old ones. Stand-in: stock Reaper Man (about 1.3 scale).
 - Draft stats (OPEN, tune with sim): HP 620, ATK 19, DEF 8, MDEF 16, dtype mag.
 - Draft lines, short commands (not approved): "Cease." / "Life is a loan. I only collect." / "I would like to watch you fall twice." / voice: "Did you think a thing like you could end a thing like me?"
-- Arc 2 can't be revisited (no Boss Challenge for it). OPEN: the loop skips Arc 2, or brings the Lich back as a rematch.
+- OPEN: the loop skips Arc 2, or brings the Lich back as a rematch.
 
 ### Rigs for these arcs
 Rig stock and the user's experiment rigs: ARCHITECTURE, Assets. Chibi is the main style; about 8-10 more sheets are enough for Arcs 2 and 3.
-
-### Boss Challenge lore (user's idea)
-- The challenge works through a magic device that can't take you back to Arc 2. It comes from a FIXED event in Arc 3; the challenge unlocks after that event.
-- Claude's suggestion (OPEN): the **Echo Bell**, a cracked bell that rings an arc's echo; Arc 2's note comes out flat and dead (a clue about the Lich). Alternative: a map of walked roads whose Arc 2 line is blank.
-- OPEN: skip or replay the intro / ending cutscenes; whether the Valkyrie joins.

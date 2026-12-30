@@ -1,6 +1,8 @@
 # Wanderblade — README FIRST (read all of this file, not all the docs)
 
-**Current build: 13t** (`VER = '13t'`). Before zipping, run `python3 tools/artlist.py` (the offline copy reads `art-files.json`). Next: `docs/ROADMAP.md`.
+**Current build: 14g** (`VER = '14g'`). Before zipping, run `python3 tools/artlist.py` (the offline copy reads `art-files.json`; add `--full` after deleting assets). Next: `docs/ROADMAP.md`.
+
+**Stage:** early development. There is no proper gameplay yet; what plays now is a gameplay test.
 
 **Personal project:** the user is the only player; not a kids' game. Darker, mature themes are fine (GAME_DESIGN 1).
 
@@ -12,22 +14,19 @@ Each long doc starts with a map. Read the map, then only the sections the task n
 | What's next, open items, play-checks | `docs/ROADMAP.md` |
 | Where code lives, traps, tools | `docs/ARCHITECTURE.md`: 1, then the file or system |
 | Heroes, stats, damage, combat, economy, UI text, gear, domains, growth | `docs/GAME_DESIGN.md` |
-| Free Roam: controls, enemies, companion, skills | `docs/FREEROAM.md` (plus GAME_DESIGN 2-4 for stats) |
+| Free Roam: controls, enemies, companion, skills | `docs/FREEROAM.md` (plus GAME_DESIGN 2-3 for stats) |
 | Adding a hero | `docs/GAME_DESIGN.md` 2 (New hero), then `docs/ARCHITECTURE.md` 3.5 (Add a hero) |
 | Menu screens | `docs/UI.md` |
 | World, people, regions, later arcs | `docs/LORE.md` |
-| Old Adventure (only when asked): runs, cards, arc skills, NPCs, story | `docs/ADVENTURE.md` |
 | Brown Dust 2 numbers | `docs/BD2_REFERENCE.md` |
 | Past sim runs | `docs/SIM_LOG.md` |
-
-## Old Adventure (kept, off)
-**HARD RULE:** ignore everything Adventure-related (code, docs, tools, checks) unless the user explicitly asks for it: don't read, run, change or test it. All of it is in `js/adventure/`. Nothing outside that folder may need it: a shared piece goes in `js/`, and an optional call from outside is guarded with `typeof`. Assets stay shared.
 
 ## Every step
 1. **HARD RULE:** change no code, doc or zip until the user says **GO**, including small fixes and your own mistakes. "Don't start yet" or "discuss only" overrides the rest of the message.
 2. **Test code changes:** `node --check` each file in `js/`, then `python3 tools/smoke.py` once before delivering (ARCHITECTURE 5).
-   - New stat rule: add a scenario line. One-off check: throwaway script, report the numbers.
-   - `--hero ID`: a hero's ability changed. `--full`: wide or risky change. `--save` / `--compare`: refactor.
+   - New stat rule: add a check in `tools/smoke.py`. One-off check: throwaway script, report the numbers.
+   - `--full`: wide or risky change. `--save` / `--compare`: refactor.
+   - Removing code: also run `python3 tools/basic_check.py`.
    - No test for docs-only changes. No balance sims unless asked. The user judges feel and visuals.
 3. **Version:** bump `VER` and the `?v=` strings on code releases. A very small change joins the current changelog entry; still bump if the user needs to see it on the phone.
 4. **Update the docs:**
@@ -50,7 +49,7 @@ Each long doc starts with a map. Read the map, then only the sections the task n
 - Current state only, one fact in one place. Replace old lines.
 - Say what it is or does, in as few words as stay clear.
 - No history, step names (except upcoming ones in ROADMAP), quotes, anecdotes or discussion examples.
-- Exception: `docs/SIM_LOG.md` keeps sim history; add each `tools/run_sim.py` run that informs a decision.
+- Exception: `docs/SIM_LOG.md` keeps sim history; add each sim run that informs a decision.
 - A reason or a "does not" only if someone would likely get it wrong without it.
 - Design docs: rules and numbers. ARCHITECTURE: system, file, function names, traps. ROADMAP: only what is not done.
 - When a step is built: remove it from ROADMAP; keep only what is left and one play-check line. Delete a play-check line once the user has tried it.

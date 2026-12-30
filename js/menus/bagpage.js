@@ -1,6 +1,6 @@
 // Bag screen (page p-bag), follows BD2's bag: four round icons on the left (Goods, Gear, Costume, Collection), the shopkeeper, a grid on the right.
-// Goods = currency, mushrooms, food and loot (not keepsakes); Gear = the equipment bag; Costume = the costumes you own; Collection = keepsakes (kind 'keep').
-// Classic script, loaded after js/menus/gearpage.js. Food is eaten with eatSel (bags.js); gear opens the item window (openGear).
+// Goods = currency, mushrooms and materials; Gear = the equipment bag; Costume = the costumes you own; Collection = keepsakes (kind 'keep').
+// Classic script, loaded after js/menus/gearpage.js. Gear opens the item window (openGear).
 (function () {
   let sec = 'items', fil = '', list = [], sel = -1, sortK = { items: 0, cos: 0, col: 0 };
   const pg = $('p-bag'), on = () => pg.classList.contains('on');
@@ -13,11 +13,11 @@
     col: '<path d="M4 9h16v10H4z"/><path class="ln" d="M7 9V5h5v4M14.500 12.500H18"/>' };
   pg.querySelectorAll('#bRail button').forEach(b => { b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[b.dataset.s]}</svg>`; });
   const marks = r => r ? `<u>${'\u25c6'.repeat(r)}</u>` : '';
-  const merged = L => { const m = {}, o = []; L.forEach((s, i) => { if (m[s.id]) m[s.id].n += s.n; else o.push(m[s.id] = { id: s.id, n: s.n, i }); }); return o; };      // one entry per item; i = its first stack (food is eaten from it)
+  const merged = L => { const m = {}, o = []; L.forEach(s => { if (m[s.id]) m[s.id].n += s.n; else o.push(m[s.id] = { id: s.id, n: s.n }); }); return o; };      // one entry per item
   const things = () => [
     { name: 'Coins', n: S.coins, art: dot('var(--gold)'), r: 1, cat: 'Currency', info: 'Pays for upgrades and bag slots.' },
     ...MK.map((k, i) => ({ name: MUSH[k].name, n: S.mush[k], art: pic(MUSH[k].icon), r: 1 + i, cat: 'Growth item', info: `+${MUSH[k].xp} EXP for a hero. Feed it on the Growth page.` })),
-    { name: 'Scrap', n: S.junk, art: pic('assets/items/scrap.png'), r: 1, cat: 'Currency', info: 'Made from junk.' },
+    { name: 'Scrap', n: S.junk, art: pic('assets/items/scrap.png'), r: 1, cat: 'Currency', info: 'Pays for Draw.' },
     { name: 'Fortune Cookie', n: S.cookie || 0, art: pic('assets/items/fortune_cookie.svg'), r: 3, cat: 'Draw ticket', info: 'A ticket for Draw. One cookie pays for one draw on any banner.' },
     { name: 'Event Token', n: S.etok || 0, art: pic('assets/items/event_token.svg'), r: 2, cat: 'Event currency', info: 'Earned from Event Missions.' },
     { name: 'Golden Soul', n: S.soul || 0, art: pic('assets/items/golden_soul.svg'), r: 4, cat: 'Currency', info: 'Given for a costume you already own. No use yet.' },
@@ -28,10 +28,8 @@
     { name: GSTONE.stoneS, n: stones('stoneS'), art: dot('#f0b64a'), r: 3, cat: 'Gear material', info: 'Upgrades Epic and Legendary gear.' },
     { name: 'Reforge fragments', n: frags(), art: dot('#a8e6dd'), r: 2, cat: 'Gear material', info: GFRAG + ' make 1 Reforge Stone.' },
     { name: GSWAP.currency, n: reforge(), art: dot('#6fd3c7'), r: 3, cat: 'Gear material', info: 'Swaps one small stat on gear.' },
-    ...merged(S.bag).map(s => ({ name: FOODS[s.id].name, n: s.n, art: pic(FOODS[s.id].icon), r: 1, cat: 'Food', info: '+' + FOODS[s.id].hunger + ' hunger', food: s.i })),
-    ...merged(S.loot.filter(s => LOOT[s.id].kind !== 'keep' && LOOT[s.id].kind !== 'gear')).map(s => { const f = LOOT[s.id]; return { name: f.name, n: s.n, art: pic(f.icon), r: 1, cat: 'Junk', info: f.kind === 'junk' ? `Sells for ${f.coins} coins or makes ${f.scrap} scrap each, from the Loot bag.` : f.info || '' }; }),
   ].filter(x => x.n > 0);
-  const keeps = () => merged(S.loot.filter(s => LOOT[s.id].kind === 'keep')).map(s => { const f = LOOT[s.id]; return { name: f.name, n: s.n, art: pic(f.icon), r: 3, cat: 'Keepsake', info: f.info || '' }; });
+  const keeps = () => merged(S.loot.filter(s => LOOT[s.id]?.kind === 'keep')).map(s => { const f = LOOT[s.id]; return { name: f.name, n: s.n, art: pic(f.icon), r: 3, cat: 'Keepsake', info: f.info || '' }; });
   const costumes = () => {          // every costume you own; playable heroes first, then the drawn ones in the order drawn
     const out = [];
     allHeroes().forEach((h, hi) => costumesOf(h).forEach((c, i) => { if (!owns(h, i)) return;
@@ -77,15 +75,13 @@
     }
   };
   const item = () => {          // the wide details window (BD2): text left, picture right
-    const x = list[sel], food = x.food != null, cs = sec === 'cos', junk = x.cat === 'Junk';
+    const x = list[sel], cs = sec === 'cos';
     $('iName').textContent = x.name;
     $('iCat').innerHTML = cs ? `<span class="st">${'\u2605'.repeat(x.stars)}</span> ${heroNm(x.h)}<br>Costume` : x.cat;
     $('iHave').textContent = cs ? '' : `${count(x.n)} in bag`;
     $('iInfo').innerHTML = cs ? skillText(x) : x.info;
     $('iSk').innerHTML = cs ? skillIcons(x) : '';
     $('iArt').innerHTML = x.art; $('iArt').classList.toggle('cs', cs);
-    $('iEat').style.display = food ? '' : 'none'; $('iEat').disabled = S.hunger >= 100; $('iEat').textContent = S.hunger >= 100 ? 'Not hungry' : 'Eat';
-    $('iTrash').style.display = junk ? '' : 'none';
     $('itemOv').classList.add('on');
   };
   const close = () => $('itemOv').classList.remove('on');
@@ -105,8 +101,6 @@
   $('bDetC').onchange = () => { gDetOn = $('bDetC').checked; gDetSync(); bagDraw(); };
   $('iClose').onclick = () => { close(); SFX('close_001'); };
   $('itemOv').onclick = e => { if (e.target === $('itemOv')) close(); };
-  $('iEat').onclick = () => { const x = list[sel], name = x.name; bagSel = x.food; eatSel(); bagDraw(); sel = list.findIndex(y => y.name === name && y.food != null); if (sel < 0) close(); else item(); };
-  $('iTrash').onclick = async () => { const x = list[sel]; if (await ask('Throw away?', `Throw away all ${count(x.n)} ${x.name}?`, 'Throw away')) { S.loot = S.loot.filter(s => LOOT[s.id].name !== x.name); save(); close(); bagDraw(); bagTitleSync(); } };
   $('bBuy').onclick = () => $('gBuy').onclick();
   new MutationObserver(() => { if (on()) bagDraw(); }).observe(pg, { attributes: true, attributeFilter: ['class'] });
 })();

@@ -1,4 +1,4 @@
-// Collection page p-coll: the main view (buff totals, book tiles, Card Book, World Map), the Character, Costume, Gear, Collectibles and Recipes books, and the hero view. Data and buff: js/heroes/collection.js.
+// Collection page p-coll: the main view (buff totals, book tiles, World Map), the Character, Costume, Gear, Collectibles and Recipes books, and the hero view. Data and buff: js/heroes/collection.js.
 // Classic script, loaded after js/menus/mainmenu.js. Title and Back come from mainmenu.js through collTitle() and collBack().
 (function () {
   const pg = document.createElement('div'); pg.className = 'page stub'; pg.id = 'p-coll'; $('p-shop').before(pg);
@@ -75,9 +75,8 @@
     const c = collScan(), old = pg.querySelector('.clist') || pg.querySelector('.cbook, .cmain'), top = keepScroll && old ? old.scrollTop : 0;
     if (!view) {
       const tiles = Object.entries(BOOKS).map(([k, b]) => { const [have, all] = b.count(c), p = all ? have / all * 100 : 0; return `<button data-book="${k}">${b.n}<small>${Math.round(p * 100) / 100}%</small><i><u style="width:${p}%"></u></i></button>`; }).join('');
-      pg.innerHTML = `<img class="cart" src="${portrait('shopkeeper_summer')}" alt=""><div class="cmain">${head()}<div class="ctiles">${tiles}</div><div class="ctiles">${advOn() && typeof renderBook === 'function' ? '<button id="cBook" data-go="mBook">Card Book</button>' : ''}<button id="cMap">World Map</button></div></div>`;
+      pg.innerHTML = `<img class="cart" src="${portrait('shopkeeper_summer')}" alt=""><div class="cmain">${head()}<div class="ctiles">${tiles}</div><div class="ctiles"><button id="cMap">World Map</button></div></div>`;
       $('cMap').onclick = () => $('tWmap').click();
-      if ($('cBook')) $('cBook').onclick = () => $('mBook').click();      // the Card Book window opens over the page
     } else {
       const tab = (attr, on, inner, label) => `<button ${attr} class="${on ? 'on' : ''}"${label ? ` aria-label="${label}"` : ''}>${inner}</button>`;
       const tabs = view === 'gear' ? GRAR.map((g, r) => tab(`data-rar="${r}"`, r === rar, `<b class="rdot" style="--rc:${gearRar(r).color}">${gearRar(r).name[0]}</b>`, gearRar(r).name))

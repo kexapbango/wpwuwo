@@ -19,7 +19,6 @@
   $('hsSet').onclick = () => {
     const h = viewed();
     if (h.ph || h.id === hero().id) return;
-    if (run) { SFX('back_001'); return message('Heroes', 'Heroes can only be swapped between runs.'); }
     S.hero = h.id; save(); applyHero(); SFX('click_001'); render();
   };
   window.viewedHero = viewed;

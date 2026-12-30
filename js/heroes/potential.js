@@ -1,9 +1,9 @@
-// Potential Liberation and Costume Attunement (ARCHITECTURE 2). Loaded after js/heroes/gear.js and BEFORE js/adventure/adventure.js: heroBase() calls potStats while the page loads.
+// Potential Liberation and Costume Attunement (ARCHITECTURE 2). Loaded after js/heroes/gear.js and before js/core/stats.js: heroBase() calls potStats while the page loads.
 // S.pot = { v: 2, h: { heroId: { p0: 1 } } (permanent nodes), c: { costumeId: { s0: 1 } } (bonding nodes) }, S.bond = { heroId: costumeId }. Only the data runs at load.
 // Nodes: p0-p3 permanent (white), s0-s9 bonding (diamond), g0-g2 locked (gold). The same links in every domain; only the drawing differs (POTLAY).
 const POTV = { atk: .125, maxhp: .15, def: .045, crit: .125 / 3, critDmg: .25, ddmg: .15 };      // one unit of each stat = equal worth
-const POT_UNITS = 6, POT_PERM = .075;                                 // units a costume's bonding stats add up to; units of one permanent node
-// costume id: [stat, units, nodes]. Units add to POT_UNITS, nodes to 10. The first stat is also the hero's permanent stat. [DRAFT]
+const POT_PERM = .075;                                 // units a costume's bonding stats add up to; units of one permanent node
+// costume id: [stat, units, nodes]. Units add to 6, nodes to 10. The first stat is also the hero's permanent stat. [DRAFT]
 const POT = {
   ranger1: [['atk', 3, 5], ['crit', 1.5, 2], ['critDmg', 1.5, 3]],
   ranger2: [['atk', 3, 5], ['critDmg', 2, 3], ['ddmg', 1, 2]],
@@ -47,13 +47,6 @@ function potBuy(h, cid, n) {                                            // '' wh
   set[id] = Object.assign({}, set[id], { [n]: 1 });
   save(); showStats(); return '';
 }
-function potMig() {                                                     // the three-lane tree's nodes are refunded in coins
-  const p = S.pot; if (!p || p.v === 2) return;
-  for (const a of Object.values(p.h || {})) S.coins += 500 * a.filter(Boolean).length;
-  for (const a of Object.values(p.c || {})) for (const k of a) S.coins += [0, 1000, 3000, 6000][k] || 0;
-  delete S.pot;
-}
-
 // ---------- drawing ----------
 // One constellation per domain in a 470 x 320 box. at: hero, p0-p3, s0-s9, g0-g2 (x,y). bend: one number per link in that order (share of the link's length, to one side).
 // line: 'q' a curve, 'k' a sharp kink, 's' a wave. deco: faint background shapes.
@@ -156,7 +149,7 @@ function potPath(a, b, k, line) {
     const list = costumesOf(h), c = list.find(x => x.id === cid) || list[0], s = potSum(h, c.id, false), bound = bondOf(h) === c.id;
     ov.innerHTML = `<div><button id="bondX" aria-label="Close">✕</button><section><h3>${c.n}</h3><h4>Attuned Stat</h4><p class="dim">${POT[c.id] ? 'These stats apply only while the hero is attuned to this costume.' : 'This costume has no Attuned Stat yet.'}</p>${rows(h, s, s)}</section>
       <aside><nav>${list.map(x => `<button data-c="${x.id}" class="${x.id === c.id ? 'on' : ''}" title="${x.n}"><img src="${portrait(cosArt(h, x))}" alt=""></button>`).join('')}</nav>
-      <button class="cbtn" id="bondGo"${bound || run || !POT[c.id] ? ' disabled' : ''}>${bound ? 'Attuned' : 'Attune'}</button></aside></div>`;
+      <button class="cbtn" id="bondGo"${bound || !POT[c.id] ? ' disabled' : ''}>${bound ? 'Attuned' : 'Attune'}</button></aside></div>`;
     ov.hidden = false;
     $('bondX').onclick = () => { ov.hidden = true; SFX('back_001'); };
     ov.querySelectorAll('[data-c]').forEach(b => b.onclick = () => attOpen(h, b.dataset.c));

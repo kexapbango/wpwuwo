@@ -4,12 +4,12 @@
 // the Profile's title pill opens a window (titlePick) with the titles you have; achTitle() is the picked one (read by profile.js and cardedit.js).
 // Rows: SER (achievement series: one row per goal) and TITLES (one title mission each). val() is read from the game's own state and kept as a high-water mark in S.ach.p, so a goal never un-completes.
 // Save: S.ach = { p: { key: best value }, got: { rowId: 1 }, fav: { rowId: 1 } (max 10), xp: Achievement EXP, lv: { level: 1 } (claimed level rewards), tg: { titleId: 1 } (titles owned),
-//   sel: picked title id, c: { kill, feed, days, last } (counters), nt: { rowId: 1 } (announced), q: 1 once the first scan ran }. Extra counters in S: drawTotal, star5 (draw.js), mtotal (mission.js).
-// A row with `off` is dimmed while Adventure is off. compToast (mission.js) announces a completed row. Classic script, loaded after js/menus/mission.js and js/menus/etc.js. Debug: achDebug.done / reset.
+//   sel: picked title id, c: { feed, days, last } (counters), nt: { rowId: 1 } (announced), q: 1 once the first scan ran }. Extra counters in S: drawTotal, star5 (draw.js), mtotal (mission.js).
+// compToast (mission.js) announces a completed row. Classic script, loaded after js/menus/mission.js and js/menus/etc.js. Debug: achDebug.done / reset.
 (function () {
   const K = window.evKit; if (!K) return;
   const G = (k, n) => ({ k, n }), day = K.day, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const A = () => S.ach || (S.ach = { p: {}, got: {}, fav: {}, xp: 0, lv: {}, tg: {}, sel: 'newcomer', c: { kill: 0, feed: 0, days: 0, last: -1 }, nt: {} });
+  const A = () => S.ach || (S.ach = { p: {}, got: {}, fav: {}, xp: 0, lv: {}, tg: {}, sel: 'newcomer', c: { feed: 0, days: 0, last: -1 }, nt: {} });
   const fmt = n => n.toLocaleString('en-US');
 
   // ----- what the goals read -----
@@ -23,12 +23,11 @@
     level: () => Math.max(1, ...HEROES.map(lvOf)),
     gear: gearN, feed: () => A().c.feed, coins: () => S.coins || 0,
     mis: () => S.mtotal || 0, days: () => A().c.days,
-    kill: () => A().c.kill, wins: () => (S.rec && S.rec.wins) || 0,
   };
   const best = key => { const o = A(), v = VAL[key](); if (v > (o.p[key] || 0)) o.p[key] = v; return o.p[key] || 0; };
 
-  const CATS = [['chars', 'Characters'], ['draw', 'Draw'], ['gear', 'Gear'], ['items', 'Items'], ['mission', 'Mission'], ['adv', 'Adventure']];
-  // [category, value key, name, description of a goal, goals, Achievement EXP per goal, off]
+  const CATS = [['chars', 'Characters'], ['draw', 'Draw'], ['gear', 'Gear'], ['items', 'Items'], ['mission', 'Mission']];
+  // [category, value key, name, description of a goal, goals, Achievement EXP per goal]
   const SER = [
     ['draw', 'draw', 'Lucky Pull', g => `Draw ${fmt(g)} time${g > 1 ? 's' : ''}.`, [1, 10, 50, 200], [2, 5, 10, 20]],
     ['draw', 'star5', 'Shooting Star', g => g === 1 ? 'Draw a 5-star costume.' : `Draw ${g} 5-star costumes.`, [1, 3, 10], [10, 20, 40]],
@@ -40,10 +39,8 @@
     ['items', 'coins', 'Pocket Change', g => `Hold ${fmt(g)} Coins.`, [1000, 10000, 100000], [3, 10, 20]],
     ['mission', 'mis', 'Busy Bee', g => `Claim ${fmt(g)} mission${g > 1 ? 's' : ''}.`, [1, 10, 50, 200], [2, 5, 10, 20]],
     ['mission', 'days', 'Regular', g => `Log in on ${g} day${g > 1 ? 's' : ''}.`, [1, 7, 30, 100], [2, 5, 10, 20]],
-    ['adv', 'kill', 'Monster Hunter', g => `Win ${fmt(g)} battle${g > 1 ? 's' : ''} in Adventure.`, [1, 10, 50, 200], [3, 5, 10, 20], true],
-    ['adv', 'wins', 'Road Ender', g => `Win ${g} run${g > 1 ? 's' : ''}.`, [1, 5, 20], [10, 20, 40], true],
   ];
-  // title missions: [id, name, category, description, value key, goal, colours, off]
+  // title missions: [id, name, category, description, value key, goal, colours]
   const TT = [
     ['lucky', 'Lucky Charm', 'draw', 'Draw a 5-star costume.', 'star5', 1, ['#e8b13a', '#a5621a']],
     ['collector', 'Collector', 'chars', 'Own 10 costumes.', 'costumes', 10, ['#a15be0', '#5a2a9a']],
@@ -53,16 +50,16 @@
     ['rich', 'Moneybags', 'items', 'Hold 100,000 Coins.', 'coins', 100000, ['#d8c23a', '#8a7a14']],
     ['regular', 'Regular', 'mission', 'Log in on 7 days.', 'days', 7, ['#3fbf7a', '#1a6a43']],
     ['master', 'Mission Master', 'mission', 'Claim 50 missions.', 'mis', 50, ['#e05a8a', '#9a2a55']],
-    ['slayer', 'Monster Slayer', 'adv', 'Win 100 battles in Adventure.', 'kill', 100, ['#c93a3a', '#7a1414'], true],
   ];
   const NEW = { id: 'newcomer', name: 'Newcomer', c: ['#e0483c', '#8f1f1c'] };
   const TITLES = [NEW].concat(TT.map(t => ({ id: t[0], name: t[1], c: t[6] })));
   const ROWS = [];
-  SER.forEach(s => s[4].forEach((g, i) => ROWS.push({ kind: 'a', id: s[1] + (i + 1), cat: s[0], key: s[1], title: `${s[2]} ${i + 1}`, desc: s[3](g), goal: g, exp: s[5][i], off: !!s[6] })));
-  TT.forEach(t => ROWS.push({ kind: 't', id: 't_' + t[0], tid: t[0], cat: t[2], key: t[4], title: `Title Mission - ${t[1]}`, desc: t[3], goal: t[5], off: !!t[7] }));
+  SER.forEach(s => s[4].forEach((g, i) => ROWS.push({ kind: 'a', id: s[1] + (i + 1), cat: s[0], key: s[1], title: `${s[2]} ${i + 1}`, desc: s[3](g), goal: g, exp: s[5][i] })));
+  TT.forEach(t => ROWS.push({ kind: 't', id: 't_' + t[0], tid: t[0], cat: t[2], key: t[4], title: `Title Mission - ${t[1]}`, desc: t[3], goal: t[5] }));
+  if (S.ach) Object.keys(S.ach.fav).forEach(id => { if (!ROWS.some(r => r.id === id)) delete S.ach.fav[id]; });
   const rowsOf = k => ROWS.filter(r => r.kind === k);
   const val = r => Math.min(r.goal, best(r.key));
-  const state = r => A().got[r.id] ? 'got' : r.off && !advOn() ? 'dim' : val(r) >= r.goal ? 'ready' : 'wait';
+  const state = r => A().got[r.id] ? 'got' : val(r) >= r.goal ? 'ready' : 'wait';
 
   // ----- Achievement level -----
   const LV_TOP = 30, need = L => 20 + 5 * L;                               // EXP from level L to L + 1
@@ -116,7 +113,7 @@
   const any = () => dots.a() || dots.t() || dots.l();
 
   function sorted(rows) {
-    const o = { ready: 0, wait: 1, dim: 2, got: 3 }, i = r => ROWS.indexOf(r);
+    const o = { ready: 0, wait: 1, got: 2 }, i = r => ROWS.indexOf(r);
     if (sort === 'az') return rows.slice().sort((a, b) => a.title.localeCompare(b.title));
     if (sort === 'prog') return rows.slice().sort((a, b) => (val(b) / b.goal) - (val(a) / a.goal) || i(a) - i(b));
     return rows.slice().sort((a, b) => o[state(a)] - o[state(b)] || i(a) - i(b));
@@ -170,7 +167,7 @@
     const rib = t.closest('.avRib');
     if (rib) { const o = A().fav, id = rib.dataset.f; if (o[id]) delete o[id]; else if (Object.keys(o).length >= 10) return band('Favorites are full.'); else o[id] = 1; save(); render(); return; }
     const row = t.closest('.avRow');
-    if (row) { const r = ROWS.find(x => x.id === row.dataset.id), st = state(r); if (st === 'ready') claim([r]); else band(st === 'got' ? 'Already claimed.' : st === 'dim' ? 'Adventure is unavailable for now.' : 'Not completed yet.'); return; }
+    if (row) { const r = ROWS.find(x => x.id === row.dataset.id), st = state(r); if (st === 'ready') claim([r]); else band(st === 'got' ? 'Already claimed.' : 'Not completed yet.'); return; }
     const lv = t.closest('.avLv');
     if (lv) { const L = +lv.dataset.l; if (lvState(L) === 'ready' && L > 1) claimLv([L]); }
   };
@@ -196,7 +193,6 @@
   window.titlePick = done => { pickDone = done; drawPick(); $('msgOv').parentNode.appendChild(ov); ov.classList.add('on'); SFX('open_001'); };
 
   // ----- counters, announcements, dots -----
-  const evKill = window.evKill; window.evKill = () => { if (evKill) evKill(); A().c.kill++; save(); };
   const feed = window.feedGo; if (feed) window.feedGo = (h, qty) => { const r = feed(h, qty); if (r) { A().c.feed++; save(); } return r; };
   function announce() {
     const o = A(), fresh = ROWS.filter(r => state(r) === 'ready' && !o.nt[r.id]);

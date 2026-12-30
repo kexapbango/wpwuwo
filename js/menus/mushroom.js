@@ -1,6 +1,6 @@
-// Mushrooms: hero EXP. Rules only; the Growth page (growth.js) draws the feeding and the Shop (shop.js) sells them. MUSH, lvNeed and LV_MAX are in js/data.js.
+// Mushrooms: hero EXP. Rules only; the Growth page (growth.js) draws the feeding and the Shop (shop.js) sells them. MUSH, lvNeed and LV_MAX are in js/data/.
 // A hero's level is S.up[id].lv = { b: levels above 1, u: the same, x: EXP toward the next level }; S.mush = mushrooms owned { y, b, r }.
-// Classic script, loaded after js/adventure/adventure.js (S, upOf, save, showStats) and before js/menus/growth.js.
+// Classic script, loaded after the core files (S, upOf, save, showStats) and before js/menus/growth.js.
 const MK = Object.keys(MUSH), LV_TOP = LV_MAX - 1;
 // what feeding qty ({ y, b, r }) does to hero h: n = new levels above 1, x = EXP left over, add = EXP given, up = levels gained. Surplus carries over; nothing is kept at the cap
 function feedPlan(h, qty) {

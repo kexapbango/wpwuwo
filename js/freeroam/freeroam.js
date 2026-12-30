@@ -1,5 +1,5 @@
 // Free Roam: side-scrolling screen, input and drawing. Combat rules (hero stats, damage, abilities) are in js/freeroam/fr_combat.js, enemies in js/freeroam/fr_enemy.js.
-// Isolated from adventure.js / scene.js. Entry button is placed beside Expedition (#hQuick).
+// Entry button is placed beside Expedition (#hQuick).
 (function () {
   const WORLD_LEN = 3800;
   const MOVE_SPEED_X = 415;   // design units / sec
@@ -253,7 +253,7 @@
   const btnSwap = document.getElementById('frSwap'), cmdEl = document.getElementById('frCmd'), dotsEl = document.getElementById('frDots');
   document.getElementById('frExit').onclick = close;
 
-  // Background & prop images (reuses current arc art with fallback to assets/scene/)
+  // Background & prop images (assets/scene/)
   const BG = {};
   const BG_FILES = {
     path: 'path.jpg',
@@ -1477,7 +1477,7 @@
   // the main menu stays hidden while you play (its loops skip what is not on screen, its scene canvas is emptied)
   function showMenu(on) {
     document.getElementById('wrap').style.display = on ? '' : 'none';
-    if (on) { fit(); Scene.resize(); } else document.getElementById('cv').width = 0;
+    if (on) { fit(); }
   }
   // the Menu button's panel: solo, the game waits behind it
   let panel = null;

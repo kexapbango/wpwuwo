@@ -1,6 +1,6 @@
 // Free Roam companion (FREEROAM 3): his own combat state and behaviour. freeroam.js draws him. Loaded before js/freeroam/freeroam.js.
 (function () {
-  const IDS = ['ranger1', 'ranger2', 'ranger3', 'dark_oracle3', 'ph_raven'];          // heroes offered as companion
+  const IDS = HEROES.filter(h => h.companion).map(h => h.id);          // heroes offered as companion
   const NEAR = { behind: 90, leash: 380, swing: 120, short: 25, lane: .06, hit: .2, hold: 170, close: 110, back: .35, backWait: 1.2,
     side: .09, guard: 160, crowd: 3, crowdT: 4, low: .3, ok: .5, kite: 3, kiteEnd: 2 };
   // env = { view, targets, leader, speedX, speedY, top, bot, len }

@@ -8,7 +8,6 @@
 .lt small, .lt b { display:block; font-size:.78em; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .lt small { opacity:.6; } .lt b { font-weight:600; }
 .pname { display:flex; align-items:center; gap:.8em; padding:.6em 0; } .pname span { opacity:.7; font-size:.9em; }
 .pname input:focus { border-color:#fff4; outline:0; } .pname input { flex:1; min-width:0; background:#fff1; border:.1em solid #fff2; border-radius:.5em; color:var(--text); font:inherit; padding:.45em .7em; }
-.psub { opacity:.7; font-size:.9em; padding-top:.2em; }
 
 /* Mail and Notifications pages (js/inbox.js): tab list on the left, cards on the right; an opened mail or post replaces the cards */
 .ibx { color:var(--text); background:var(--ch); overflow:hidden; }
@@ -180,8 +179,7 @@ body:has(#p-hero.on[data-tab="gear"]) :is(#title #hGP, #hStars), body:has(#p-her
 #itemOv .bw .wx { position:absolute; right:.7em; top:.7em; z-index:2; }
 #itemOv .bwl { display:flex; flex-direction:column; gap:.3em; min-width:0; } #itemOv .bwl h3 { margin:0; font-size:1.3em; } #itemOv .bwl small { color:#aab0bd; font-size:.95em; } #itemOv .bwl .st { color:var(--gold); }
 #itemOv .bwl em { font-style:normal; color:#8ec5ff; } #itemOv #iInfo { color:#c9ccd4; line-height:1.4; max-height:9em; overflow-y:auto; } #itemOv #iInfo p { margin:.2em 0 .5em; } #itemOv #iInfo .spm { color:var(--gold); font-size:.9em; }
-#itemOv .bwf { display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:.5em; }
-#itemOv .bt { width:2.2em; height:2.2em; padding:0; border:0; background:#fff1 center/60% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f1eee7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6'/%3E%3C/svg%3E"); border-radius:50%; cursor:pointer; }
+
 #itemOv .bwr { display:grid; place-items:center; position:relative; min-height:9em; background:radial-gradient(circle,#6d8cff33,#0000 65%); }
 #itemOv .bwr .pic { position:static; width:9em; height:9em; } #itemOv .bwr i.cur { position:static; display:block; width:4.5em; height:4.5em; transform:rotate(45deg); border-radius:25%; } #itemOv .bwr .cp { width:9em; height:9em; object-fit:contain; }
 

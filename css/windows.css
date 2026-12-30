@@ -29,22 +29,6 @@
 #gloText h4 { display:flex; justify-content:flex-start; text-align:left; align-items:center; gap:.5em; margin:1.1em 0 .3em; padding-bottom:.25em; border-bottom:.08em solid #fff2; font-size:.95em; color:var(--c); } #gloText h4 i { flex:none; width:.55em; height:.55em; border-radius:50%; background:var(--c); } #gloText > b + h4 { margin-top:.5em; }
 #gloText p + p { margin-top:.6em; }
 .c-r { --c:#ff8a80; } .c-b { --c:#7fb6ff; } .c-y { --c:#ffd36a; } .c-m { --c:#c9a0ff; } .c-g { --c:#7fd98a; }
-/* Skills page (page p-skills): arc skill buttons left, hero middle, the picked skill and its variants right */
-#p-skills { overflow:hidden; color:var(--text); background:#1b1f2a; }
-#skRail { position:absolute; left:.8em; top:var(--hbar,.8em); display:flex; flex-direction:column; gap:.8em; z-index:2; }
-#skRail button { width:4em; height:4em; padding:0; border:.2em solid transparent; border-radius:50%; background:var(--glass); color:var(--text); cursor:pointer; opacity:.65; } #skRail button.on { opacity:1; border-color:var(--gold); }
-#skRail svg { display:block; margin:auto; width:55%; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-#skHero { position:absolute; left:5.5em; bottom:0; width:38%; height:100%; object-fit:contain; object-position:center bottom; pointer-events:none; }
-#arcPanel { position:absolute; left:47%; right:.8em; top:.6em; bottom:.6em; display:flex; flex-direction:column; padding:.9em 1.1em; overflow-y:auto; background:var(--glass); border-radius:.6em; }
-.skh { display:flex; align-items:baseline; gap:.7em; } .skh b { font-size:1.2em; }
-.sktag { font-size:.8em; font-weight:700; color:var(--gold); }
-.skd { margin:.5em 0 .6em; line-height:1.5; font-size:.9em; }
-#arcPanel .trow { cursor:pointer; } #arcPanel .trow:last-of-type { border-bottom:0; }
-#arcPanel .trow input[type=radio] { width:1.5em; height:1.5em; border-radius:50%; } #arcPanel .trow input[type=radio]::after { left:.3em; top:.3em; width:.9em; height:.9em; transform:none; opacity:0; } #arcPanel .trow input[type=radio]:checked::after { opacity:1; transform:none; }
-#arcPanel .trow input:disabled { opacity:.45; cursor:default; }
-.skf { display:flex; align-items:center; justify-content:space-between; gap:1em; margin-top:auto; padding-top:.6em; } .skf small { opacity:.65; }
-.skf .cbtn { min-width:7em; padding:.4em 1.4em; font-size:.95em; } .skf .cbtn:disabled { opacity:.45; }
-.skn { margin:auto; text-align:center; line-height:1.6; } .skn b { font-size:1.1em; } .skn p { margin:.3em 0 0; opacity:.7; }
 /* Dark windows, continued: scrolling body, action footer, wide windows, dialogs and the contents of the menu windows */
 .ov .box.win { max-height:94%; } .ov .box.win.wide { width:min(94%,46em); } .ov .box.win.dlg { width:min(80%,26em); }
 .win .wb { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
@@ -52,20 +36,13 @@
 .wf { flex:none; display:flex; justify-content:flex-end; gap:.6em; padding:.6em 1.1em .8em; border-top:.1em solid #fff1; }
 .wf .cbtn { min-width:5.5em; padding:.4em 1.3em; font-size:.95em; } .wf .cbtn.grey { background:#fff1; color:var(--text); } .wf .cbtn.red { background:#d4483c; color:#fff; } .wf .cbtn:disabled { opacity:.45; }
 .wh h3 small { font-size:.7em; font-weight:400; opacity:.65; }
-#bookList { display:grid; grid-template-columns:repeat(3,1fr); gap:.4em; padding:.3em 0; } #bookList h4 { grid-column:1/-1; margin:.5em 0 .1em; font-size:.85em; opacity:.7; }
-.win .ccard { margin:0; background:#1f2430; color:var(--text); border-color:#fff2; border-left-color:var(--rc); } .win .ccard.sel { outline-color:var(--gold); } .win .ccard.lock { opacity:.5; }
-#bagOv #bagGrid, #lootOv #lootGrid { grid-template-columns:repeat(6,1fr); margin:.2em 0; }
-#bagOv #bagGrid .slot, #lootOv #lootGrid .slot { aspect-ratio:1; background:#1f2430; border:.12em solid #fff2; border-radius:.35em; }
-#bagOv #bagGrid .slot.sel, #lootOv #lootGrid .slot.sel { background:#1f2430; border-color:var(--gold); }
+  
 #expBtns { display:flex; flex-direction:column; gap:.5em; margin-top:.6em; } #expBtns .cbtn { background:var(--paper); }
 #expBtns .cbtn:disabled { opacity:.45; }
 #expPool h4 { margin:.6em 0 .25em; } .xpr { display:flex; flex-wrap:wrap; gap:.3em 1.1em; font-size:.9em; } .xpr img { width:1.3em; height:1.3em; vertical-align:middle; margin-right:.25em; }
 .xpg { display:grid; grid-template-columns:repeat(auto-fill,minmax(4.6em,1fr)); gap:.4em; } .xpg figure { margin:0; text-align:center; background:#fff1; border-radius:.4em; padding:.3em .1em; }
 .xpg img { width:2.4em; height:2.4em; object-fit:contain; } .xpg figcaption { font-size:.68em; line-height:1.25; } .xpg b { display:block; color:var(--gold); }
-#bagOv .wb, #lootOv .wb { display:flex; flex-direction:column; overflow:hidden; }
-#bagOv #bagGrid, #lootOv #lootGrid { grid-template-columns:repeat(6,minmax(0,1fr)); flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; align-content:start; }
-#bagInfo, #lootInfo { flex:none; }
-#bookList h4 { background:none; color:var(--text); text-align:left; padding:0; border-radius:0; }
+
 /* Stats window (menu): thin rows like the BD2 stats screen, two columns */
 .wt small { display:block; margin-top:.1em; font-size:.8em; opacity:.65; }
 #statOv #stTabs { flex:none; display:flex; justify-content:flex-start; gap:.4em; margin:0; padding:.5em 1.1em 0; }
@@ -83,7 +60,7 @@
 #dbgOv .dgrid button, #dbgOv .dcards button { border:0; border-radius:.4em; background:#fff1; color:var(--text); font-size:.8em; } #dbgOv .dgrid button:disabled { opacity:.35; } #dbgOv .dgrid button.danger { background:#d4483c; color:#fff; }
 #dbgOv .dgrid details { grid-column:1/-1; } #dbgOv .dgrid summary { padding:.55em .7em; border-radius:.4em; background:#fff2; font-weight:700; cursor:pointer; }
 #dbgOv .dg { display:grid; grid-template-columns:repeat(3,1fr); gap:.4em; margin:.4em 0; } #dbgOv .dg button { min-height:2.6em; }
-#dbgOv .dcards button { border-left:.35em solid var(--rc); } #dbgOv .dcards .dh { border-bottom-color:#fff3; background:none; color:var(--text); }
+#dbgOv .dcards button { border-left:.35em solid var(--rc); } 
 /* Roster: small cards like the BD2 swap screen (costume name small above the hero name), placeholder heroes greyed out */
 .hc { border-width:.14em; border-radius:.4em; } .hc span { left:.35em; right:.35em; bottom:.3em; }
 .hc span small { font-size:.6em; opacity:.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hc b { font-size:.8em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .hc em { font-size:.7em; }
@@ -153,7 +130,7 @@
 .shres { display:block; min-height:1em; margin:.1em .3em 0; text-align:center; font-size:.62em; opacity:.6; } .shname { margin:.15em .3em 0; padding-top:.25em; min-height:2.4em; display:flex; align-items:center; justify-content:center; line-height:1.15; border-top:.08em solid #fff1; text-align:center; font-size:.85em; font-weight:600; }
 .shp { margin:.35em .5em .5em; padding:.25em .4em; border-radius:2em; background:#12161d; display:flex; align-items:center; justify-content:center; gap:.4em; font-weight:700; } .shp img { width:1.3em; height:1.3em; object-fit:contain; } #sGrid .sc.buy.off .shp b { color:#ff8a7a; }
 
-/* Penetration row: Physical Pen red, Magic Pen purple; with both they cross-fade on one clock (js/adventure.js penCell) */
+/* Penetration row: Physical Pen red, Magic Pen purple; with both they cross-fade on one clock (js/core/ui.js penCell) */
 s.pv { text-decoration:none; } s.pv.pr { color:#ff8a80; } s.pv.pm { color:#c9a0ff; }
 b.cy, em.cy { display:inline-grid; justify-items:end; } .cy > s { grid-area:1/1; }
 .cy > s.pr { animation:penA 3.2s linear infinite; } .cy > s.pm { animation:penB 3.2s linear infinite; }
@@ -164,12 +141,12 @@ b.cy, em.cy { display:inline-grid; justify-items:end; } .cy > s { grid-area:1/1;
 @keyframes penI { 0%, 42% { color:#ff8a80; } 50%, 92% { color:#c9a0ff; } 100% { color:#ff8a80; } }
 
 /* no top band: Back and the page title float over the page and every menu page starts at the top edge. A page keeps only its top-LEFT corner (--hbar high) clear of them; the old run screens keep the bar */
-body:not(.run):not(.rest):not(.cut) { --bar:0px; --hbar:3em; }
-body:not(.run):not(.rest):not(.cut) .page:not(#p-adv) { top:0; }
-body:not(.run):not(.rest):not(.cut) #top { height:0; padding:0; background:none; pointer-events:none; z-index:12; }
-body:not(.run):not(.rest):not(.cut) #top .pill { pointer-events:auto; position:absolute; top:.5em; right:.8em; }
-body:not(.run):not(.rest):not(.cut) #title { position:absolute; left:0; top:.5em; margin:0; pointer-events:auto; text-shadow:0 .1em .3em #000c; }
-body:not(.run):not(.rest):not(.cut) #title button { width:3.4em; height:1.8em; border-radius:0 2em 2em 0; background:var(--glass); }
+:root:root:root body { --bar:0px; --hbar:3em; }
+:root:root:root body .page:not(#p-home) { top:0; }
+:root:root:root body #top { height:0; padding:0; background:none; pointer-events:none; z-index:12; }
+:root:root:root body #top .pill { pointer-events:auto; position:absolute; top:.5em; right:.8em; }
+:root:root:root body #title { position:absolute; left:0; top:.5em; margin:0; pointer-events:auto; text-shadow:0 .1em .3em #000c; }
+:root:root:root body #title button { width:3.4em; height:1.8em; border-radius:0 2em 2em 0; background:var(--glass); }
 body[data-page="hstats"] #title span { display:none; }      /* the Stats page has its own centered title */
 .sr > em.cy > s.pv { color:var(--gold); }      /* the gains stay gold while the value cycles */
 .sr > b, .statsheet b { font-variant-numeric:tabular-nums; }
