@@ -4,7 +4,7 @@
 (function () {
   const NAME = 'Wanderer';
   const FULL = ['ph_marug', 'ph_gmd2', 'ph_rain2', 'ph_robot2'];      // art that is not a standing figure: shown whole instead of cropped hips-up
-  const REGION = { ranger1: 'village', ranger2: 'village', ranger3: 'village', dark_oracle3: 'academy', ph_astro: 'academy', ph_blood: 'academy', ph_gmd: 'desert', ph_debala: 'highcliff', ph_carni: 'grove', ph_ronin: 'thunder', ph_fox: 'shrine', ph_raven: 'castle', ph_hollow: 'castle', ph_marug: 'cave', ph_scholar: 'academy', ph_rain: 'grove', ph_alch: 'academy', ph_nun: 'village', ph_sister: 'village', ph_robot: 'highcliff', ph_hare: 'village' };      // hero id -> region backdrop name (assets/ui/region_<name>); a hero not listed keeps the hall
+  const REGION = { mimic: 'marsh', ranger1: 'village', ranger2: 'village', ranger3: 'village', dark_oracle3: 'academy', ph_astro: 'academy', ph_blood: 'academy', ph_gmd: 'desert', ph_debala: 'highcliff', ph_carni: 'grove', ph_ronin: 'thunder', ph_fox: 'shrine', ph_raven: 'castle', ph_hollow: 'castle', ph_marug: 'cave', ph_scholar: 'academy', ph_rain: 'grove', ph_alch: 'academy', ph_nun: 'village', ph_sister: 'village', ph_robot: 'highcliff', ph_hare: 'village' };      // hero id -> region backdrop name (assets/ui/region_<name>); a hero not listed keeps the hall
   const find = id => allHeroes().find(h => h.id === id);
   const artAt = (h, c) => portrait(cosArt(h, costumesOf(h)[Math.min(c || 0, costumesOf(h).length - 1)]));
   const spec = v => { const h = v && find(v.h); return h && owns(h, v.c || 0) ? { h, c: v.c || 0 } : null; };
@@ -28,7 +28,7 @@
   };
   const regionOf = h => REGION[h.id] || null;
   window.lobbyArt = () => { const l = now(), src = artAt(l.h, l.c); const n = src.split('/').pop().split('.')[0]; return { src, n, full: FULL.includes(n), cg: CG_ART.includes(n) }; };
-  window.lobbyRegion = () => { const l = now(), k = l.bg || regionOf(l.h); return k && k !== 'hall' ? regionSrc(k) : null; };
+  window.lobbyRegion = () => { const l = now(), k = l.bg || regionOf(l.h); return REGIONS[k] ? regionSrc(k) : null; };      // a region without a backdrop (the marsh) shows the hall
   window.profileName = () => (S.pname || NAME);
   const firstArt = () => artAt(hero(), 0);
   window.profileAvatar = firstArt;      // the avatar is the selected hero
@@ -41,7 +41,7 @@
 
   window.pageBg = (el, h, dim) => {      // a page's backdrop: the hero's region, the hall without one; dim 0-1. No dim = the page's own background
     const hero_ = typeof h === 'string' ? find(h) : h, r = hero_ && regionOf(hero_);
-    Object.assign(el.style, dim == null ? { backgroundImage: '' } : { backgroundImage: `linear-gradient(rgba(16,18,24,${dim}), rgba(16,18,24,${dim})), url("${r ? regionSrc(r) : HALLSRC + '?v=' + VER}")`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundOrigin: 'border-box', backgroundClip: 'border-box' });
+    Object.assign(el.style, dim == null ? { backgroundImage: '' } : { backgroundImage: `linear-gradient(rgba(16,18,24,${dim}), rgba(16,18,24,${dim})), url("${REGIONS[r] ? regionSrc(r) : HALLSRC + '?v=' + VER}")`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundOrigin: 'border-box', backgroundClip: 'border-box' });
   };
   window.lobbyKit = { ov, close, open, grid, wire, spec, all: allHeroes, costumes: costumesOf, owns, art: artAt, artOfAvatar: firstArt, slots, now, regionOf, regionSrc, bgKeys, bgName, bgSrc, bgOk, REGIONS, HALLSRC, isFull: src => FULL.includes(src.split('/').pop().split('.')[0]) };      // for js/menus/cardedit.js, js/menus/profile.js and js/menus/homeart.js
 })();

@@ -61,6 +61,10 @@ const HEROES = [
     costumes: [{ id: 'raven', n: 'Carrion Cloak', art: 'ph_raven' }, { id: 'raven2', n: 'Night Auditor', art: 'ph_raven2', draw: true }],
     base: { atk: 23, critDmg: 1.75, def:0, mdef:0 }, sp: ['searVoid', 'devour', 'prey'], cards: [],
   },
+  {      // skill, Mastery and Potential are not made yet
+    id: 'mimic', role: 'fighter', atkIcon: 'atk_warden', fxColor: '#d9b8a8', name: 'Swamp Mimic', spr: 'mimic', dom: ['bio'], camp: 'ranger',
+    ranged: false, shield: false, info: 'Melee · sword', fams: ['sword'], base: { critDmg: 1.5 }, sp: [], cards: [],
+  },
   { id:'wanderer', name:'Old Wanderer',  legacy:true,                    ranged:false,                info:'Melee · legacy hero',     base:{} },
 ];
 

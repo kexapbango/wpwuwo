@@ -5,6 +5,7 @@
 // Classic script, loaded after js/menus/herosel.js.
 (function () {
   const BODY = {
+    mimic: [5, 98.5, .48],
     ranger1: [9, 99, .40], ranger2: [10, 99.5, .58], ranger3: [5, 99, .49], dark_oracle3: [2, 99.5, .55],
     ph_gmd: [8, 98.5, .50], ph_gmd2: [7, 92, .40], ph_astro: [6.5, 96.5, .61], ph_blood: [12, 96.5, .55], ph_carni: [27, 94, .51],
     ph_debala: [16, 97, .50], ph_marug: [25, 95, .45], ph_ronin: [11.5, 98, .48], ph_ronin2: [-4, 93, .42],

@@ -124,6 +124,10 @@ Built: hero, base stats, sword attack, pillar with its hit damage, pink sword an
 
 - Rough estimate against the Oracle (single target, level 1 base stats, every hit lands, no gear or growth): about 2% above at rank 1; rank 5 not estimated until its effect is decided. [OPEN] He should be somewhat above her.
 
+### Mimic
+- [CONFIRMED] `mimic`: Fighter, 4 stars, Biology, sword (a spiked bat), no shield. Skill, Mastery and Potential: blank for now.
+- [DRAFT] Names Mimic / Swamp Mimic; role stats with crit damage 1.5; borrows the Warden's attack button icon. Not offered as companion.
+
 ### New hero
 Decide before building:
 - Role, domain, weapon family, stars.

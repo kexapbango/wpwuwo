@@ -24,6 +24,7 @@ RIGS = {
     'dark_oracle3': ('hero', 'dark_oracle/Dark_Oracle_3/PNG/Vector Parts', 250, False, dict(type='chibi', attack=['Slashing'])),
     # Corvin. His source names Sword.png / SlashFX.png with capitals (rename the lowercase sword file before packing). `drop`: parts left out of the data; his slash is a flipbook (assets/fx/slash_void.png, js/freeroam/fr_shots.js)
     'ph_raven': ('hero', 'corvin', 250, False, dict(type='chibi', attack=['Slashing'], drop=['SlashFX'])),
+    'mimic': ('hero', 'mimic', 250, False, dict(type='chibi', attack=['Slashing'])),
     'satyr1':  ('creature', 'satyr/Satyr_01/Vector Parts', 200, True, dict(type='tiny')),
     'satyr2':  ('creature', 'satyr/Satyr_02/Vector Parts', 200, True, dict(type='tiny')),
     'satyr3':  ('creature', 'satyr/Satyr_03/Vector Parts', 200, True, dict(type='tiny')),

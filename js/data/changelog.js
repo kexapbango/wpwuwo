@@ -1,6 +1,7 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '13t', lines: ['New hero: Mimic, a 4-star Fighter. His skill, Mastery and Potential come later.'] },
   { v: '13s', lines: ['The game can be installed as an app and opened without a connection. Settings shows when the offline copy is ready.'] },
   { v: '13r', lines: ['Free Roam: Attack, Skill and Dash sink, flash and send out a ring in your hero’s colour when you tap them.'] },
   { v: '13q', lines: [

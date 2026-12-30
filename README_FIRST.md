@@ -1,6 +1,6 @@
 # Wanderblade — README FIRST (read all of this file, not all the docs)
 
-**Current build: 13s** (`VER = '13s'`). Before zipping, run `python3 tools/artlist.py` (the offline copy reads `art-files.json`). Next: `docs/ROADMAP.md`.
+**Current build: 13t** (`VER = '13t'`). Before zipping, run `python3 tools/artlist.py` (the offline copy reads `art-files.json`). Next: `docs/ROADMAP.md`.
 
 **Personal project:** the user is the only player; not a kids' game. Darker, mature themes are fine (GAME_DESIGN 1).
 

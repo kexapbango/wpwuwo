@@ -11,7 +11,7 @@
     { id: 'grove', n: 'Ruined Grove', rid: 'grove', x: 54.3, y: 79.4, t: 'The first academy city, taken by an endless forest and a rain that never stops. Survey teams say nobody lives there. The poor of Meadow leave their unnamed dead at the edge.' },
     { id: 'sun', n: 'Sun Road Desert', rid: 'desert', x: 15.5, y: 75.9, t: 'A walled desert kingdom, the second place ordinary people live. It has walls, soldiers and money, buys most of Meadow\'s grain, and takes in refugees who arrive owing for food and shelter.' },
     { id: 'maze', n: 'Minotaur Labyrinth', rid: '', x: 40.8, y: 74.5, t: 'Once a prison, now a country of minotaurs and others the world did not want. Its walls keep armies out. It is full and has begun turning people away.' },
-    { id: 'marsh', n: 'Gloomwater Marsh', rid: '', x: 69.1, y: 44.2, t: 'Land of the undead, and the source both great powers draw on. The barrier keeps it from Meadow. Those who walk it were people once, and never crossed.' },
+    { id: 'marsh', n: 'Gloomwater Marsh', rid: 'marsh', x: 69.1, y: 44.2, t: 'Land of the undead, and the source both great powers draw on. The barrier keeps it from Meadow. Those who walk it were people once, and never crossed.' },
     { id: 'cave', n: 'Predator\'s Cave', rid: 'cave', x: 73.8, y: 32.4, t: 'The mountain passage under the Dark Castle where its guardians gather. Travelers who get lost near it are walked back to the edge.' },
     { id: 'castle', n: 'Dark Castle', rid: 'castle', x: 77.6, y: 20, t: 'Home of Corvin, god of darkness, blamed for most of the continent\'s troubles. It takes in what the world discards and asks few questions.' },
     { id: 'fox', n: 'Foxnip Shrine', rid: 'shrine', x: 71.8, y: 72.5, t: 'The continent\'s ferry to the afterlife. Keepers call each name, and light a lamp for it. Lamps cost money.' },
@@ -19,6 +19,7 @@
   ];
   // Hero popup text [DRAFT]: line (what they say), story (public level, what the world knows), rel = [other hero id, what that hero is to this one]. The label under a portrait is what THAT hero is to the one being viewed.
   const HLORE = {
+    mimic: { line: 'Good morning. Good morning.', story: 'A monster born of the swamp’s power, wandering the world. It does not attack first. Do not go near it. Ever.', rel: [] },
     ranger1: { line: 'Fine weather. I don\'t trust it.', story: 'Archer of the Meadow Road village. Away hunting when the horde came; he has not missed a shot since.', rel: [['ranger2', 'Comrade'], ['ranger3', 'Comrade']] },
     ranger2: { line: 'Locks are only polite.', story: 'A scout who came back to the village. Nobody knows the name she was born with.', rel: [['ranger1', 'Comrade'], ['ranger3', 'Comrade']] },
     ranger3: { line: 'Not one step further.', story: 'Spear of the village. He keeps the gate for strangers, and was not there the night it mattered.', rel: [['ranger1', 'Comrade'], ['ranger2', 'Comrade'], ['ph_gmd', 'Hears why help was late']] },

@@ -301,7 +301,7 @@ Find a section: `grep -n "^##" docs/ARCHITECTURE.md`. Find a file: `grep -n "js/
   - Name and title: `PROFILE` (`data/roster.js`)
   - Stars: `STAR` (`menus/draw.js`, by costume id; missing = 3)
   - Portrait height: `BODY` (`menus/stature.js`, by picture name)
-  - Region and map popup: `REGION` (`menus/lobby.js`), `HLORE` (`menus/worldmap.js`)
+  - Region and map popup: `REGION` (`menus/lobby.js`), `HLORE` (`menus/worldmap.js`); a region outside `REGIONS` has no backdrop (the hall shows)
   - Mastery: `sp` keys in `UP_SPECIAL` and `STATS`
   - Potential and Attunement: `POT` (`heroes/potential.js`). `POT` is keyed by costume id; `potBase(h)` (the first costume) gives the permanent stat, so it may differ from the hero id. A costume without an entry can’t be attuned
   - Companion: `IDS` (`freeroam/fr_ally.js`), and `skill.ally` in the kit if he casts it

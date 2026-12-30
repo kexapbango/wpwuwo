@@ -105,6 +105,7 @@ The story is what the world believes, with a hint of more; the hidden truth is n
 - **Maren:** "Breathe first." / A sister of the Meadow chapel and the most seasoned fighter in the meadow. Her sword is cursed.
 - **Elsie:** "S-sorry!" / A clumsy, easily frightened novice who carries a bell hammer bigger than she is.
 - **Cassian:** "Walk back." / He has lived alone on the cold side of the cliffs for longer than anyone can say.
+- **Mimic:** "Good morning. Good morning." / A monster born of the swamp's power that wanders the world. It does not attack unless attacked; never go near it. [CONFIRMED] Gossip: seen daily, it looks more human each time; the head never changes.
 - **Clover:** "Watch this one." / One of a trio of archers in the meadow. She shoots fire and likes an audience.
 
 ### Relationships (popup row: portrait plus label) [DRAFT, in `HLORE` of js/menus/worldmap.js]

@@ -130,7 +130,7 @@ with sync_playwright() as p:
         check('tab ' + t, pg.evaluate("t=>{const e=document.getElementById('p-'+(t==='equip'?'chars':t)); return !!e && e.offsetParent!==null}", t))   # the Character tab opens the hero cards
     pg.evaluate("document.querySelector('.tab[data-p=equip]').click()")
     pg.evaluate("document.querySelector('.hc.on').click()"); pg.wait_for_timeout(450)
-    check('character menu: 21 hero cards (4 playable, 17 placeholders), one tap opens the hero screen (hero list, Info tab, stat sheet)', pg.evaluate("document.querySelectorAll('.hc').length") == 21 and pg.evaluate("document.querySelector('.page.on').id") == 'p-hero' and pg.evaluate("document.querySelectorAll('.hl').length") == 21 and pg.evaluate("document.querySelectorAll('#hBrief p').length") == 3)
+    check('character menu: 22 hero cards (6 playable, 16 placeholders), one tap opens the hero screen (hero list, Info tab, stat sheet)', pg.evaluate("document.querySelectorAll('.hc').length") == 22 and pg.evaluate("document.querySelector('.page.on').id") == 'p-hero' and pg.evaluate("document.querySelectorAll('.hl').length") == 22 and pg.evaluate("document.querySelectorAll('#hBrief p').length") == 3)
     cp = pg.evaluate("+document.getElementById('hCP').textContent.replace(/,/g,'')")
     check('hero screen: Combat Power shows a positive number', cp > 0, cp)
     pg.evaluate("document.getElementById('hQ').click()"); pg.wait_for_timeout(150)
@@ -207,7 +207,7 @@ with sync_playwright() as p:
     bd = pg.evaluate(BD)
     check('rank 5 ability art + gear cards: abilPic switches to the _5 icon at rank 5 only, the Bag costume window shows it, See Details turns the grid into cards (name + stat rows) and off turns them back', bd['pic'][0].startswith('assets/ui/abil_smite.png') and bd['pic'][1].startswith('assets/ui/abil_smite_5.png') and 'abil_eagleEye_5.png' in bd['sk'] and bd['det'] == [0, True, True, True, True] and bd['off'] == 0, bd)
 
-    pg.evaluate("S.hero='ranger1'; document.querySelectorAll('.hc')[5].click()")
+    pg.evaluate("S.hero='ranger1'; document.querySelectorAll('.hc')[6].click()")
     check('placeholder hero: its screen has no Set Active button', pg.evaluate("[S.hero, document.getElementById('hsSet').hidden]") == ['ranger1', True])
     pg.evaluate("S.own=['ph_fox:fox','ph_fox:fox2','ph_fox:fox3']; openHero('ph_fox'); document.querySelector('#hTabs [data-t=costume]').click(); document.querySelector('[data-ct=profile]').click()")
     check('placeholder hero: single tap inspects; no Gear tab; 3 costumes; the Profile tab shows hero and costume', pg.evaluate("document.querySelector('#hTabs [data-t=gear]').style.display") == 'none' and pg.evaluate("document.querySelectorAll('#hPick .cp[data-co]').length") == 3 and 'Yuki' in pg.evaluate("document.querySelector('#hCos').textContent") and 'White Fox' in pg.evaluate("document.querySelector('#hCos').textContent"))
@@ -219,7 +219,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#cFilt [data-e=thermal]').click()"); n2 = pg.evaluate("document.querySelectorAll('.hc').length")
     pg.evaluate("document.querySelector('#cFilt [data-e=space]').click()"); n3 = pg.evaluate("document.querySelectorAll('.hc').length")
     pg.evaluate("document.querySelector('#cFilt [data-e=thermal]').click()")
-    check('character menu: every hero has a domain; the domain filter shows only that domain (a two-domain hero under both), adds up, and clears', all(pg.evaluate("allHeroes().map(h=>domsOf(h).length>0 && domsOf(h).every(k=>!!DOMAINS[k]))")) and (n1, n2, n3) == (4, 6, 2) and pg.evaluate("document.querySelectorAll('.hc').length") == 21, (n1, n2, n3))
+    check('character menu: every hero has a domain; the domain filter shows only that domain (a two-domain hero under both), adds up, and clears', all(pg.evaluate("allHeroes().map(h=>domsOf(h).length>0 && domsOf(h).every(k=>!!DOMAINS[k]))")) and (n1, n2, n3) == (4, 6, 2) and pg.evaluate("document.querySelectorAll('.hc').length") == 22, (n1, n2, n3))
     pg.evaluate("document.querySelector('[data-p=adv]').click()"); pg.wait_for_timeout(300)      # the windows belong to the main menu page
     pf = pg.evaluate("""(async () => {
       const r = {}, q = s => document.querySelector(s), qa = s => document.querySelectorAll(s), tabs = () => [...qa('#profOv .pftabs button')].map(b => b.dataset.t).join(','), E = '#cardEdOv ';
@@ -261,7 +261,7 @@ with sync_playwright() as p:
     }))()""")
     pg.evaluate("DOMR.on = true")
     check('domain rules: weakness x1.5, resist x0.5, neutral and no-domain x1; best matchup of two attacker domains; two target domains multiply (weak and resist cancel up to x2.25); Domain DMG and Resist on top (resist capped at 90%, no bonus without a domain); dealMul carries it; off switch', dm['chart'] == [1.5, .5, 1, 1, 1] and [round(x, 3) for x in dm['two']] == [.75, 1.5, 2.25] and [round(x, 3) for x in dm['stat']] == [.9, .15, 1] and dm['deal'] == 1.5 and dm['off'] == 1, dm)
-    check('domains: hero mapping (Archer Mechanics, Scout Spacetime, Warden Matter, Oracle Electromagnetism, Corvin Biology), the hero build carries it, Arc 1 enemies and the Boar King have theirs', dm['heroes'] == 'ranger1:mech,ranger2:space,ranger3:matter,dark_oracle3:em,ph_raven:bio' and dm['p'] == ['mech'] and dm['foes'] == '-,bio,mech,thermal,matter,mech' and dm['boss'] == 'mech', dm)
+    check('domains: hero mapping (Archer Mechanics, Scout Spacetime, Warden Matter, Oracle Electromagnetism, Corvin and Mimic Biology), the hero build carries it, Arc 1 enemies and the Boar King have theirs', dm['heroes'] == 'ranger1:mech,ranger2:space,ranger3:matter,dark_oracle3:em,ph_raven:bio,mimic:bio' and dm['p'] == ['mech'] and dm['foes'] == '-,bio,mech,thermal,matter,mech' and dm['boss'] == 'mech', dm)
     pg.evaluate("S.up.ranger1 = Object.assign({}, S.up.ranger1, { ab: { b: 2, u: 2 } }); document.querySelector('.tab[data-p=equip]').click()"); pg.wait_for_timeout(150)
     cm0 = pg.evaluate("[document.querySelector('.hc[data-id=ranger1] ins.sk')?.textContent, document.querySelector('.hc[data-id=ranger1] q').textContent, document.querySelectorAll('.hc ins.sk').length, getComputedStyle(document.querySelector('.hc[data-id=ranger1]')).backgroundImage.includes('gradient')]")
     pg.evaluate("document.querySelector('#cFilt [data-a=mag]').click()"); cm1 = pg.evaluate("[...document.querySelectorAll('.hc')].length")
@@ -272,7 +272,7 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('cSortB').click(); document.querySelector('#cSort [data-k=name]').click()"); cm5 = pg.evaluate("[...document.querySelectorAll('.hc b')].map(b => b.textContent)")
     pg.evaluate("document.querySelector('#cSort [data-k=name]').click()"); cm6 = pg.evaluate("document.querySelector('.hc b').textContent")
     pg.evaluate("document.querySelector('#cSort [data-k=def]').click()"); cm7 = pg.evaluate("document.querySelector('.hc b').textContent"); pg.evaluate("document.getElementById('cSortB').click()")
-    check('character menu: cards show stars, tint, and the skill upgrade (+2); attack-type filter, search, and sort (name A-Z / Z-A, default)', cm0 == ['+2', '★★★', 1, True] and 0 < cm1 < 19 and 0 < cm2 < 19 and cm3 == ['Kestrel'] and cm4 == 21 and cm5 == sorted(cm5) and cm6 == sorted(cm5)[-1] and cm7 == 'Rowan', (cm0, cm1, cm2, cm3, cm4, cm5, cm6, cm7))
+    check('character menu: cards show stars, tint, and the skill upgrade (+2); attack-type filter, search, and sort (name A-Z / Z-A, default)', cm0 == ['+2', '★★★', 1, True] and 0 < cm1 < 19 and 0 < cm2 < 19 and cm3 == ['Kestrel'] and cm4 == 22 and cm5 == sorted(cm5) and cm6 == sorted(cm5)[-1] and cm7 == 'Rowan', (cm0, cm1, cm2, cm3, cm4, cm5, cm6, cm7))
     pg.evaluate("delete S.up.ranger1.ab")
     pg.evaluate("S.advOn=false; setTimeout(startOrContinue, 0)"); pg.wait_for_timeout(200)
     adv = pg.evaluate("[document.getElementById('msgOv').classList.contains('on'), document.getElementById('mMsg').innerHTML, !!run]")
@@ -486,7 +486,7 @@ with sync_playwright() as p:
     pg.evaluate("COS.ph_fox=0; openHero('ph_fox'); document.querySelector('#hTabs [data-t=costume]').click()"); pg.wait_for_timeout(100)
     lk = pg.evaluate("document.querySelectorAll('#hPick .cp.lock').length"); pg.evaluate("document.querySelector('#hPick .cp[data-co=\"2\"]').click()")
     still = pg.evaluate("(COS.ph_fox||0)===0 && document.querySelector('#hCos .chd b').textContent==='White Fox'")
-    check('draw ownership / wallpaper: the Costume tab lists every owned costume, the Background tab the hall and the regions of owned heroes (Auto, Hall, Meadow Road, Glass Spire, Foxnip Shrine, Dark Castle), a slot is added, gets a backdrop, is removed, reverted, set to random and previewed; Confirm saves S.hs and the main menu follows it; unowned heroes are greyed, locked costumes cannot be picked', lob['open'] and lob['costumes'] == 6 and lob['slot'] and lob['bgn'] == 6 and lob['saved'] and lob['region'] and lob['art'] and lob['rm'] and lob['rev'] and lob['rnd'] and lob['pre'] and lob['closed'] and nocnt == [15, 21] and lk == 2 and still, (lob, nocnt, lk, still))
+    check('draw ownership / wallpaper: the Costume tab lists every owned costume, the Background tab the hall and the regions of owned heroes (Auto, Hall, Meadow Road, Glass Spire, Foxnip Shrine, Dark Castle), a slot is added, gets a backdrop, is removed, reverted, set to random and previewed; Confirm saves S.hs and the main menu follows it; unowned heroes are greyed, locked costumes cannot be picked', lob['open'] and lob['costumes'] == 7 and lob['slot'] and lob['bgn'] == 6 and lob['saved'] and lob['region'] and lob['art'] and lob['rm'] and lob['rev'] and lob['rnd'] and lob['pre'] and lob['closed'] and nocnt == [15, 22] and lk == 2 and still, (lob, nocnt, lk, still))
     pg.evaluate("document.querySelector('#title button').click()"); pg.evaluate("S.junk=2000; S.cookie=0; S.pity=0; S.own=[]; S.drawLog=[]; document.querySelector('.tab[data-p=draw]').click()"); pg.wait_for_timeout(200)
     pg.evaluate("document.getElementById('dOne').click()"); w1 = pg.evaluate("document.getElementById('wishOv').classList.contains('on')")
     pg.evaluate("document.getElementById('wCancel').click()"); c1 = pg.evaluate("S.junk")
@@ -666,7 +666,7 @@ with sync_playwright() as p:
     [x.pop('q', None) for x in mq['old'] if isinstance(x, dict)]          # the acquisition number is not part of this check
     check('old save: Magical becomes Legendary +5 (bag, worn, preset); a merged item keeps its origin for the picture', mq['old'][0]['r'] == 3 and mq['old'][0]['u'] == 5 and 'o' not in mq['old'][0] and mq['old'][1] == 1 and mq['old'][2] == {'id': 'short_bow', 'r': 3, 'u': 5, 'p': 'atk'} and mq['old'][3] == {'id': 'short_bow', 'r': 3, 'u': 5, 'p': 'atk'}, mq['old'])
     oq = pg.evaluate("HEROES.filter(h=>!h.legacy).map(h=>gearFams(h).join()).concat([gearFams({role:'fighter'}).join(), gearFams({role:'fighter',shield:false}).join(), gearFams({role:'tank'}).join(), gearFams({role:'support'}).join()])")
-    check('gear: off-hand by role (Quiver, Badge, Stone, Tome, Orb; a shield holder gets the Shield instead of the Stone / Bracer) and the Charm for everyone', oq == ['bow,quiver,charm', 'dagger,emblem,charm', 'spear,stone,charm', 'staff,tome,charm', 'sword,emblem,charm', 'shield,charm', 'bracer,charm', 'shield,charm', 'orb,charm'], oq)
+    check('gear: off-hand by role (Quiver, Badge, Stone, Tome, Orb; a shield holder gets the Shield instead of the Stone / Bracer) and the Charm for everyone', oq == ['bow,quiver,charm', 'dagger,emblem,charm', 'spear,stone,charm', 'staff,tome,charm', 'sword,emblem,charm', 'sword,bracer,charm', 'shield,charm', 'bracer,charm', 'shield,charm', 'orb,charm'], oq)
     check('gear: a Common bow adds 5% ATK (level 1: 22.8 -> +1.14), no Magic Power; its first small stat (Crit dmg) is on', abs(gq['atkGain'] - 1.14) < 1e-6 and gq['mpGain'] == 0 and gq['eq1'] == '' and abs(gq['critGain'] - .027) < 1e-9, gq)
     check('gear: Epic vest = 2.61% blocked (added up), both DEFs, plus two 1.26% small DEF (older Phys DEF and Evasion) and 28 HP', abs(gq['defDiff']) < 1e-6 and gq['mdefOk'] and abs(gq['hpGain']) < 1e-6 and abs(gq['dodgeGain']) < 1e-9, gq)
     check('gear: a hero cannot wear gear of a family he may not use', 'cannot use' in gq['cant'], gq['cant'])
@@ -800,8 +800,8 @@ with sync_playwright() as p:
         document.querySelector('#p-coll [data-book=hero]').click(); document.querySelector('#p-coll [data-grp="1"]').click(); o.groups = document.querySelectorAll('#p-coll h4').length; document.querySelector('#p-coll .hc').click(); document.querySelector('#cGo').click(); o.go = document.querySelector('.page.on').id;
         S.up = up; [window.collSum, S.coll, S.gear, S.loot, S.collMax] = keep; return o; })()''')
     near = lambda g, a, m, h: all(abs(g[k] - v) < 1e-9 for k, v in zip(('atk', 'mp', 'hp'), (a, m, h)))
-    check('collection: a +5 piece gives BD2\'s full total, Magic items give Magic Power, HP from collectibles and recipes, entries stay', near(cq['fresh'], .0216, .0084, .0075) and near(cq['some'], .0256, .0092, .01) and near(cq['kept'], .0256, .0092, .01), cq)
-    check('collection: skill rank 3 adds +1 and +3, two lore groups, a card leads to the hero screen', near(cq['rank'], .0276, .0084, .0075) and cq['groups'] == 2 and cq['go'] == 'p-hero', cq)
+    check('collection: a +5 piece gives BD2\'s full total, Magic items give Magic Power, HP from collectibles and recipes, entries stay', near(cq['fresh'], .0252, .0084, .0075) and near(cq['some'], .0292, .0092, .01) and near(cq['kept'], .0292, .0092, .01), cq)
+    check('collection: skill rank 3 adds +1 and +3, two lore groups, a card leads to the hero screen', near(cq['rank'], .0312, .0084, .0075) and cq['groups'] == 2 and cq['go'] == 'p-hero', cq)
     check('collection: 80% cap per stat, debug does not stack, recipe window opens and Back walks out', cq['full']['atk'] <= .8 and near(cq['dbg'], .8, .8, .8) and cq['win'] and cq['closed'].startswith('Recipes') and cq['main'] == 'Collection', cq)
     tested = [h for h in fp if FULL or h == HERO]; scen = SCENARIOS + (LONG if FULL else [])
     check('fingerprint: hero exists', HERO in fp, HERO)

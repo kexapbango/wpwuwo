@@ -9,7 +9,7 @@
       if (!RIGS[id].anims[k]) RIGS[id].anims[k] = an;
     }
   }
-  for (const id of ["ranger3", "dark_oracle3"]) {
+  for (const id of ["ranger3", "dark_oracle3", "mimic"]) {
     if (!RIGS[id] || !RIGS.ranger1) continue;
     if (!RIGS[id].anims.slide) Rig.retarget("ranger1", "slide", id, "slide", {});
   }
