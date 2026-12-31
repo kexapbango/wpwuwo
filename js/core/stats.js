@@ -14,8 +14,9 @@ function combatPower(h) {      // one hero [DRAFT]: geometric mean of offense (s
   const b = heroBase(h), off = Math.max(b.atk, b.mp) * (1 + Math.min(1, b.crit) * (b.critDmg - 1)), dur = b.maxhp / Math.max(.05, 1 - (b.def + b.mdef) / 2);
   return Math.round(10 * Math.sqrt(off * dur));
 }
-function heroPower(h) {        // one hero's part of the profile's Total Power; a placeholder hero has fixed numbers
-  const b = h.ph ? h : heroBase(h), hp = h.ph ? h.hp : b.maxhp, atk = h.ph ? (h.atk || 0) : Math.max(b.atk, b.mp || 0), def = b.def || 0;
+function heroPower(h) {        // one hero's part of the profile's Total Power; a placeholder hero adds nothing
+  if (h.ph) return 0;
+  const b = heroBase(h), hp = b.maxhp, atk = Math.max(b.atk, b.mp || 0), def = b.def || 0;
   return hp / 5 + atk * 2 + def * 120 / (1 - def);
 }
 // every stat of a hero build, even the empty ones (Equip + Upgrade tabs); b = a heroBase() result

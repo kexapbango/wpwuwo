@@ -129,7 +129,8 @@ body.rvl #title, body.rvl #dRec, body.rvl #dPills { display:none; } body.rvl .pa
 /* Info tab (5.4): stars under the title, the Growth Preview pill beside it, a small Growth pill bottom right */
 #hStars, #title #hGP { display:none; }
 body:has(#p-hero.on) #title #hGP { display:flex; } body:has(#p-hero.on) #hStars { display:flex; }
-body:has(#p-hero.on[data-tab="gear"]) :is(#title #hGP, #hStars), body:has(#p-hero.on[data-ph="1"]) #title #hGP { display:none; }
+body:has(#p-hero.on[data-tab="gear"]) :is(#title #hGP, #hStars) { display:none; }
+body:has(#p-hero.on[data-ph="1"]) #title #hGP { opacity:.35; pointer-events:none; }
 #hStars { position:absolute; top:100%; margin-top:.15em; gap:.15em; pointer-events:none; }
 #hStars i, #gpStars i { width:1.15em; height:1.15em; background:#fff3; clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,38% 36%); } #hStars i { width:.75em; height:.75em; } #hStars i.on, #gpStars i.on { background:#ffd24a; }
 #title #hGP { align-items:center; width:auto; height:auto; gap:.5em; padding:.2em .8em .2em .25em; border:.08em solid #fff3; border-radius:2em; background:#0009; color:var(--text); font:inherit; font-size:.6em; font-weight:600; cursor:pointer; white-space:nowrap; }
@@ -254,7 +255,7 @@ body:has(#p-hero.on[data-tab="gear"]) :is(#title #hGP, #hStars), body:has(#p-her
 .csave { display:flex; align-items:center; justify-content:center; gap:.5em; padding:.7em 0; border:0; border-radius:2em; background:#e9e6dfee; color:#23252c; font:inherit; font-weight:700; cursor:pointer; } .csave svg { width:1.3em; height:1.3em; color:#3a9a5a; }
 .ctoast { position:absolute; left:50%; bottom:11%; transform:translateX(-50%); padding:.5em 1.2em; background:#000c; border-radius:2em; font-size:.9em; opacity:0; pointer-events:none; transition:opacity .2s; z-index:9; } .ctoast.on { opacity:1; }
 .cdlg { margin:0; line-height:1.5; }
-/* the home-icon screen (js/homeart.js) */
+/* the home-icon screen (js/menus/wallpaper.js) */
 .hcount { position:absolute; left:5em; top:3.6em; opacity:.8; }
 .hslots { position:absolute; left:3%; width:47%; top:17%; bottom:17%; display:grid; grid-template-columns:repeat(5, 1fr); gap:.4em; overflow-y:auto; align-content:start; scrollbar-width:thin; scrollbar-color:#fff4 transparent; }
 .hs { position:relative; height:0; padding-bottom:100%; box-sizing:border-box; border:.14em solid #fff2; border-radius:.4em; background:center top / 150% auto no-repeat, center / cover no-repeat #ffffff0f; cursor:pointer; overflow:hidden; } .hs.e { cursor:default; background:#ffffff0f; } .hs.on { border-color:var(--gold); }

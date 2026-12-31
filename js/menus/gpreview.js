@@ -1,7 +1,7 @@
 // Growth Preview window (the pill next to the title on the hero screen), BD2's growth preview: tabs Characters, Costume and Special. Nothing is bought or changed.
 //  Characters: the stat sheet and Combat Power at any level 1-100 (gain over now in gold, red when lower), a Mastery switch (on = with his nodes, off = without), his idle rig and stars.
 //  Costume: the hero's ability at any rank (- / + arrows), and the costumes he owns.   Mastery: each arm with any number of nodes, one at a time.
-// Classic script, loaded after js/menus/herosel.js. `openGPreview()` is called by the pill (herosel.js).
+// Classic script, loaded after js/menus/heroview.js. `openGPreview()` is called by the pill (heroview.js).
 (function () {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'gpOv';
   ov.innerHTML = `<div class="box win gp" data-t="ch"><div class="wh"><h3 id="gpT"></h3><button class="wx" id="gpX" aria-label="Close">&#10005;</button></div>
@@ -87,7 +87,7 @@
   $('gpX').onclick = () => { SFX('back_001'); close(); };
   ov.onclick = e => { if (e.target === ov) close(); };
   window.openGPreview = () => {
-    const h = viewedHero(); if (!h || h.ph) return;
+    const h = viewedHero(); if (!h || !usable(h)) return;
     hh = h; tab = 'ch'; lvl = lvOf(h); spOn = bought(h); rank = h.ab ? upOf(h.id, 'ab').u : 0; sel = null;
     sv = {}; (h.sp || []).forEach(k => { sv[k] = upOf(h.id, k).u; });
     draw(); ov.classList.add('on'); SFX('open_001');

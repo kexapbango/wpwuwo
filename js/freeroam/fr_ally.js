@@ -1,4 +1,4 @@
-// Free Roam companion (FREEROAM 3): his own combat state and behaviour. freeroam.js draws him. Loaded before js/freeroam/freeroam.js.
+// Free Roam companion (FREEROAM 3): his own combat state and behaviour. fr_draw.js draws him. Loaded before js/freeroam/freeroam.js.
 (function () {
   const IDS = HEROES.filter(h => h.companion).map(h => h.id);          // heroes offered as companion
   const NEAR = { behind: 90, leash: 380, swing: 120, short: 25, lane: .06, hit: .2, hold: 170, close: 110, back: .35, backWait: 1.2,
@@ -113,8 +113,8 @@
       if (a.sv) slide(dt, g.x, g.y);
       // turn = false while swinging, or holding ATK with an enemy ahead: the facing stays
       const walk = (x, y, turn) => {
-        const k = f.p.spd / 100 * f.haste() * dt;
-        a.x = Math.max(60, Math.min(env.len - 60, a.x + x * env.speedX * k)); a.y = Math.max(env.top, Math.min(env.bot, a.y + y * env.speedX * FRMove.depth() * k / env.height()));
+        const d = FRMove.step({ x, y }, env.speedX, f.p.spd / 100 * f.haste() * dt, env.height());
+        a.x = FRMove.clampX(a.x + d.x, env.len); a.y = FRMove.clampY(a.y + d.y, env.top, env.bot);
         if (turn && Math.abs(x) > .08) a.facing = x > 0 ? 1 : -1;
       };
       const slow = FRMove.stroll(x, y);
@@ -229,7 +229,6 @@
       else { if (!t && !hold) a.facing = l.facing; if (!env.leaderMoving() || hold || t) play('idle', true); }
     };
     // the swing: every enemy in front and in reach
-    a.swing = (row, dir, shot) => { for (const t of env.targets) if (!t.dead && FRAttacks.inBox(row, (t.x - a.x) * dir, t.y - a.y)) f.land(shot, t, dir); };
     return a;
   }
   window.FRAlly = { create, IDS, NEAR };

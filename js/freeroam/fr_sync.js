@@ -81,8 +81,8 @@
       const moving = Math.hypot(me.x, me.y) > .1, g = FRMove.gait(me.x, me.y);
       const slow = FRMove.stroll(me.x, me.y), v = attacking || me.held ? slow : g;
       if (moving && (free || attacking)) {
-        const k = me.spd / 100 * haste * dt;
-        path.push([now, v.x * w.x * k, v.y * w.x * FRMove.depth() * k / height]);
+        const d = FRMove.step(v, w.x, me.spd / 100 * haste * dt, height);
+        path.push([now, d.x, d.y]);
       }
       const back = v.x * ally.facing < 0 ? -1 : 1;
       const left = sent.get(seen), from = Math.max(left === undefined ? now : left + since, now - 1200);
@@ -95,7 +95,7 @@
         ally.anim = anim; ally.animT = own.t += me.held && anim === 'walk' ? dt * back : dt; ally.loop = true;
         if (!me.lock && Math.abs(me.x) > .08) ally.facing = me.x > 0 ? 1 : -1;
       } else own = null;
-      return [Math.max(60, Math.min(w.len - 60, x)), Math.max(w.top, Math.min(w.bot, y))];
+      return [FRMove.clampX(x, w.len), FRMove.clampY(y, w.top, w.bot)];
     }
 
     function apply(text) {

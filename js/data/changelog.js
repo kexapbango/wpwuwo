@@ -1,6 +1,14 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '14o', lines: ['Behind the scenes: the Free Roam code is split into smaller files. Nothing changes in play.'] },
+  { v: '14n', lines: ['Behind the scenes: your code and the companion’s now share more. Nothing changes in play.'] },
+  { v: '14m', lines: ['Fixed: your hero falling no longer cancels the companion’s attack.'] },
+  { v: '14l', lines: ['Behind the scenes: some code files are renamed.'] },
+  { v: '14k', lines: ['Mimic’s Info page shows a blank Attuned Stat block.'] },
+  { v: '14j', lines: ['The Info page of a hero you can’t play yet now looks like the others, with everything blank and locked.'] },
+  { v: '14i', lines: ['Heroes and costumes you can’t play yet now have the same screen as the others, with Skill, Mastery and Growth locked.', 'Night Auditor is not playable yet and is no longer in the Collection.'] },
+  { v: '14h', lines: ['Mimic’s attack shows only his own slash.', 'Other costumes no longer show the first costume’s skill, and have new star ratings.'] },
   { v: '14g', lines: ['Free Roam: Mimic can be picked as a companion. He follows and attacks; he has no skill yet.'] },
   { v: '14f', lines: ['Behind the scenes: old save handling is cleared out.'] },
   { v: '14e', lines: ['Old junk items are removed from the game.'] },

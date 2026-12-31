@@ -46,20 +46,28 @@ const STATS = [
   { k: 'smvamp',   n: 'Smite vamp',  f: 'p', spk: 'spellDrain', add: ['vamp'],           d: 'Spellvamp on your Smite.' },
 ];
 
-const HEROES = [
-  { id:'ranger1',  role:'ranger',   atkIcon: 'atk_archer', fxColor: '#f2bd6b', name:'Forest Archer', spr:'ranger1', dom:['mech'], ranged:true,  proj:'arrow', info:'Ranged · bow',            fams:['bow'], base:{ maxhp:57.5, atk:22.8, def:0, mdef:0, crit:.10 }, sp:['critDmg', 'pierce', 'opening'], ab:'eagleEye', companion: true },
-  { id:'ranger2',  role:'assassin', atkIcon: 'atk_scout', fxColor: '#f2bd6b', name:'Knife Scout',   spr:'ranger2', dom:['space'], atkAnim:'throw',  ranged:true,  proj:'knife', info:'Throw · dagger',            fams:['dagger'], base:{ critDmg:1.75, maxhp:101.2, atk:20.5, def:0, mdef:0, crit:.15, combo:.2, comboMax:1, dodge:.15 }, sp:['combo', 'crit', 'dodge'], ab:'shadowStep', companion: true },
-  { id:'ranger3',  role:'tank',     atkIcon: 'atk_warden', fxColor: '#f2bd6b', name:'Blade Warden',  spr:'ranger3', dom:['matter'], ranged:false, shield:false,   info:'Melee · spear',           fams:['spear'], base:{ critDmg:1.5, maxhp:223.4, atk:7.5, def:.2, mdef:.2, block:.1, threat:2.5, guard:.3 }, sp:['block', 'lastStand', 'secondWind'], ab:'ironResolve', companion: true },
+// ---------- Every hero, one template each. HEROES (below) = the playable ones; ROSTER = all of them.
+// playable: false = shown with blank, locked Skill, Mastery, Attunement and Upgrade. To make one playable: add its rig, fill `base`, `sp`, `fams`, `info`, `held`, `atkIcon`, `fxColor`, `ab`, then set playable: true.
+// A costume after the first is not playable until it has its own rig and skill (then: playable: true on the costume).
+const ROSTER = [
+  { id:'ranger1',  role:'ranger',   atkIcon: 'atk_archer', fxColor: '#f2bd6b', name:'Forest Archer', spr:'ranger1', dom:['mech'], ranged:true,  proj:'arrow', info:'Ranged · bow',            fams:['bow'], base:{ maxhp:57.5, atk:22.8, def:0, mdef:0, crit:.10 }, sp:['critDmg', 'pierce', 'opening'], ab:'eagleEye', companion: true,
+    playable: true, hn: 'Rowan', ttl: 'Edge of the Meadow', stars: 3, region: 'village', body: [9, 99, .40], held: { fam: 'bow', own: true } },
+  { id:'ranger2',  role:'assassin', atkIcon: 'atk_scout', fxColor: '#f2bd6b', name:'Knife Scout',   spr:'ranger2', dom:['space'], atkAnim:'throw',  ranged:true,  proj:'knife', info:'Throw · dagger',            fams:['dagger'], base:{ critDmg:1.75, maxhp:101.2, atk:20.5, def:0, mdef:0, crit:.15, combo:.2, comboMax:1, dodge:.15 }, sp:['combo', 'crit', 'dodge'], ab:'shadowStep', companion: true,
+    playable: true, hn: 'Kestrel', ttl: 'Quiet Knife', stars: 3, region: 'village', body: [10, 99.5, .58], held: { fam: 'dagger' } },
+  { id:'ranger3',  role:'tank',     atkIcon: 'atk_warden', fxColor: '#f2bd6b', name:'Blade Warden',  spr:'ranger3', dom:['matter'], ranged:false, shield:false,   info:'Melee · spear',           fams:['spear'], base:{ critDmg:1.5, maxhp:223.4, atk:7.5, def:.2, mdef:.2, block:.1, threat:2.5, guard:.3 }, sp:['block', 'lastStand', 'secondWind'], ab:'ironResolve', companion: true,
+    playable: true, hn: 'Bram', ttl: 'Warden of the Gate', stars: 3, region: 'village', body: [5, 99, .49], held: { fam: 'spear', pic: 'assets/weapons/ghost_spear.png' } },
   {
     id: 'dark_oracle3', role: 'mage', atkIcon: 'atk_oracle', fxColor: '#ffe3a3', name: '3rd Oracle', spr: 'dark_oracle3', dom: ['em'],
     atkAnim: 'attack', ranged: true, proj: 'default_orb', lance: true, info: 'Ranged · staff', fams: ['staff'],
     base: { mp:32, critDmg: 1.75, maxhp:88.17, def:0, mdef:0 }, sp: ['magicPierce', 'spellDrain', 'skillDmg'], ab: 'smite', companion: true,
+    playable: true, hn: 'Mirel', ttl: 'Third of the Oracles', stars: 5, region: 'academy', body: [2, 99.5, .55],
   },
   {      // Corvin (GAME_DESIGN 2): the first costume is owned from the start, `draw` costumes come from the Draw; `art` = the portrait of a costume
     id: 'ph_raven', role: 'assassin', atkIcon: 'atk_corvin', enhAtkIcon: 'atk_corvin_enh', fxColor: '#a98bff', enhFxColor: '#ff5f82', name: 'Carrion Cloak', spr: 'ph_raven', dom: ['bio'],
     ranged: false, info: 'Melee · sword', fams: ['sword'], slashFx: 'void', ab: 'voidPillar', enhSword: 'assets/fx/sword_void_enhanced.png',
-    costumes: [{ id: 'raven', n: 'Carrion Cloak', art: 'ph_raven' }, { id: 'raven2', n: 'Night Auditor', art: 'ph_raven2', draw: true }],
+    costumes: [{ id: 'raven', n: 'Carrion Cloak', art: 'ph_raven', stars: 5 }, { id: 'raven2', n: 'Night Auditor', art: 'ph_raven2', draw: true, stars: 3, body: [2, 98, .555] }],
     base: { atk: 23, critDmg: 1.75, def:0, mdef:0 }, sp: ['searVoid', 'devour', 'prey'], companion: true,
+    playable: true, hn: 'Corvin', ttl: 'Lord of the Dark Castle', region: 'castle', body: [2, 99, .555], held: { fam: 'sword', own: true },
   },
   {      // skill, Mastery and Potential are not made yet
     id: 'mimic', role: 'fighter', atkIcon: 'atk_warden', fxColor: '#d9b8a8', name: 'Swamp Mimic', spr: 'mimic', dom: ['bio'],
@@ -69,6 +77,98 @@ const HEROES = [
     body: [5, 98.5, .48],                                                  // height chart (js/menus/stature.js)
     held: { fam: 'sword', own: true },                                     // empty weapon slot (js/heroes/weapons.js): his own spiked bat
   },
+  { id: 'ph_gmd', playable: false, hn: 'Zahira', ttl: 'Dancer of Mirages', name: 'Golden Mirage Dancer', role: 'support', dom: ['em','space'], mag: false, region: 'desert',
+    spr: 'ph_gmd', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'gmd', n: 'Golden Mirage Dancer', art: 'ph_gmd', draw: true, stars: 5, body: [8, 98.5, 0.5] },
+      { id: 'gmd2', n: 'Tired Worker', art: 'ph_gmd2', draw: true, stars: 5, body: [7, 92, 0.4] },
+    ] },
+  { id: 'ph_astro', playable: false, hn: 'Selene', ttl: 'Star Reader', name: 'Astromancer', role: 'mage', dom: ['space'], mag: true, region: 'academy',
+    spr: 'ph_astro', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'astro', n: 'Astromancer', art: 'ph_astro', draw: true, stars: 3, body: [6.5, 96.5, 0.61] },
+    ] },
+  { id: 'ph_blood', playable: false, hn: 'Ruby', ttl: 'Red Weaver', name: 'Blood Weaver', role: 'mage', dom: ['bio'], mag: true, region: 'academy',
+    spr: 'ph_blood', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'blood', n: 'Blood Weaver', art: 'ph_blood', draw: true, stars: 3, body: [12, 96.5, 0.55] },
+      { id: 'blood2', n: 'Sleepy Sleepy', art: 'ph_blood2', draw: true, stars: 5 },
+    ] },
+  { id: 'ph_carni', playable: false, hn: 'Thorn', ttl: 'The Hungry Bloom', name: 'Carni', role: 'tank', dom: ['bio'], mag: false, region: 'grove',
+    spr: 'ph_carni', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'carni', n: 'Carni', art: 'ph_carni', draw: true, stars: 3, body: [27, 94, 0.51] },
+    ] },
+  { id: 'ph_debala', playable: false, hn: 'Aquila', ttl: 'Wing Captain', name: 'Debala', role: 'fighter', dom: ['mech'], mag: false, region: 'highcliff',
+    spr: 'ph_debala', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'debala', n: 'Debala', art: 'ph_debala', draw: true, stars: 3, body: [16, 97, 0.5] },
+    ] },
+  { id: 'ph_marug', playable: false, hn: 'Skitter', ttl: 'Whisper in the Dark', name: 'Marug', role: 'assassin', dom: ['matter'], mag: false, region: 'cave',
+    spr: 'ph_marug', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'marug', n: 'Marug', art: 'ph_marug', draw: true, stars: 3, body: [25, 95, 0.45] },
+    ] },
+  { id: 'ph_ronin', playable: false, hn: 'Raiko', ttl: 'Thunder Ronin', name: 'Thunder Ronin', role: 'fighter', dom: ['mech'], mag: false, region: 'thunder',
+    spr: 'ph_ronin', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'ronin', n: 'Thunder Ronin', art: 'ph_ronin', draw: true, stars: 5, body: [11.5, 98, 0.48] },
+      { id: 'ronin2', n: 'Shy Bikini', art: 'ph_ronin2', draw: true, stars: 5, body: [-4, 93, 0.42] },
+    ] },
+  { id: 'ph_fox', playable: false, hn: 'Yuki', ttl: 'White Fox of the Shrine', name: 'White Fox', role: 'fighter', dom: ['thermal'], mag: false, region: 'shrine',
+    spr: 'ph_fox', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'fox', n: 'White Fox', art: 'ph_fox', draw: true, stars: 3, body: [11.5, 97.5, 0.5] },
+      { id: 'fox2', n: 'Foxnip War', art: 'ph_fox2', draw: true, stars: 5, body: [12, 96, 0.45] },
+      { id: 'fox3', n: 'Elegante Fox', art: 'ph_fox3', draw: true, stars: 3, body: [10.5, 97.5, 0.5] },
+    ] },
+  { id: 'ph_hollow', playable: false, hn: 'Grimm', ttl: 'The Hollow Guardian', name: 'Hollow Mask', role: 'tank', dom: ['bio','space'], mag: false, region: 'castle',
+    spr: 'ph_hollow', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'hollow', n: 'Hollow Mask', art: 'ph_hollow', draw: true, stars: 3, body: [6, 99.5, 0.475] },
+      { id: 'hollow2', n: 'Crow Mantle', art: 'ph_hollow2', draw: true, stars: 5, body: [9, 98, 0.5] },
+      { id: 'hollow3', n: 'Black Suit', art: 'ph_hollow3', draw: true, stars: 5, body: [8, 98, 0.5] },
+    ] },
+  { id: 'ph_scholar', playable: false, hn: 'Odile', ttl: 'Keeper of Quiet Bones', name: 'Grave Scholar', role: 'support', dom: ['bio'], mag: true, region: 'academy',
+    spr: 'ph_scholar', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'scholar', n: 'Grave Scholar', art: 'ph_scholar', draw: true, stars: 3, body: [6.5, 97, 0.5] },
+    ] },
+  { id: 'ph_rain', playable: false, hn: 'Nima', ttl: 'Where the Rain Stops', name: 'Rainveil', role: 'support', dom: ['em'], mag: true, region: 'grove',
+    spr: 'ph_rain', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'rain', n: 'Rainveil', art: 'ph_rain', draw: true, stars: 3, body: [9, 97, 0.5] },
+      { id: 'rain2', n: 'Quiet Shelter', art: 'ph_rain2', draw: true, stars: 5, body: [-10, 96, 0.43] },
+    ] },
+  { id: 'ph_alch', playable: false, hn: 'Juniper', ttl: 'Always Hungry', name: 'Truant Alchemist', role: 'support', dom: ['matter'], mag: true, region: 'academy',
+    spr: 'ph_alch', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'alch', n: 'Truant Alchemist', art: 'ph_alch', draw: true, stars: 3, body: [4, 97.5, 0.41] },
+      { id: 'alch2', n: 'Starbloom', art: 'ph_alch2', draw: true, stars: 4, body: [35.5, 97.5, 0.51] },
+    ] },
+  { id: 'ph_nun', playable: false, hn: 'Maren', ttl: 'The Steel Mask', name: 'Iron Vigil', role: 'fighter', dom: ['matter'], mag: false, region: 'village',
+    spr: 'ph_nun', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'nun', n: 'Iron Vigil', art: 'ph_nun', draw: true, stars: 3, body: [5.5, 97, 0.55] },
+    ] },
+  { id: 'ph_sister', playable: false, hn: 'Elsie', ttl: 'The Little Sister', name: 'Bell Novice', role: 'tank', dom: ['bio'], mag: false, region: 'village',
+    spr: 'ph_sister', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'sister', n: 'Bell Novice', art: 'ph_sister', draw: true, stars: 3, body: [13.5, 97, 0.43] },
+    ] },
+  { id: 'ph_robot', playable: false, hn: 'Cassian', ttl: 'Alone on the Cold Side', name: 'Cold Shell', role: 'fighter', dom: ['em'], mag: false, region: 'highcliff',
+    spr: 'ph_robot', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'robot', n: 'Cold Shell', art: 'ph_robot', draw: true, stars: 3, body: [3.5, 97.5, 0.5] },
+      { id: 'robot2', n: 'Android King', art: 'ph_robot2', draw: true, stars: 5, body: [2, 97, 0.52] },
+    ] },
+  { id: 'ph_hare', playable: false, hn: 'Clover', ttl: 'First to Brag', name: 'Ember Hare', role: 'ranger', dom: ['thermal','mech'], mag: false, region: 'village',
+    spr: 'ph_hare', info: '', fams: [], base: {}, sp: [], ab: null,
+    costumes: [
+      { id: 'hare', n: 'Ember Hare', art: 'ph_hare', draw: true, stars: 3, body: [16, 97.5, 0.47] },
+    ] },
   { id:'wanderer', name:'Old Wanderer',  legacy:true,                    ranged:false,                info:'Melee · legacy hero',     base:{} },
 ];
+ROSTER.forEach(h => { if (!h.legacy) h.ph = !h.playable; });      // ph = placeholder (not playable yet)
+const HEROES = ROSTER.filter(h => h.playable || h.legacy);
 

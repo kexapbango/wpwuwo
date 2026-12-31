@@ -1,5 +1,5 @@
 // The parts of the Smite that must reach past a flipbook's box (FREEROAM 4): the soft rays of light and the screen flash.
-// Used by freeroam.js. Loaded before it.
+// Used by freeroam.js and fr_draw.js. Loaded before it.
 (function () {
   let rays = null;
   function sprite() {                       // a half fan of soft beams, origin at the bottom middle; fades out before its edge

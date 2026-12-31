@@ -91,12 +91,7 @@ function weaponSpec(rig, fam, d, imgIdx, extra) {
   return Object.assign({ name: off ? null : wr.part, at: wr.at, hide: off || fam === 'bow' ? [] : wr.hide, swap, ext: p.w / bx[0], slash, slashAt: wr.slashAt }, c, f, extra || {});
 }
 // Ghost weapons (GAME_DESIGN 5): what a hero holds while his weapon slot is empty. fam = the family it counts as, own = his own weapon part drawn always in the hand, pic = a picture made from his own part, none = the family's design 1, Common look.
-const WGHOST = {
-  ranger1: { fam: 'bow', own: true },                                          // his own bow (the arrow is a rig part)
-  ranger2: { fam: 'dagger' },                                                  // the plainest dagger
-  ranger3: { fam: 'spear', pic: 'assets/weapons/ghost_spear.png' },            // his own spear, the shaft lengthened to the 470 px of the spear designs (tools/ghost_spear.py)
-  ph_raven: { fam: 'sword', own: true },                                       // his own sword
-};
+const WGHOST = {};      // by rig, filled from each hero's `held` (js/data/heroes.js)
 HEROES.forEach(h => h.held && (WGHOST[h.spr] = h.held));
 const WGIMG = {};
 const wgImg = src => WGIMG[src] || (WGIMG[src] = Object.assign(new Image(), { src: src + '?v=' + VER }));

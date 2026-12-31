@@ -148,14 +148,20 @@ The BD2 references in `pics` decide the look; the skills only fill gaps.
 - Tap art and new art; five heroes (Juniper, Maren, Elsie, Cassian, Clover) and Odile, Nima, new Nima, Corvin, Grimm costumes (names, profiles, skills, stats [DRAFT])
 
 ## Cleanup (one step per GO)
-- Play-check 14g: Mimic's card, hero screen, map popup; Mimic as companion.
+- Play-check 14k: Mimic's Attuned Stat block; a placeholder's hero screen and Night Auditor (locked); the Collection; profile Total Power.
+- Play-check co-op on phones: does a well-timed parry by the friend ever miss? The host allows ping + 0.2 s (max 0.8 s), not the friend's screen delay.
+- Play-check 14l: startup, hero screen, Settings, Wallpaper; the Smite's rays in Free Roam.
+- Play-check 14m: the companion's attack still lands when your hero falls.
+- Play-check 14n: attacks of both of you (sword, spear, ranged, Counter), Shadow Step, Smite, Void Pillar, the companion's walk, the friend's walk in co-op.
+- Play-check 14o: stick, buttons and their press effect, keyboard; enemies, their arrows and orbs; companion and its small window; Menu, Leave and reopen; co-op join, watch and friend controls.
+- Reorganize, next: tidy: `fr_target.js` into `fr_attacks.js`; each effect packs its own co-op data; Attuned Stat numbers into `data/heroes.js`; a check tool that lists what a hero is missing before `playable: true` (confirm name and output first); update the README rules; fix the old `ARCHITECTURE.md` line that says Profile and Line break without text.
 - Play-check 14f: startup, Collection, Expedition.
 - Play-check 14e: startup, Bag, Collection keepsakes.
 - Play-check 14d: menus look as before; Archer and Scout attack while moving.
 - Play-check 14c: startup, coins and Gear bag, Bag, Expedition, Debug, Craft Gear sounds, a Draw, hero Stats, the main menu and Back buttons.
 - Play-check 13x: main menu bottom row, ETC, Collection, Settings, Mission, Achievement, Event missions.
-- One template for heroes and placeholders, all in `data/heroes.js`; skills stay in `fr_skills.js`. Mimic is the trial; after the user's review: the other playable heroes, then the placeholders (`playable: false`, hidden from screens that need a playable hero).
-- Reorganize code, so a simple change does not touch several files: split `freeroam.js`, merge what changes together, update the new-file rule.
+- One template for heroes and placeholders, all in `data/heroes.js`; skills stay in `fr_skills.js`. Every hero and placeholder uses it (`playable: false`, hidden from screens that need a playable hero).
+- Reorganize code, so a simple change does not touch several files: merge what changes together, update the new-file rule.
 
 ## Ideas
 - Another new hero whenever the user wants one.

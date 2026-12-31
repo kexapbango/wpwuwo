@@ -9,7 +9,7 @@
 #hTabs button.on { opacity:1; font-weight:700; border-bottom-color:var(--gold); } #hTabs button:disabled { opacity:.25; }
 #hsArt { position:absolute; left:16%; bottom:0; width:38%; height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 .6em .8em #0007); pointer-events:none; }
 
-#hsGrow { position:absolute; right:.8em; bottom:.8em; min-width:10em; }
+#hsGrow { position:absolute; right:.8em; bottom:.8em; min-width:10em; } #hsGrow:disabled { opacity:.35; }
 #hsSet { position:absolute; right:.8em; bottom:3.8em; min-width:8em; }
 #p-hero[data-tab="gear"] #hsSet { display:none; }
 #p-hero[data-tab="costume"] #hBrief, #p-hero[data-tab="costume"] #hBar, #p-hero:not([data-tab="costume"]) #hCos, #p-hero:not([data-tab="costume"]) #hPick { display:none; }
@@ -56,7 +56,7 @@
 
 /* domains: a coloured emblem with a dark outline, no disc (BD2 style); .sm = a hero's second domain; the big ones glow */
 .el { display:inline-flex; align-items:center; justify-content:center; flex:none; width:1.5em; height:1.5em; vertical-align:middle; filter:drop-shadow(0 .06em .12em #000a); }
-.el svg { width:100%; height:100%; overflow:visible; } .hfilt .el, #hBrief header .el, #gpT .el { filter:drop-shadow(0 0 .22em color-mix(in srgb, var(--ec) 55%, transparent)) drop-shadow(0 .06em .1em #000a); }
+.el svg { width:100%; height:100%; overflow:visible; } .hfilt .el, #gpT .el { filter:drop-shadow(0 0 .22em color-mix(in srgb, var(--ec) 55%, transparent)) drop-shadow(0 .06em .1em #000a); }
 .el.sm { width:1.05em; height:1.05em; margin-left:.12em; }
 #cFilt { position:absolute; left:40%; top:.8em; }
 .hfilt { display:flex; gap:.5em; }
@@ -67,12 +67,7 @@
 #cInfo b .el { margin-right:.2em; }
 /* hero screen, Info tab: short panel on the right, Stats bar at the bottom */
 #hBrief { position:absolute; right:.8em; top:.8em; width:34%; padding:.9em 1em; background:var(--glass); border-radius:.8em; display:flex; flex-direction:column; gap:.4em; }
-#hBrief header { display:flex; align-items:center; gap:.7em; margin-bottom:.4em; }
-#hBrief header > .pt { width:3.6em; height:3.6em; border-radius:50%; background:#cfd6da no-repeat top center / 230%; flex:none; }
-#hBrief header > span { flex:1; } #hBrief header b { display:block; font-size:1.15em; } #hBrief header em { font-style:normal; opacity:.7; }
-#hBrief header .el { width:2.2em; height:2.2em; }
 #hBrief p { display:flex; justify-content:space-between; margin:0; padding:.35em 0; border-bottom:.08em solid #fff2; } #hBrief p span { opacity:.75; }
-#hBrief small { opacity:.6; margin-top:.4em; }
 #hBar { position:absolute; left:60%; bottom:.9em; transform:translateX(-50%); display:flex; align-items:center; gap:.7em; padding:.2em 1.2em; border-top:.1em solid #fff3; border-bottom:.1em solid #fff3; cursor:pointer; }
 #hBar span { font-size:1.2em; font-weight:700; }
 #hBar button { width:1.9em; height:1.9em; padding:0; border:0; border-radius:50%; background:var(--paper); color:#23252c; font:inherit; font-weight:700; cursor:pointer; }
@@ -151,3 +146,5 @@
 #gArt { flex:1; min-height:0; align-self:stretch; display:grid; grid-template:minmax(0,1fr)/minmax(0,1fr); place-items:center; } #gArt.leg { background:radial-gradient(closest-side,#b45cffaa,#7a3bd044 60%,#0000); }
 #gImg, #gearOv #gPic { max-width:80%; max-height:80%; margin:0; } #gImg { width:9em; height:9em; object-fit:contain; }
 #gPick:empty { display:none; } #gPick { position:absolute; inset:2.8em 1em 1em; overflow-y:auto; padding:.8em; background:#1c212bf7; border-radius:.4em; text-align:center; z-index:3; }
+#p-hero[data-ph="1"] :is(#hsSet, #hGArc button, #hSkill) { opacity:.35; } #attB:disabled { opacity:.35; }      /* not playable yet: looks locked, like Growth */
+#hSkill i { width:2.8em; height:2.8em; border-radius:50%; border:.14em solid #fff5; background:#0009; }

@@ -88,7 +88,7 @@ Built: hero, base stats, sword attack, pillar with its hit damage, pink sword an
 - [DRAFT] He starts at ability rank 0, like the 3rd Oracle. Kit: FREEROAM 4. Steps: ROADMAP.
 - [CONFIRMED] He is meant to be the stronger one against the 3rd Oracle in most cases.
 - [OPEN, later] He leans on his skill; no rework yet. His small ATK may pay for his mechanics.
-- [CONFIRMED] Playable, 5 stars, owned from the start; a limited hero, somewhat above the 3rd Oracle, not by a big gap. His alt costume (Night Auditor) stays as it is, from the Draw.
+- [CONFIRMED] Playable, 5 stars, owned from the start; a limited hero, somewhat above the 3rd Oracle, not by a big gap. His alt costume (Night Auditor) comes from the Draw: 3 stars [DRAFT], no skill yet.
 - [CONFIRMED] `ph_raven` (keeps the id), assassin, Biology, sword. Base ATK 23 (230 at level 100). Assassin crit, combo and speeds; crit damage +75%.
 - [DRAFT] The rest from the assassin role: HP 105, DEF / MDEF 3.2, evasion 15%.
 - [CONFIRMED] **Mastery** (5 nodes each):

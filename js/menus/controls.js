@@ -1,6 +1,6 @@
 // Free Roam control art (joystick, each hero's attack button) and its opacity: Settings > Button opacity.
 // S.ctl = { joy, atk }: idle opacity in percent; a control being touched is solid. A hero's button is `atkIcon` in data/heroes.js
-// (`enhAtkIcon` while his sword is enhanced); a hero without one keeps the drawn button. Classic script, loaded after menus.js.
+// (`enhAtkIcon` while his sword is enhanced); a hero without one keeps the drawn button. Classic script, loaded after settings.js.
 (function () {
   const DEF = { joy: 50, atk: 100 }, MIN = 20;
   const url = src => `url("${src}?v=${VER}")`;
@@ -37,7 +37,7 @@
     btn.classList.toggle('art', !!name);
     if (name) btn.style.setProperty('--art', art(name)); else btn.style.removeProperty('--art');
     btn.setAttribute('aria-label', 'Attack');
-    btn.parentNode.style.setProperty('--press', (enh && def.enhFxColor) || def.fxColor || '#fff');      // fr_press.js
+    btn.parentNode.style.setProperty('--press', (enh && def.enhFxColor) || def.fxColor || '#fff');      // FRPress (fr_input.js)
   }
 
   const row = document.createElement('div'); row.className = 'trow';

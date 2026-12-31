@@ -1,5 +1,5 @@
 // Free Roam, Corvin's burn (FREEROAM 4): stacks on an enemy (tg.burn), their ticks, the burst, and both flipbooks.
-// fr_combat.js calls ignite() and step() and deals the damage; freeroam.js draws. Loaded before js/freeroam/fr_combat.js.
+// fr_combat.js calls ignite() and step() and deals the damage; Free Roam draws. Loaded before js/freeroam/fr_combat.js.
 (function () {
   // [DRAFT] area = share of the burst on enemies close by; r = half width along the road, ry = half depth
   const RULE = { pct: .06, time: 4, tick: 1, max: 5, area: .2, r: 110, ry: .09 };

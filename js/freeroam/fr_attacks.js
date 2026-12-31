@@ -26,5 +26,49 @@
   // melee: is an enemy d px ahead (negative = behind) and dy off the lane inside the swing
   const inBox = (row, d, dy) => d > -row.back && d <= row.reach && Math.abs(dy) <= row.lane;
 
-  window.FRAttacks = { MELEE, SHOT, of, inBox };
+  // a rig with a slash of its own gets no drawn arc on top
+  const ownSlash = def => !!RIGS[def.spr]?.anims.attack?.tn.includes('SlashFX');
+
+  // who's melee swing lands: every enemy inside it, or only the one a counter is aimed at. fight = who's FRFight
+  function swingAt(targets, who, row, dir, shot, fight, homing) {
+    for (const tg of targets) if (homing ? tg === homing : inBox(row, (tg.x - who.x) * dir, tg.y - who.y)) fight.land(shot, tg, dir);
+  }
+
+  // The basic attack of you and the companion. o = { who, def, fight, shot, dir, fx (who's FRShots), ranged, shoot() (let a shot fly),
+  // hit(row) (the melee damage), slashes (drawn arcs), sc() (draw scale), rate (swing animation speed), delay (s before the weapon moves) }
+  function strike(o) {
+    const { who, def, fight, shot, dir, fx } = o, row = of(def), on = fight.live(), hit = () => on() && o.hit(row);
+    const fam = () => typeof heroHeld === 'function' ? heroHeld(def).fam : '';
+    // a sword slash starts with the swing, so it follows the blade (the flipbook is his sword's)
+    if (!o.ranged && def.slashFx && fam() === 'sword') { fx.slash(who, dir, o.sc(), fight.enhT > 0 ? def.slashFx + '_enh' : def.slashFx, hit, o.rate, row.hit); return; }
+    fx.later(o.delay, () => {
+      if (fight.down || !on()) return;
+      if (o.ranged) o.shoot();
+      else if (fam() === 'spear') fx.thrust(who, dir, o.sc(), row.reach, shot.crit, hit, row.hit);
+      else fx.later(row.hit, () => {
+        if (!on()) return;
+        if (!ownSlash(def)) o.slashes.push({ who, x: who.x + dir * 32, y: who.y, dir, radius: row.reach, skill: shot.charged, t: 0, dur: 0.18 });
+        hit();
+      });
+    });
+  }
+
+  // a shot or a counter leaves who's hand after `wait` seconds
+  function shoot(o, wait, homing) {
+    const { who, def, fight, shot, dir, fx } = o, on = fight.live();
+    if (def.lance) fx.charge(who, dir, o.sc(), wait);
+    fx.later(wait, () => on() && !fight.down && fx.fire({
+      kind: def.lance ? 'lance' : def.proj, row: of(def), shot, homing, dir, x: who.x, y: who.y, sc: o.sc(),
+      th: def.proj === 'knife' && typeof heroThrown === 'function' ? heroThrown(def) : null,
+    }));
+  }
+
+  // Shadow Step: the nearest enemy within range of who, and the spot behind him. len = the road's length
+  function behind(targets, who, range, len) {
+    const far = t => Math.abs(t.x - who.x) + 600 * Math.abs(t.y - who.y);
+    const tg = targets.filter(t => !t.dead && far(t) <= range).sort((a, b) => far(a) - far(b))[0];
+    return tg ? { tg, at: { x: FRMove.clampX(tg.x - tg.facing * 60, len), y: tg.y, facing: tg.facing } } : null;
+  }
+
+  window.FRAttacks = { MELEE, SHOT, of, inBox, swingAt, strike, shoot, behind };
 })();

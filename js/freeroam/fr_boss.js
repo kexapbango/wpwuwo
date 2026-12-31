@@ -1,6 +1,6 @@
 // Free Roam boss (FREEROAM 2): the Boar King chases, stops, swings, charges and throws his cleaver; an attack pressed just before a heavy
 // swing, charge or cleaver reaches you parries it. fr_enemy.js hands tg.boss targets to update / hurt / pose / warn / reset here.
-// freeroam.js calls press() on a hero's attack or skill, draw() for the flash, ground() for the marks and items() for the cleaver.
+// Free Roam (fr_foes.js, fr_draw.js) calls press() on a hero's attack or skill, draw() for the flash, ground() for the marks and items() for the cleaver.
 (function () {
   // times in s; dmg = times a Goblin's hit (1 = 1/8 of an even hero's HP)      [DRAFT]
   const RULE = {

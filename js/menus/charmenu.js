@@ -1,11 +1,11 @@
-// Character menu: hero cards. The Character tab opens it; one tap on a card opens the selected hero screen (herosel.js), a double fast tap makes that hero the active one.
+// Character menu: hero cards. The Character tab opens it; one tap on a card opens the selected hero screen (heroview.js), a double fast tap makes that hero the active one.
 // Classic script, loaded after js/menus/mainmenu.js.
 (function () {
   const pg = document.createElement('div'); pg.className = 'page'; pg.id = 'p-chars';
   pg.innerHTML = '<img id="cArt" alt=""><div id="cInfo"></div><div id="cFilt"></div><div id="cSort"></div><div id="cGrid"></div>';
   $('p-shop').before(pg);
   const tab = document.querySelector('.tab[data-p="equip"]');
-  const heroes = allHeroes;                                 // the four playable heroes, then the placeholder heroes (roster.js)
+  const heroes = allHeroes;                                 // playable heroes, then the placeholders (ROSTER)
   const show = id => document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + id));
   const art = artOf;
   let sortK = 'def', sortD = 1;                             // sort: 'def' (roster order), 'lv', 'name', 'stars'; sortD 1 = up, -1 = down
@@ -60,7 +60,7 @@
   function heroCard(h, o = {}) {  // also used by the Collection's Character book (window.heroCard): o.coll = its plainer card (stars, domain, names), o.noCos = no costume name
     if (o.coll) return `<button class="hc hcc${domsOf(h).length > 1 ? ' d2' : ''}${domsOf(h).length ? '' : ' nd'}" data-id="${h.id}" style="--ec:${domColor(h)};--ec2:${domColor2(h)}"><img src="${art(h)}" alt=""><s class="cs">${'★'.repeat(heroStars(h))}</s><span><ins class="dm">${domIcons(h)}</ins>${o.noCos ? '' : `<small>${costumeOf(h).n}</small>`}<b>${heroNm(h)}</b></span></button>`;
     const cur = hero();
-    const t = tagOf(h), a = atypeOf(h), n = heroStars(h), sk = h.ph || !h.ab ? 0 : upOf(h.id, 'ab').u;      // the +N is the hero's skill upgrade (his ability rank) for now
+    const t = tagOf(h), a = atypeOf(h), n = heroStars(h), sk = h.ph || !abOf(h) ? 0 : upOf(h.id, 'ab').u;      // the +N is the hero's skill upgrade (his ability rank) for now
       return `<button class="hc${h.id === cur.id ? ' on' : ''}${h.ph ? ' ph' : ''}${heroOwned(h) ? '' : ' no'}${domsOf(h).length > 1 ? ' d2' : ''}${domsOf(h).length ? '' : ' nd'}" data-id="${h.id}" style="--ec:${domColor(h)};--ec2:${domColor2(h)}"><img src="${art(h)}" alt="">${sk ? `<ins class="sk">+${sk}</ins>` : ''}${domIcons(h)}<s class="at" title="${a === 'hyb' ? 'Hybrid' : ATK_N[a]}">${a === 'hyb' ? atkIcon('phys') + atkIcon('mag') : atkIcon(a)}</s><span><small>${costumeOf(h).n}</small><b>${heroNm(h)}</b><em><q>${'★'.repeat(n)}</q> Lv. ${lvOf(h)}</em></span>${t ? `<u>${t}</u>` : ''}</button>`;
   }
   window.heroCard = heroCard;

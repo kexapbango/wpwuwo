@@ -1,6 +1,6 @@
 # Wanderblade — README FIRST (read all of this file, not all the docs)
 
-**Current build: 14g** (`VER = '14g'`). Before zipping, run `python3 tools/artlist.py` (the offline copy reads `art-files.json`; add `--full` after deleting assets). Next: `docs/ROADMAP.md`.
+**Current build: 14o** (`VER = '14o'`). Before zipping, run `python3 tools/artlist.py` (the offline copy reads `art-files.json`; add `--full` after deleting assets). Next: `docs/ROADMAP.md`.
 
 **Stage:** early development. There is no proper gameplay yet; what plays now is a gameplay test.
 

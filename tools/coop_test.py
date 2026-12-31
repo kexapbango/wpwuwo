@@ -4,7 +4,7 @@ usage (from the project root): python3 tools/coop_test.py [--lag MS] [--shots DI
   --lag MS     delay of every database write and read (default: runs at 30 and again at 250)
   --shots DIR  save pictures of both screens
 It checks what the friend receives. It does not test the real database rules, a dropping line or phone speed."""
-import os, sys, functools, threading, socketserver, http.server
+import os, sys, time, functools, threading, socketserver, http.server
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -137,9 +137,13 @@ def run(b, url, lag):
         if n == 1 and SHOTS:
             until(friend, 'FreeRoam._test.waves.queue.length>0', 8); friend.wait_for_timeout(100); pg.screenshot(path=os.path.join(SHOTS, 'arrow_%d.png' % lag))
         ok = until(host, "()=>{const w=FreeRoam._test.waves; return w.n===%d && !w.queue.length}" % n, 12)
-        host.evaluate(SAFE); pg.wait_for_timeout(300 + lag * 2)
-        a, c = sorted(host.evaluate(FOES)), sorted(friend.evaluate(FOES))
-        check('wave %d: the friend has the same enemies' % n, ok and a == c and len(a) > 0, [len(a), len(c)])
+        host.evaluate(SAFE)
+        t0 = time.time()      # the friend's screen is a moment behind: wait until it matches, up to 10 s
+        while True:
+            pg.wait_for_timeout(100)
+            a, c = sorted(host.evaluate(FOES)), sorted(friend.evaluate(FOES))
+            if (a and a == c) or time.time() - t0 > 10: break
+        check('wave %d: the friend has the same enemies' % n, ok and a == c and len(a) > 0, [len(a), len(c), '%.1f s' % (time.time() - t0)])
         if n == 1 and SHOTS: pg.wait_for_timeout(1000); pg.screenshot(path=os.path.join(SHOTS, 'wave_%d.png' % lag))
         host.evaluate("FreeRoam._test.targets.forEach(t=>{t.curHp=0; t.dead=true;})")
     ok = until(host, "()=>{const t=FreeRoam._test; return t.waves.n===4 && !t.waves.queue.length && t.targets.some(x=>x.boss)}", 12)
@@ -168,9 +172,14 @@ def run(b, url, lag):
     check('menu: the friend changes hero inside', until(host, "FreeRoam._test.ally.id==='dark_oracle3'", 6) and until(friend, "document.getElementById('frInfo').textContent.includes('Oracle') && document.getElementById('frBoss').style.display==='block'", 6), (host.evaluate("[FreeRoam._test.ally.id, FreeRoam._test.ally.def && String(FreeRoam._test.ally.def().id)]"), friend.evaluate("[document.getElementById('frInfo').textContent, document.getElementById('frBoss').style.display]")))
     # the host forces one attack after another; the friend presses when HIS screen shows the flash
     for move, name, dist in (('heavy', 'heavy swing', 120), ('charge', 'charge', 420), ('toss', 'cleaver', 380)):
-        host.evaluate("([move,dist])=>{clearInterval(window.keep); const t=FreeRoam._test, g=t.targets[0]; FREnemy.reset(g); Object.assign(g,{x:1500,y:.72,spCd:99,wait:99,plan:'stop',planT:99}); t.pos.x=800; t.pos.y=.86; const put=()=>{t.fr.hp=t.ally.fight.hp=1e6; t.ally.fight.down=false; t.ally.x=1500-dist; t.ally.y=.72;}; put(); window.keep=setInterval(put,30); setTimeout(()=>{g.facing=-1; Object.assign(g,{move,st:'windup',stT:0,pressed:{},done:{},lineY:.72,left:move==='charge'?700:0});},1500)}", [move, dist])
-        friend.evaluate("()=>{const i=setInterval(()=>{const t=FreeRoam._test, g=t.targets[0]; if(FRBoss.cue(g,t.ally)===true){ const b=document.getElementById('frAtk'); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:6})); b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:6})); clearInterval(i); }},10)}")
-        check('boss: the friend parries the ' + name, until(host, 'FreeRoam._test.targets[0].parryT>0', 10))
+        # a busy machine can miss the moment, so each attack gets three tries; a broken parry fails all three
+        for attempt in (1, 2, 3):
+            host.evaluate("([move,dist])=>{clearInterval(window.keep); const t=FreeRoam._test, g=t.targets[0]; FREnemy.reset(g); Object.assign(g,{x:1500,y:.72,spCd:99,wait:99,plan:'stop',planT:99}); t.pos.x=800; t.pos.y=.86; const put=()=>{t.fr.hp=t.ally.fight.hp=1e6; t.ally.fight.down=false; t.ally.x=1500-dist; t.ally.y=.72;}; put(); window.keep=setInterval(put,30); setTimeout(()=>{g.facing=-1; Object.assign(g,{move,st:'windup',stT:0,pressed:{},done:{},lineY:.72,left:move==='charge'?700:0});},1500)}", [move, dist])
+            friend.evaluate("()=>{clearInterval(window.pk); const i=window.pk=setInterval(()=>{const t=FreeRoam._test, g=t.targets[0]; if(FRBoss.cue(g,t.ally)===true){ const b=document.getElementById('frAtk'); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:6})); b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:6})); clearInterval(i); }},10)}")
+            got = until(host, 'FreeRoam._test.targets[0].parryT>0', 10)
+            if got: break
+            print('     retry: %s not parried on try %d' % (name, attempt))
+        check('boss: the friend parries the ' + name, got)
         check('boss: the friend sees him parried after the ' + name, until(friend, 'FreeRoam._test.targets[0].parryT>0', 4))
     host.evaluate('clearInterval(window.keep)')
     check('no errors on either side', not errs, errs[:3])

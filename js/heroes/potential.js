@@ -137,11 +137,13 @@ function potPath(a, b, k, line) {
 
   // the Info tab's Attuned Stat block and the Costume Attunement window (in code: bond)
   window.attBlock = h => {
-    const cid = bondOf(h);
-    if (!POT[cid]) return '';
+    const head = (cid, off) => `<div id="attE"><span>${domIcons(h)}</span><i></i><button id="attB" aria-label="Costume Attunement"${off}><img src="${portrait(cosArt(h, cid))}" alt=""></button></div><h4>Attuned Stat</h4>`;
+    const row = (k, label, v) => `<p>${statIcon(k)}<span>${label}</span><b>${v}</b></p>`;
+    const cid = bondOf(h), mag = h.ph ? h.mag : heroBase(h).atype === 'mag';
+    if (!usable(h) || !POT[cid]) return head(costumeOf(h), ' disabled')            // not playable, or no numbers yet: the same block, blank
+      + [[mag ? 'mp' : 'atk', mag ? 'Magic ATK' : 'ATK'], ['ddmg', 'Domain DMG'], ['crit', statName('crit')]].map(([k, n]) => row(k, n, '—')).join('');
     const c = costumesOf(h).find(x => x.id === cid) || costumesOf(h)[0], s = potSum(h, cid, false);
-    return `<div id="attE"><span>${domIcons(h)}</span><i></i><button id="attB" aria-label="Costume Attunement"><img src="${portrait(cosArt(h, c))}" alt=""></button></div><h4>Attuned Stat</h4>`
-      + Object.keys(s).map(k => `<p>${statIcon(k)}<span>${name(h, k)}</span><b>${pct(s[k])}</b></p>`).join('');
+    return head(c, '') + Object.keys(s).map(k => row(k, name(h, k), pct(s[k]))).join('');
   };
   window.attOpen = (h, cid = bondOf(h)) => {
     let ov = $('bondOv');

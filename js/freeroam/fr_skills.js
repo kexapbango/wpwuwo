@@ -12,7 +12,7 @@
     if ((c.F.k.stacks || 0) < r.max) { c.F.k.stacks = (c.F.k.stacks || 0) + 1; c.float('Resolve x' + c.F.k.stacks, '#ffb27f'); }
   };
 
-  // Knife Scout: c.F.stealth > 0 = hidden (freeroam.js draws it faint and enemies can't target him)
+  // Knife Scout: c.F.stealth > 0 = hidden (fr_draw.js draws it faint and enemies can't target him)
 
   const rand = (a, b) => a + Math.random() * (b - a);
 

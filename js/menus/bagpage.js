@@ -33,20 +33,18 @@
   const costumes = () => {          // every costume you own; playable heroes first, then the drawn ones in the order drawn
     const out = [];
     allHeroes().forEach((h, hi) => costumesOf(h).forEach((c, i) => { if (!owns(h, i)) return;
-      const stars = Math.min(5, window.costumeStars ? costumeStars(c) : 3), pl = !h.ph, n = pl && h.ab ? upOf(h.id, 'ab').u : 0;
+      const stars = Math.min(5, window.costumeStars ? costumeStars(c) : 3), pl = !h.ph, n = pl && abOf(h, c) ? upOf(h.id, 'ab').u : 0;
       out.push({ h, c, stars, n, name: c.n, cat: 'Costume', ord: pl ? hi : 100 + (S.own || []).indexOf(h.id + ':' + c.id), art: `<img class="cp" src="${portrait(cosArt(h, c))}" alt="">` }); }));
     return out;
   };
   const skillText = x => {
     const h = x.h;
-    if (h.ph) return (x.c.sk || []).map(s => `<p><b>${s.n}</b><br><span class="spm">Used SP \u25c6 ${s.sp} \u00b7 Cooldown ${s.cd} turn(s)</span><br>${kw(s.d)}</p>`).join('');
-    const def = h.ab && UP_ABILITY[h.ab], rk = h.ab ? upOf(h.id, 'ab').u : 0;
+    const ab = abOf(h, x.c), def = ab && UP_ABILITY[ab], rk = ab ? upOf(h.id, 'ab').u : 0;
     return def ? `<p><b>${def.name}</b><br><span class="spm">Rank ${rk} / ${def.max}</span><br>${kw(def.d(Math.max(1, rk)))}</p>` : '<p>This costume has no skill.</p>';
   };
-  const skillIcons = x => {          // BD2: the round skill icon under the description; a playable hero's ability (rank 5 has its own art), or one numbered chip per skill
+  const skillIcons = x => {          // BD2: the round skill icon under the description; the costume's ability (rank 5 has its own art)
     const h = x.h;
-    if (h.ph) return (x.c.sk || []).map((s, k) => `<i class="sk" title="${s.n}">${k + 1}</i>`).join('');
-    return h.ab ? `<img class="sk" src="${abilPic(h.ab, upOf(h.id, 'ab').u)}" alt="${UP_ABILITY[h.ab].name}">` : '';
+    return abOf(h, x.c) ? `<img class="sk" src="${abilPic(h.ab, upOf(h.id, 'ab').u)}" alt="${UP_ABILITY[h.ab].name}">` : '';
   };
   const sorted = (a, kind) => {
     const k = sortK[kind], b = a.slice();

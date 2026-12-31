@@ -1,5 +1,5 @@
 // Gear tab of the hero screen (page p-hero, tab Gear): the small hero, Combat Power, Remove All / Auto Equip, a row of six slots, his stat rows, and the equipment bag with a slot filter. Tapping a slot or a bag item opens the item window (#gearOv).
-// Classic script, loaded after js/menus/herosel.js. It works on the VIEWED hero (viewedHero()), so no swap is needed. Rules and numbers are in js/heroes/gear.js; the bag size is bought here.
+// Classic script, loaded after js/menus/heroview.js. It works on the VIEWED hero (viewedHero()), so no swap is needed. Rules and numbers are in js/heroes/gear.js; the bag size is bought here.
 const gH = () => (window.viewedHero ? viewedHero() : hero());
 const GSIDE = { l: ['weapon', 'off', 'acc'], r: ['head', 'armor', 'boots'] };
 const gScore = it => it.r * 100 + gearU(it) * 10;          // what Auto Equip ranks by: rarity, then upgrade level

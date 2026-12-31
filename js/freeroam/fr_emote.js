@@ -1,5 +1,5 @@
 // Two players: emoji reactions. A button under the top-right HUD opens a fan; the emoji rises from the sender's hero on both screens.
-// Sent through FRNet.emote; freeroam.js draws them over the heroes ('host' = the host's hero, 'friend' = the friend's).
+// Sent through FRNet.emote; fr_draw.js draws them over the heroes ('host' = the host's hero, 'friend' = the friend's).
 (function () {
   const LIST = ['😡', '👍', '😂', '😹'];
   const SHOW = 1500, COOL = 2000, RISE = 80, R = 95;      // ms, ms, pixels climbed, fan radius. [DRAFT] the wait between two

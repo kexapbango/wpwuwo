@@ -85,13 +85,13 @@ body:has(#p-home.on) #p-home { top:calc(7% + var(--st) + 2.9em * .8); }
 #tipStrip { position:absolute; left:0; right:0; bottom:0; z-index:44; display:none; box-sizing:border-box; height:11em; overflow-y:auto; padding:.7em 1em; font-size:.8em; line-height:1.4; text-align:left; background:#2c3342; color:#f1eee7; border-top:.1em solid #fff2; cursor:pointer; } #tipStrip.on { display:block; } #tipStrip small { display:block; margin-top:.5em; opacity:.55; font-size:.75em; }
 #menuDd { max-height:calc(100% - 4.6em); overflow-y:auto; } #menuDd button.off { opacity:.5; }
 </style>
-<link rel="stylesheet" href="css/shell.css?v=14g">
-<link rel="stylesheet" href="css/hero.css?v=14g">
-<link rel="stylesheet" href="css/windows.css?v=14g">
-<link rel="stylesheet" href="css/social.css?v=14g">
-<link rel="stylesheet" href="css/events.css?v=14g">
-<link rel="stylesheet" href="css/gear.css?v=14g">
-<link rel="stylesheet" href="css/collection.css?v=14g">
+<link rel="stylesheet" href="css/shell.css?v=14o">
+<link rel="stylesheet" href="css/hero.css?v=14o">
+<link rel="stylesheet" href="css/windows.css?v=14o">
+<link rel="stylesheet" href="css/social.css?v=14o">
+<link rel="stylesheet" href="css/events.css?v=14o">
+<link rel="stylesheet" href="css/gear.css?v=14o">
+<link rel="stylesheet" href="css/collection.css?v=14o">
 </head>
 <body>
 <div id="loading" data-kind="boot"><b>Wanderblade</b></div>
@@ -101,8 +101,8 @@ body:has(#p-home.on) #p-home { top:calc(7% + var(--st) + 2.9em * .8); }
 <div id="wrap">
   <div id="top"><div class="pill cn"><img src="assets/items/genericItem_color_159.png?v=39"><b id="coins">0</b></div><div class="pill"><img src="assets/items/scrap.png?v=39"><b id="junk">0</b></div></div>
 
-  <div class="page" id="p-bag"><div id="bRail"><button data-s="items" aria-label="Goods"></button><button data-s="gear" aria-label="Gear"></button><button data-s="cos" aria-label="Costume"></button><button data-s="col" aria-label="Collection"></button></div><img id="bKeep" src="assets/portraits/shopkeeper.webp?v=14g" alt=""><div id="bSide"><div id="bTop"><label id="bDet" class="dsw"><span>See Details</span><input type="checkbox" id="bDetC"><i></i></label><button id="bBuy" aria-label="More bag slots">+</button><button id="bSortB"></button></div><div id="bFilt"></div><div id="bGrid"></div></div></div>
-  <div class="page" id="p-shop"><div id="sRail"><button class="on" data-s="goods" aria-label="Goods"><img src="assets/items/mush_y.webp?v=14g" alt=""></button></div><img id="sKeep" src="assets/portraits/shopkeeper.webp?v=14g" alt=""><div id="sSpeech">Nothing for sale yet.<br>Come back after your next trip.</div><div id="sGrid"><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div></div></div>
+  <div class="page" id="p-bag"><div id="bRail"><button data-s="items" aria-label="Goods"></button><button data-s="gear" aria-label="Gear"></button><button data-s="cos" aria-label="Costume"></button><button data-s="col" aria-label="Collection"></button></div><img id="bKeep" src="assets/portraits/shopkeeper.webp?v=14o" alt=""><div id="bSide"><div id="bTop"><label id="bDet" class="dsw"><span>See Details</span><input type="checkbox" id="bDetC"><i></i></label><button id="bBuy" aria-label="More bag slots">+</button><button id="bSortB"></button></div><div id="bFilt"></div><div id="bGrid"></div></div></div>
+  <div class="page" id="p-shop"><div id="sRail"><button class="on" data-s="goods" aria-label="Goods"><img src="assets/items/mush_y.webp?v=14o" alt=""></button></div><img id="sKeep" src="assets/portraits/shopkeeper.webp?v=14o" alt=""><div id="sSpeech">Nothing for sale yet.<br>Come back after your next trip.</div><div id="sGrid"><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div></div></div>
 
   <div class="page on" id="p-home">
     <div id="menuDd"><button id="mExp">Expedition <b id="expN"></b></button><button id="mGlo">Glossary</button><button id="mSet">Settings</button><button id="mStat">Stats</button></div>
@@ -143,106 +143,109 @@ body:has(#p-home.on) #p-home { top:calc(7% + var(--st) + 2.9em * .8); }
     <button class="tab" data-p="upgrade"><svg viewBox="0 0 32 32"><path d="M16 2l12 7v14l-12 7-12-7V9z"/><path d="M16 8l7 8h-4v7h-6v-7H9z" fill="#3a2718"/></svg>Upgrade</button>
   </div>
 </div>
-<script>const VER = '14g';  /* bump on every release: cache-busts scripts and assets */</script>
-<script src="js/data/loot.js?v=14g"></script>
-<script src="js/data/upgrades.js?v=14g"></script>
-<script src="js/data/text.js?v=14g"></script>
-<script src="js/data/heroes.js?v=14g"></script>
-<script src="js/core/statfmt.js?v=14g"></script>
-<script src="js/data/effects.js?v=14g"></script>
-<script src="js/data/changelog.js?v=14g"></script>
-<script src="js/data/tapart.js?v=14g"></script>
-<script src="js/scene/rig.js?v=14g"></script>
-<script src="js/scene/rigs_heroes.js?v=14g"></script>
-<script src="js/scene/rigs_creatures.js?v=14g"></script>
-<script src="js/scene/xanims.js?v=14g"></script>
-<script src="js/scene/retarget.js?v=14g"></script>
-<script src="js/core/loading.js?v=14g"></script>
-<script src="js/scene/smite_fx.js?v=14g"></script>
-<script src="js/core/app.js?v=14g"></script>
-<script src="js/heroes/domains.js?v=14g"></script>
-<script src="js/heroes/collection.js?v=14g"></script>
-<script src="js/heroes/gear.js?v=14g"></script>
-<script src="js/heroes/potential.js?v=14g"></script>
-<script src="js/heroes/awakening.js?v=14g"></script>
-<script src="js/heroes/mastery.js?v=14g"></script>
-<script src="js/scene/wlen.js?v=14g"></script>
-<script src="js/heroes/weapons.js?v=14g"></script>
-<script src="js/core/rules.js?v=14g"></script>
-<script src="js/core/save.js?v=14g"></script>
-<script src="js/core/stats.js?v=14g"></script>
-<script src="js/core/ui.js?v=14g"></script>
-<script src="js/menus/expedition.js?v=14g"></script>
-<script src="js/menus/menus.js?v=14g"></script>
-<script src="js/core/debug.js?v=14g"></script>
-<script src="js/scene/fit.js?v=14g"></script>
-<script src="js/menus/mainmenu.js?v=14g"></script>
-<script src="js/menus/collpage.js?v=14g"></script>
-<script src="js/menus/worldmap.js?v=14g"></script>
-<script src="js/menus/inbox.js?v=14g"></script>
-<script src="js/menus/etc.js?v=14g"></script>
-<script src="js/menus/music.js?v=14g"></script>
-<script src="js/menus/reward.js?v=14g"></script>
-<script src="js/menus/event.js?v=14g"></script>
-<script src="js/menus/eventmission.js?v=14g"></script>
-<script src="js/menus/eventexchange.js?v=14g"></script>
-<script src="js/data/roster.js?v=14g"></script>
-<script src="js/data/profiles.js?v=14g"></script>
-<script src="js/menus/lobby.js?v=14g"></script>
-<script src="js/menus/cardedit.js?v=14g"></script>
-<script src="js/menus/profile.js?v=14g"></script>
-<script src="js/menus/homeart.js?v=14g"></script>
-<script src="js/menus/draw.js?v=14g"></script>
-<script src="js/menus/charmenu.js?v=14g"></script>
-<script src="js/menus/mushroom.js?v=14g"></script>
-<script src="js/menus/mission.js?v=14g"></script>
-<script src="js/menus/achievement.js?v=14g"></script>
-<script src="js/menus/growth.js?v=14g"></script>
-<script src="js/menus/statpage.js?v=14g"></script>
-<script src="js/menus/herosel.js?v=14g"></script>
-<script src="js/menus/stature.js?v=14g"></script>
-<script src="js/menus/gpreview.js?v=14g"></script>
-<script src="js/menus/gearpage.js?v=14g"></script>
-<script src="js/menus/gearmode.js?v=14g"></script>
-<script src="js/menus/bagpage.js?v=14g"></script>
-<script src="js/heroes/craft.js?v=14g"></script>
-<script src="js/menus/shop.js?v=14g"></script>
-<script src="js/menus/controls.js?v=14g"></script>
-<script src="js/core/offline.js?v=14g"></script>
-<script src="js/core/touchfx.js?v=14g"></script>
-<script src="js/core/preload.js?v=14g"></script>
-<script src="js/freeroam/fr_gfx.js?v=14g"></script>
-<script src="js/freeroam/fr_perf.js?v=14g"></script>
-<script src="js/freeroam/fr_anims.js?v=14g"></script>
-<script src="js/freeroam/fr_debug.js?v=14g"></script>
-<script src="js/freeroam/fr_picker.js?v=14g"></script>
-<script src="js/freeroam/fr_move.js?v=14g"></script>
-<script src="js/freeroam/fr_enemy.js?v=14g"></script>
-<script src="js/freeroam/fr_attacks.js?v=14g"></script>
-<script src="js/freeroam/fr_target.js?v=14g"></script>
-<script src="js/freeroam/fr_skills.js?v=14g"></script>
-<script src="js/freeroam/fr_vfx.js?v=14g"></script>
-<script src="js/freeroam/fr_burn.js?v=14g"></script>
-<script src="js/freeroam/fr_status.js?v=14g"></script>
-<script src="js/freeroam/fr_totals.js?v=14g"></script>
-<script src="js/freeroam/fr_combat.js?v=14g"></script>
-<script src="js/freeroam/fr_shots.js?v=14g"></script>
-<script src="js/freeroam/fr_pillar.js?v=14g"></script>
-<script src="js/freeroam/fr_ally.js?v=14g"></script>
-<script src="js/freeroam/fr_crow.js?v=14g"></script>
-<script src="js/data/firebase_config.js?v=14g"></script>
-<script src="js/core/account.js?v=14g"></script>
-<script src="js/core/online.js?v=14g"></script>
-<script src="js/menus/friends.js?v=14g"></script>
-<script src="js/freeroam/fr_net.js?v=14g"></script>
-<script src="js/freeroam/fr_sync.js?v=14g"></script>
-<script src="js/freeroam/fr_emote.js?v=14g"></script>
-<script src="js/freeroam/fr_chat.js?v=14g"></script>
-<script src="js/freeroam/fr_waves.js?v=14g"></script>
-<script src="js/freeroam/fr_stage.js?v=14g"></script>
-<script src="js/freeroam/fr_boss.js?v=14g"></script>
-<script src="js/freeroam/fr_press.js?v=14g"></script>
-<script src="js/freeroam/freeroam.js?v=14g"></script>
-<script src="js/core/boot.js?v=14g"></script>
+<script>const VER = '14o';  /* bump on every release: cache-busts scripts and assets */</script>
+<script src="js/data/loot.js?v=14o"></script>
+<script src="js/data/upgrades.js?v=14o"></script>
+<script src="js/data/text.js?v=14o"></script>
+<script src="js/data/heroes.js?v=14o"></script>
+<script src="js/core/statfmt.js?v=14o"></script>
+<script src="js/data/effects.js?v=14o"></script>
+<script src="js/data/changelog.js?v=14o"></script>
+<script src="js/data/tapart.js?v=14o"></script>
+<script src="js/scene/rig.js?v=14o"></script>
+<script src="js/scene/rigs_heroes.js?v=14o"></script>
+<script src="js/scene/rigs_creatures.js?v=14o"></script>
+<script src="js/scene/xanims.js?v=14o"></script>
+<script src="js/scene/retarget.js?v=14o"></script>
+<script src="js/core/loading.js?v=14o"></script>
+<script src="js/freeroam/fr_smite.js?v=14o"></script>
+<script src="js/core/app.js?v=14o"></script>
+<script src="js/heroes/domains.js?v=14o"></script>
+<script src="js/heroes/collection.js?v=14o"></script>
+<script src="js/heroes/gear.js?v=14o"></script>
+<script src="js/heroes/potential.js?v=14o"></script>
+<script src="js/heroes/awakening.js?v=14o"></script>
+<script src="js/heroes/mastery.js?v=14o"></script>
+<script src="js/scene/wlen.js?v=14o"></script>
+<script src="js/heroes/weapons.js?v=14o"></script>
+<script src="js/core/rules.js?v=14o"></script>
+<script src="js/core/save.js?v=14o"></script>
+<script src="js/core/stats.js?v=14o"></script>
+<script src="js/core/ui.js?v=14o"></script>
+<script src="js/menus/expedition.js?v=14o"></script>
+<script src="js/menus/settings.js?v=14o"></script>
+<script src="js/core/debug.js?v=14o"></script>
+<script src="js/scene/fit.js?v=14o"></script>
+<script src="js/menus/mainmenu.js?v=14o"></script>
+<script src="js/menus/collpage.js?v=14o"></script>
+<script src="js/menus/worldmap.js?v=14o"></script>
+<script src="js/menus/inbox.js?v=14o"></script>
+<script src="js/menus/etc.js?v=14o"></script>
+<script src="js/menus/music.js?v=14o"></script>
+<script src="js/menus/reward.js?v=14o"></script>
+<script src="js/menus/event.js?v=14o"></script>
+<script src="js/menus/eventmission.js?v=14o"></script>
+<script src="js/menus/eventexchange.js?v=14o"></script>
+<script src="js/data/roster.js?v=14o"></script>
+<script src="js/data/profiles.js?v=14o"></script>
+<script src="js/menus/lobby.js?v=14o"></script>
+<script src="js/menus/cardedit.js?v=14o"></script>
+<script src="js/menus/profile.js?v=14o"></script>
+<script src="js/menus/wallpaper.js?v=14o"></script>
+<script src="js/menus/draw.js?v=14o"></script>
+<script src="js/menus/charmenu.js?v=14o"></script>
+<script src="js/menus/mushroom.js?v=14o"></script>
+<script src="js/menus/mission.js?v=14o"></script>
+<script src="js/menus/achievement.js?v=14o"></script>
+<script src="js/menus/growth.js?v=14o"></script>
+<script src="js/menus/statpage.js?v=14o"></script>
+<script src="js/menus/heroview.js?v=14o"></script>
+<script src="js/menus/stature.js?v=14o"></script>
+<script src="js/menus/gpreview.js?v=14o"></script>
+<script src="js/menus/gearpage.js?v=14o"></script>
+<script src="js/menus/gearmode.js?v=14o"></script>
+<script src="js/menus/bagpage.js?v=14o"></script>
+<script src="js/heroes/craft.js?v=14o"></script>
+<script src="js/menus/shop.js?v=14o"></script>
+<script src="js/menus/controls.js?v=14o"></script>
+<script src="js/core/offline.js?v=14o"></script>
+<script src="js/core/touchfx.js?v=14o"></script>
+<script src="js/core/preload.js?v=14o"></script>
+<script src="js/freeroam/fr_gfx.js?v=14o"></script>
+<script src="js/freeroam/fr_perf.js?v=14o"></script>
+<script src="js/freeroam/fr_anims.js?v=14o"></script>
+<script src="js/freeroam/fr_debug.js?v=14o"></script>
+<script src="js/freeroam/fr_picker.js?v=14o"></script>
+<script src="js/freeroam/fr_move.js?v=14o"></script>
+<script src="js/freeroam/fr_enemy.js?v=14o"></script>
+<script src="js/freeroam/fr_attacks.js?v=14o"></script>
+<script src="js/freeroam/fr_target.js?v=14o"></script>
+<script src="js/freeroam/fr_skills.js?v=14o"></script>
+<script src="js/freeroam/fr_vfx.js?v=14o"></script>
+<script src="js/freeroam/fr_burn.js?v=14o"></script>
+<script src="js/freeroam/fr_status.js?v=14o"></script>
+<script src="js/freeroam/fr_totals.js?v=14o"></script>
+<script src="js/freeroam/fr_combat.js?v=14o"></script>
+<script src="js/freeroam/fr_shots.js?v=14o"></script>
+<script src="js/freeroam/fr_pillar.js?v=14o"></script>
+<script src="js/freeroam/fr_ally.js?v=14o"></script>
+<script src="js/freeroam/fr_crow.js?v=14o"></script>
+<script src="js/data/firebase_config.js?v=14o"></script>
+<script src="js/core/account.js?v=14o"></script>
+<script src="js/core/online.js?v=14o"></script>
+<script src="js/menus/friends.js?v=14o"></script>
+<script src="js/freeroam/fr_net.js?v=14o"></script>
+<script src="js/freeroam/fr_sync.js?v=14o"></script>
+<script src="js/freeroam/fr_emote.js?v=14o"></script>
+<script src="js/freeroam/fr_chat.js?v=14o"></script>
+<script src="js/freeroam/fr_waves.js?v=14o"></script>
+<script src="js/freeroam/fr_stage.js?v=14o"></script>
+<script src="js/freeroam/fr_boss.js?v=14o"></script>
+<script src="js/freeroam/fr_input.js?v=14o"></script>
+<script src="js/freeroam/fr_foes.js?v=14o"></script>
+<script src="js/freeroam/fr_draw.js?v=14o"></script>
+<script src="js/freeroam/fr_coop.js?v=14o"></script>
+<script src="js/freeroam/freeroam.js?v=14o"></script>
+<script src="js/core/boot.js?v=14o"></script>
 </body>
 </html>

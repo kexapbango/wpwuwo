@@ -1,5 +1,5 @@
 // The offline copy, page side (sw.js): starts the worker, then fetches whatever art is not on the phone yet, two at a time and
-// not during Free Roam. Settings > Offline copy shows how far it is. Classic script, loaded after menus.js.
+// not during Free Roam. Settings > Offline copy shows how far it is. Classic script, loaded after settings.js.
 (function () {
   if (!('serviceWorker' in navigator) || !window.caches || !location.protocol.startsWith('http')) return;
   const row = document.createElement('div'); row.className = 'trow';

@@ -1,4 +1,4 @@
-// Costume profiles and lines: one record per costume id (the four playable heroes use their rig id). Read by the Profile and Line tabs (js/menus/herosel.js).
+// Costume profiles and lines: one record per costume id (the four playable heroes use their rig id). Read by the Profile and Line tabs (js/menus/heroview.js).
 // world = the universe (LORE 1, Worlds); ht = head to feet (sizes the hero, js/menus/stature.js), with any ears or horns in brackets; intro = the quote on top; aff = affiliation / position; cher = what I cherish; rum = two rumors; lines = any number.
 // All 32 costumes are written [DRAFT]. '' shows as "Not written yet."
 // Classic script, loaded after js/data/roster.js.

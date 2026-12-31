@@ -77,9 +77,9 @@
 .hpf #hWq { flex:none; width:1.35em; height:1.35em; padding:0; border:0; border-radius:50%; background:#d9d7d2; color:#23252c; font:inherit; font-size:.85em; font-weight:700; line-height:1; cursor:pointer; }
 .hln button { display:flex; align-items:center; gap:.7em; width:100%; padding:.65em 0; border:0; border-bottom:.08em solid #fff2; background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
 .hln svg { flex:none; width:2em; height:2em; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.6; } .hln .tri { fill:currentColor; stroke:none; } .hln button.on svg { opacity:1; }
-#hCos > * { flex:none; } #p-hero[data-ph="1"] #hCos { bottom:.8em; }
+#hCos > * { flex:none; }
 /* Costume tab: the skill icons are one row of round chips (the card names the skill); the card scrolls on its own and stops above the Upgrade button */
-#hCos { overflow:hidden; bottom:5em; } #p-hero[data-ph="1"] #hCos { bottom:.8em; }
+#hCos { overflow:hidden; bottom:5em; }
 #hCos > section.cbody { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#fff4 transparent; }
 .chd b { font-size:1.15em; }
 

@@ -1,5 +1,5 @@
 // Stats page (page p-hstats): Combat Power on top, every stat of the viewed hero down the left (total, gold gain over his base stats, ?), his domain, role, attack type and range on the right. Opened by the ? on the hero screen: openHeroStats().
-// Classic script, loaded after js/menus/growth.js and before js/menus/herosel.js.
+// Classic script, loaded after js/menus/growth.js and before js/menus/heroview.js.
 (function () {
   // Small line icons (24 x 24, drawn in the page text colour); a stat without one gets a dot.
   const ICON = {

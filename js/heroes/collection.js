@@ -21,7 +21,7 @@ const COLL_GROUPS = [                                             // lore groups
   { name: 'The Missing Ledgers', ids: ['ranger2', 'dark_oracle3'], stat: 'mp' },
 ];
 const collHeroes = () => HEROES.filter(h => !h.legacy);
-const collCos = h => typeof costumesOf === 'function' ? costumesOf(h) : [{ id: h.spr, n: h.name }];      // js/data/roster.js loads later
+const collCos = h => typeof costumesOf === 'function' ? costumesOf(h).filter(c => usable(h, c)) : [{ id: h.spr, n: h.name }];      // js/data/roster.js loads later
 const collHeroStat = h => h.base.mp ? 'mp' : 'atk';
 const collGearStat = id => COLL_MAGIC.includes(GEAR[id].base || id) ? 'mp' : 'atk';
 const collGearVal = (r, u) => COLL_GSTEP[u] * (r + 1);
@@ -36,7 +36,7 @@ function collScan() {          // records everything owned now
   for (const h of collHeroes()) {
     c.hero[h.id] = 1;
     const rank = (((S.up || {})[h.id] || {}).ab || {}).b || 0;
-    for (const [i, x] of collCos(h).entries()) for (const l in COLL_COS) if (rank >= +l && (!i || owns(h, i))) c.cos[h.id + ':' + x.id + ':' + l] = 1;
+    for (const x of collCos(h)) for (const l in COLL_COS) if (rank >= +l && (x === collCos(h)[0] || !x.draw || owns(h, costumesOf(h).indexOf(x)))) c.cos[h.id + ':' + x.id + ':' + l] = 1;
   }
   if (S.gear) { (S.gear.bag || []).forEach(add); Object.values(S.gear.eq || {}).forEach(e => Object.values(e).forEach(add)); }
   for (const s of S.loot || []) { const f = LOOT[s.id]; if (f?.kind === 'keep') c.keep[s.id] = 1; }
@@ -48,7 +48,7 @@ function collSum() {          // what the collection alone gives, before the cap
   for (const key in c.gear) { const [id, r, u] = key.split(':'); if (GEAR[id]) t[collGearStat(id)] += collGearVal(+r, +u); }
   for (const h of collHeroes()) if (c.hero[h.id]) t[collHeroStat(h)] += COLL_CHAR;
   for (const g of COLL_GROUPS) if (g.ids.every(id => c.hero[id])) t[g.stat] += COLL_GROUP(g.ids.length);
-  for (const key in c.cos) { const [id, , l] = key.split(':'), h = collHeroes().find(x => x.id === id); if (h) t[collHeroStat(h)] += COLL_COS[l]; }
+  for (const key in c.cos) { const [id, cid, l] = key.split(':'), h = collHeroes().find(x => x.id === id); if (h && collCos(h).some(x => x.id === cid)) t[collHeroStat(h)] += COLL_COS[l]; }
   t.hp = Object.keys(c.keep).length * COLL_KEEP + RECIPES.filter(x => c.rec[x.id]).length * COLL_RECIPE;
   return t;
 }

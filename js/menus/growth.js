@@ -1,7 +1,7 @@
 // Page p-upgrade, two screens: Growth ('lv', level only, mushrooms: js/menus/mushroom.js) and the costume upgrades with a left rail: Potential ('pot', js/heroes/potential.js), Mastery ('mst', js/heroes/mastery.js) and the ability ('ab').
 // Opened from the hero screen with openGrowth(page, key).
 // Buying and switching live in js/core/ui.js (renderUp); it calls growthDraw(h) at its end and this file only lays the page out.
-// Classic script, loaded after js/menus/charmenu.js and before js/menus/herosel.js.
+// Classic script, loaded after js/menus/charmenu.js and before js/menus/heroview.js.
 (function () {
   let pg = 'lv';                                   // sub page (lv level, pot, mst, ab ability)
   let fq = { y: 0, b: 0, r: 0 }, ft = 'y', fh = null;   // mushrooms to feed per tier, the selected tier, the hero they are for

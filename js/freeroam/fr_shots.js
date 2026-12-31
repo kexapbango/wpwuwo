@@ -188,7 +188,7 @@
         }
         ctx.restore();
     }
-    // arrows, knives and orbs, each at its lane depth: freeroam.js sorts them with the characters
+    // arrows, knives and orbs, each at its lane depth: fr_draw.js sorts them with the characters
     const items = (ctx, camX, H) => [...stuck.map(s => ({ y: s.y, fn: () => drawStuck(ctx, s, camX, H) })), ...shots.map(pr => ({ y: pr.y, fn: () => drawShot(ctx, pr, camX, H) }))];
     // what belongs to the hand that made it (muzzle flash, slash, thrust): over everyone
     function draw(ctx, camX, H) {

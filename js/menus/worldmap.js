@@ -1,7 +1,7 @@
 // World Map (LORE 2, Regions): opened from the World Map tile of Collection through the hidden tab #tWmap (page p-wmap).
 // The map shows a glowing banner per region. A tap zooms in on the region and slides in a panel with two tabs, Information and Heroes. Back closes the region, then the map (back to Collection; the hook is `wmapBack`, called by mainmenu.js).
 // Every hero is listed, owned or not. Original world only. Each region is one spot; smaller places come later.
-// To add a region: an entry in WREGIONS (x, y = its place on the map in %) and, for heroes, its id in REGION of js/menus/lobby.js (the key is `rid`).
+// To add a region: an entry in WREGIONS (x, y = its place on the map in %) and, for heroes, `region` in js/data/heroes.js (the key is `rid`).
 // Classic script, loaded after js/menus/collpage.js.
 (function () {
   const WREGIONS = [      // id, name, rid (the region key of js/menus/lobby.js, '' = no hero), x, y (% of the map), information text [DRAFT]
