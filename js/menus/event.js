@@ -3,7 +3,7 @@
 // A day you miss is not lost: the next gift waits. The event ends 40 days after it began; unclaimed gifts are gone then. Gifts are placeholders (GIFTS).
 // Classic script, loaded after js/menus/reward.js. EVENTS is a list so more events (eventmission.js adds the Event Mission; the Exchange Event is next) can be added as { id, kind, name, cls, style, cur(), left(), dot(), tag, draw(el), click(e) } (cls = extra class, style = inline CSS variables, both for the banner and the panel; cur() = html of the currency pill at the page's top right, optional).
 (function () {
-  const LEN = 40, ART = { coins: 'assets/items/genericItem_color_159.png', junk: 'assets/items/scrap.png', cookie: 'assets/items/fortune_cookie.svg', y: MUSH.y.icon, b: MUSH.b.icon, r: MUSH.r.icon, etok: 'assets/items/event_token.svg', soul: 'assets/items/golden_soul.svg' };
+  const LEN = 40, ART = { coins: 'assets/items/goods/genericItem_color_159.png', junk: 'assets/items/goods/scrap.png', cookie: 'assets/items/goods/fortune_cookie.svg', y: MUSH.y.icon, b: MUSH.b.icon, r: MUSH.r.icon, etok: 'assets/items/goods/event_token.svg', soul: 'assets/items/goods/golden_soul.svg' };
   const NAME = { coins: 'Coins', junk: 'Scrap', cookie: 'Fortune Cookie', y: MUSH.y.name, b: MUSH.b.name, r: MUSH.r.name, etok: 'Event Token', soul: 'Golden Soul' }, RAR = { coins: 1, junk: 1, cookie: 3, y: 1, b: 2, r: 3, etok: 2, soul: 4 };
   const G = (k, n) => ({ k, n });
   const GIFTS = [G('coins', 500), G('junk', 100), G('y', 10), G('coins', 1000), G('b', 2), G('cookie', 1),

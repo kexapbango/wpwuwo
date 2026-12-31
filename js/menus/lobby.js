@@ -8,10 +8,10 @@
   const artAt = (h, c) => portrait(cosArt(h, costumesOf(h)[Math.min(c || 0, costumesOf(h).length - 1)]));
   const spec = v => { const h = v && find(v.h); return h && owns(h, v.c || 0) ? { h, c: v.c || 0 } : null; };
   const same = (a, b) => a && b && a.h.id === b.h.id && a.c === b.c;
-  const WEBP = ['village', 'academy', 'desert', 'highcliff', 'grove', 'thunder', 'shrine', 'castle', 'cave'];      // regions with the user's own region_<name>.webp in assets/ui: it is used instead of the drawn .svg
+  const WEBP = ['village', 'academy', 'desert', 'highcliff', 'grove', 'thunder', 'shrine', 'castle', 'cave'];      // regions with the user's own region_<name>.webp in assets/ui/regions: it is used instead of the drawn .svg
   const REGIONS = { village: 'Meadow Road', academy: 'Glass Spire', desert: 'Sun Road', highcliff: 'Highcliff', grove: 'Overgrown Grove', thunder: 'Thunder Country', shrine: 'Foxnip Shrine', castle: 'Dark Castle', cave: "Predator's Cave" };
   const HALLSRC = 'assets/ui/lobby_hall.svg';
-  const regionSrc = r => `assets/ui/region_${r}.${WEBP.includes(r) ? 'webp' : 'svg'}?v=${VER}`;
+  const regionSrc = r => `assets/ui/regions/region_${r}.${WEBP.includes(r) ? 'webp' : 'svg'}?v=${VER}`;
   const regionsOwned = () => Object.keys(REGIONS).filter(r => allHeroes().some(h => h.region === r && heroOwned(h)));
   const bgKeys = () => ['hall', ...regionsOwned()];      // the backdrops you can pick: the hall and the regions of owned heroes
   const bgName = k => k === 'hall' ? 'Hall' : REGIONS[k] || k;

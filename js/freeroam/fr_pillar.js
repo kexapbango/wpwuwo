@@ -53,7 +53,7 @@
     const items = (ctx, camX, VH, H) => list.map(a => ({ y: a.y - 1e-3, fn: () => draw(ctx, a, camX, VH, H) }));
     const clear = () => { list.length = 0; };
 
-    return { cast, update, items, clear, sheets: img, list };
+    return { cast, update, items, clear, sheets: img, list, net: FRSync.plain(list, ['x', 'y', 't']) };
   }
 
   window.FRPillar = { create, RULE };

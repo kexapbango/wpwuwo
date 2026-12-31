@@ -10,7 +10,7 @@
   const LINE = 'Oho, I can feel it! Right here, right now, a fine piece is about to be born!';      // [placeholder]
   let pick = null, qty = 1, fil = '', low = false, top = 0;      // pick = { id, r } on the item page; low = lowest rarity first
   const HAMMER = '<svg class="cfh" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 2l8.500 8.500-3.500 3.500-2.600-2.600L6 21.300 2.700 18l9.900-9.900L10 5.500z"/></svg>';
-  const mat = k => `assets/items/${k}.svg?v=${VER}`;
+  const mat = k => `assets/items/goods/${k}.svg?v=${VER}`;
   const have = k => S[k] || 0;
   const letter = r => `<b class="cfr" style="color:${gearRar(r).color}">${gearRar(r).name[0]}</b>`;
   const uniq = a => [...new Set(a)];

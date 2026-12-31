@@ -102,7 +102,7 @@
   // a hero's own sword turns pink after his skill
   function enhWeapon(def, wp, f) {
     if (!(wp && wp.swap && def.enhSword && f.enhT > 0) || heroHeld(def).it) return wp;
-    const im = wgImg(def.enhSword);
+    const im = woImg(def.enhSword);
     return im.complete && im.naturalWidth ? Object.assign({}, wp, { img: im }) : wp;
   }
 

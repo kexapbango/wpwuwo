@@ -8,7 +8,7 @@ const UP_COST = { core: { base: 15, grow: 1.10 }, ab: { base: 100, grow: 2, off:
 // hero level, the same curve for every hero; stored as levels ABOVE 1. HP = base x (level + 5) / 6; ATK and Magic Power = base x (level + 10) / 11
 const LV_MAX = 100;
 // Hero level is EXP (6q): S.up[id].lv = { b: levels above 1, u: the same, x: EXP toward the next level }. Mushrooms (S.mush) are the only EXP source; xp = EXP each, price = coins in the Shop [DRAFT placeholders]
-const MUSH = { y: { name: 'Yellow Mushroom', icon: 'assets/items/mush_y.webp', xp: 20 }, b: { name: 'Blue Mushroom', icon: 'assets/items/mush_b.webp', xp: 100 }, r: { name: 'King Mushroom', icon: 'assets/items/mush_r.webp', xp: 500 } };
+const MUSH = { y: { name: 'Yellow Mushroom', icon: 'assets/items/goods/mush_y.webp', xp: 20 }, b: { name: 'Blue Mushroom', icon: 'assets/items/goods/mush_b.webp', xp: 100 }, r: { name: 'King Mushroom', icon: 'assets/items/goods/mush_r.webp', xp: 500 } };
 // Shop goods [DRAFT placeholder prices and limits]. kind says how the item is shown and given (ITEM in js/menus/shop.js; add a kind there for each new sort of good). price is for ONE item. cap = how many can be bought per period (null = no limit); per = 'day' | 'week' | 'month' | 'never' (the real calendar of the device; 'never' = the cap is for good).
 const SHOP = [{ id: 'mush_y', kind: 'mush', k: 'y', price: 20, per: 'day', cap: 50 }, { id: 'mush_b', kind: 'mush', k: 'b', price: 100, per: 'week', cap: 20 }, { id: 'mush_r', kind: 'mush', k: 'r', price: 500, per: 'month', cap: 5 },
   { id: 'ore', kind: 'res', k: 'ore', price: 20 },
@@ -45,7 +45,7 @@ const UP_SPECIAL = {
 };
 
 // hero abilities (Character special): a button skill plus passives (d: button first, then `Passive:` lines), ranks 0 to 5 (rank 0 does nothing). f(p, r) writes the rank's numbers into the stats
-const abilPic = (ab, rank) => `assets/ui/abil_${ab}${rank >= 5 ? '_5' : ''}.png?v=${VER}`;      // a hero ability's icon; rank 5 (the top) has its own art
+const abilPic = (ab, rank) => `assets/ui/abilities/abil_${ab}${rank >= 5 ? '_5' : ''}.png?v=${VER}`;      // a hero ability's icon; rank 5 (the top) has its own art
 const UP_ABILITY = {
   // r5 = the extra the top rank adds, shown on every hero's ability row (Step 4d-4a). Rank 0 does nothing.
   eagleEye: { name: 'Eagle Eye', max: 5, f: (p, r) => p.eagle = { n: r >= 5 ? 2 : 3, mul: .10 * r },

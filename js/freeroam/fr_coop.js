@@ -2,13 +2,13 @@
 // The room is fr_net.js, the state is fr_sync.js. Loaded before freeroam.js.
 (function () {
   function create(env) {
-  const { p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, waves, lists, root, hud, setText, heroHud, parry, facesEnemy, readInput, teamSheets, readySheets, getHeroDef, playerName,
+  const { p, ally, fr, targets, effects, waves, lists, root, hud, setText, heroHud, parry, facesEnemy, readInput, teamSheets, readySheets, getHeroDef, playerName,
     btnAtk, btnSkill, btnDash, cmdEl, infoEl, hpFill, cdSkillEl, cdDashEl, dotsEl, comboEl, WORLD_LEN, LANE_TOP, LANE_BOT, MOVE_SPEED_X } = env;
 
   // co-op, the friend's screen (js/freeroam/fr_sync.js): it shows the host's fight and takes no input
   let guest = null, sentAt = 0, myHello = '';      // guest = { team, sheets, x, y } while watching
   const sync = FRSync.create({
-    p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, waves, lists,
+    p, ally, fr, targets, waves, effects,
     screen: env.screen,
     walk: { x: MOVE_SPEED_X, top: LANE_TOP, bot: LANE_BOT, len: WORLD_LEN },
     echo: () => friend && !friend.away ? [friend.n || 0, Math.round(performance.now() - friend.at), ally.fight.haste(), env.VH()] : null,

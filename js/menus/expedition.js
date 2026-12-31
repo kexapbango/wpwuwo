@@ -28,7 +28,7 @@ const expName = g => GEAR[g.id].name + ' (' + gearRar(g.r).name + ')';
 const expPct = v => Math.round(v * 10) / 10 + '%';
 function expPoolHtml() {          // what a trip can bring, from the same numbers it rolls with
   const pool = gearDropPool(), each = expPct(100 / pool.length), sum = GEAR_DROP.reduce((a, b) => a + b, 0);
-  const mats = Object.entries(T.EXP_MATS).map(([k, [lo, hi]]) => `<span><img src="assets/items/${k}.svg?v=${VER}" alt="">${EXP_MATN[k]} ${lo}-${hi}</span>`).join('');
+  const mats = Object.entries(T.EXP_MATS).map(([k, [lo, hi]]) => `<span><img src="assets/items/goods/${k}.svg?v=${VER}" alt="">${EXP_MATN[k]} ${lo}-${hi}</span>`).join('');
   const rar = GEAR_DROP.map((w, r) => `<span style="color:${gearRar(r).color}">${gearRar(r).name} ${expPct(100 * w / sum)}</span>`).join('');
   const items = GSLOTS.map(sl => { const ids = pool.filter(id => GEAR[id].slot === sl);
     return `<h4>${GSLOT_NAME[sl]}</h4><div class="xpg">${ids.map(id => `<figure><img src="${gearIcon(id, 0)}?v=${VER}" alt=""><figcaption>${GEAR[id].name}<b>${each}</b></figcaption></figure>`).join('')}</div>`; }).join('');

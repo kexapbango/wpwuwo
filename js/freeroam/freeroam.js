@@ -905,8 +905,17 @@
     lookAhead += (look - lookAhead) * Math.min(1, dt * 3.5);
     camX += (Math.max(0, Math.min(Math.max(0, WORLD_LEN - VW), me.x + lookAhead - VW * 0.5)) - camX) * Math.min(1, dt * 8.5);
   }
-  const coop = FRCoop.create({ p, ally, fr, targets, fx, allyFx, pillars, bursts, crows, root, hud, setText, heroHud, parry, facesEnemy, readInput, teamSheets, readySheets, getHeroDef, playerName, follow,
-    waves: { pack: () => waves.pack(), apply: v => waves.apply(v) }, lists: { dust, ghosts, slashes, floats, bolts, foeArrows, foeOrbs },
+  // what is drawn and must also show on the friend's screen: a new effect gets its line here and packs itself
+  const effects = {
+    fx: fx.net(0), allyFx: allyFx.net(1), pillars: pillars.net, bursts: bursts.net, crows: crows.net, foeArrows: foes.net.arrows, foeOrbs: foes.net.orbs,
+    dust: FRSync.plain(dust, ['x', 'yNorm', 'vx', 'vy', 'r', 't', 'dur', 'color'], (d, dt) => { d.x += d.vx * dt; }),
+    ghosts: FRSync.plain(ghosts, ['x', 'y', 'z', 'facing', 'anim', 'animT', 'loop', 't', 'dur']),
+    slashes: FRSync.plain(slashes, ['x', 'y', 'dir', 'radius', 'skill', 't', 'dur']),
+    floats: FRSync.plain(floats, ['x', 'yNorm', 'text', 'color', 'big', 't', 'dur']),
+    bolts: FRSync.plain(bolts, ['x', 'y', 'kind', 't']),
+  };
+  const coop = FRCoop.create({ effects, p, ally, fr, targets, root, hud, setText, heroHud, parry, facesEnemy, readInput, teamSheets, readySheets, getHeroDef, playerName, follow,
+    waves: { pack: () => waves.pack(), apply: v => waves.apply(v) }, lists: { dust, ghosts },
     btnAtk, btnSkill, btnDash, cmdEl, infoEl, hpFill, cdSkillEl, cdDashEl, dotsEl, comboEl, WORLD_LEN, LANE_TOP, LANE_BOT, MOVE_SPEED_X,
     input: () => input,
     screen: () => ({ shakeT, shakeAmp, combo }), setScreen: s => { ({ shakeT, shakeAmp, combo } = s); },

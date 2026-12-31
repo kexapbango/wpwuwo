@@ -109,7 +109,7 @@
   }
   const pulse = t => .8 + .2 * Math.sin(t * Math.PI * 10);      // 5 pulses a second
   function drawFoeOrb(o) {
-      const s = FOE_ORB.size, fade = Math.max(0, Math.min(1, (FOE_ORB.range - o.d) / (FOE_ORB.range * .15)));      // fades out at the end, as hers did
+      const s = FOE_ORB.size, fade = Math.max(0, Math.min(1, (FOE_ORB.range - o.d) / (FOE_ORB.range * .15)));      // fades out at the end, as the Oracle’s did
       ctx.save(); ctx.translate(o.x - camX, o.y * VH - FOE_ORB.hand * o.sc); ctx.rotate(o.t * 14 * o.dir);
       const glow = glowOf(orbPic, 64, 64), k = s / 64;
       if (glow) { ctx.globalAlpha = fade * pulse(o.t); ctx.drawImage(glow, -72 * k, -72 * k, 144 * k, 144 * k); }
@@ -238,7 +238,10 @@
       for (let i = targets.length - 1; i >= 0; i--) if (keyOf(targets[i]) === key) { targets[i].dead = true; targets.splice(i, 1); GROUP_DEFS.splice(i, 1); break; }
     }
   }
-  return { look, react, strike, lagOf, parry, foeShoot, foeArrowStep, foeOrbStep, foeArrows, foeOrbs, drawFoeArrow, drawFoeOrb, drawTarget, spare, sctx, keyOf, count, addFoe };
+  // for the friend's screen: they fly on between two messages
+  const fly = speed => (a, dt) => { a.x += a.dir * speed * dt; a.d += speed * dt; };
+  const net = { arrows: FRSync.plain(foeArrows, ['x', 'y', 'dir', 'd', 'sc', 'path'], fly(FOE_ARROW.speed)), orbs: FRSync.plain(foeOrbs, ['x', 'y', 'dir', 'd', 't', 'sc'], fly(FOE_ORB.speed)) };
+  return { net, look, react, strike, lagOf, parry, foeShoot, foeArrowStep, foeOrbStep, foeArrows, foeOrbs, drawFoeArrow, drawFoeOrb, drawTarget, spare, sctx, keyOf, count, addFoe };
   }
   window.FRFoes = { ENEMY_DEFS, DUMMY_DEFS, GROUP_DEFS, MODES, goblin, make, create };
 })();

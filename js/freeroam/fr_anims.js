@@ -13,6 +13,6 @@
     if (!RIGS[id] || !RIGS.ranger1) continue;
     if (!RIGS[id].anims.slide) Rig.retarget("ranger1", "slide", id, "slide", {});
   }
-  // the Satyr caster swings his stick as the Oracle swings her staff; hold = the angle that leaves it pointing forward
+  // the Satyr caster swings his stick as the Oracle swings a staff; hold = the angle that leaves it pointing forward
   if (RIGS.satyr1 && RIGS.dark_oracle3) Rig.retarget("dark_oracle3", "attack", "satyr1", "orbcast", { hide: ["SlashFX"], weapon: "Sword", hold: 0 });
 })();

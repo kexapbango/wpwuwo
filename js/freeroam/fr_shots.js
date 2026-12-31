@@ -227,8 +227,34 @@
     // an enemy arrow flies the hero's arrow path: h0 = bow height, aim = distance to the hero ahead (0 = none)
     const loft = (h0, aim, range, sc) => { const u = (aim || FRAttacks.SHOT.arrow.range) / FRAttacks.SHOT.arrow.range; return { kind: 'arrow', h0, aim, range, rise: aim ? ARC * sc * u * u : 0, full: true }; };
 
-    return { sheets: { blade: Object.values(BLADE), lance: Object.values(LIMG), spear: [SPEAR] }, cancel, loft, height, later, charge, fire, thrust, slash, update, draw, items, clear, shots, stuck, thrusts, slashes, flashes };
+
+    // for the friend's screen (fr_sync.js): owner 0 = your shots, 1 = the companion's
+    const SENT = ['kind', 'x', 'y', 'z', 'd', 't', 'dir', 'sc', 'range', 'speed', 'rise', 'aim', 'h0', 'full'];
+    const refill = (list, items) => { list.length = 0; list.push(...items); };
+    const pack = (owner, { who }) => ({
+      s: shots.map(s => [...SENT.map(k => s[k]), !!s.shot.charged, !!s.shot.free, !!s.homing, owner]),
+      k: stuck.map(s => [s.kind, s.sc, s.x, s.y, s.ang, s.t, s.dur, owner]),
+      f: flashes.map(s => [s.kind, who(s.who), s.x, s.y, s.z, s.dir, s.sc, s.t, s.dur]),
+      t: thrusts.map(s => [who(s.who), s.dir, s.sc, s.reach, s.crit, s.t]),
+      l: slashes.map(s => [who(s.who), s.dir, s.sc, s.kind, s.t, s.dur]),
+    });
+    function apply(d, { body, hero }) {
+      const thrown = i => { const def = hero(i); return def.proj === 'knife' ? heroThrown(def) : null; };
+      refill(shots, d.s.map(v => { const s = Object.fromEntries(SENT.map((k, i) => [k, v[i]])), [charged, free, homing, o] = v.slice(SENT.length); return Object.assign(s, { shot: { charged, free }, homing, th: thrown(o) }); }));
+      refill(stuck, d.k.map(([kind, sc, x, y, ang, t, dur, o]) => ({ kind, sc, x, y, ang, t, dur, th: thrown(o) })));
+      refill(flashes, d.f.map(([kind, w, x, y, z, dir, sc, t, dur]) => ({ kind, who: w < 0 ? null : body(w), x, y, z, dir, sc, t, dur })));
+      refill(thrusts, d.t.map(([w, dir, sc, reach, crit, t]) => ({ who: body(w), dir, sc, reach, crit, t })));
+      refill(slashes, d.l.map(([w, dir, sc, kind, t, dur]) => ({ who: body(w), dir, sc, kind, t, dur })));
+    }
+
+    function step(dt) {
+      for (const s of shots) { s.t += dt; s.d += s.speed * dt; s.x += s.dir * s.speed * dt; s.z = height(s, s.d); }
+      for (const list of [stuck, thrusts, slashes, flashes]) for (const s of list) s.t += dt;
+    }
+    const net = owner => ({ pack: env => pack(owner, env), apply, step });
+
+    return { net, sheets: { blade: Object.values(BLADE), lance: Object.values(LIMG), spear: [SPEAR] }, cancel, loft, height, later, charge, fire, thrust, slash, update, draw, items, clear, shots, stuck, thrusts, slashes, flashes };
   }
 
-  window.FRShots = { create };
+  window.FRShots = { SLASHES: Object.keys(SLASH), create };
 })();

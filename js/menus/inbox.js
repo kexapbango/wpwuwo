@@ -7,7 +7,7 @@
   const CLOCK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>';
   const GIFT = '<svg viewBox="0 0 24 24"><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7C10 4 7 4 7 6s3 1 5 1zm0 0c2-3 5-3 5-1s-3 1-5 1z"/></svg>';
   const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  const RW = { coins: ['Coins', 'assets/items/genericItem_color_159.png'], junk: ['Scrap', 'assets/items/scrap.png'], cookie: ['Fortune Cookie', 'assets/items/fortune_cookie.svg'] };
+  const RW = { coins: ['Coins', 'assets/items/goods/genericItem_color_159.png'], junk: ['Scrap', 'assets/items/goods/scrap.png'], cookie: ['Fortune Cookie', 'assets/items/goods/fortune_cookie.svg'] };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ymd = t => { const d = new Date(t); return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0'); };
   let mTab = 'box', mOpen = null, nOpen = null;

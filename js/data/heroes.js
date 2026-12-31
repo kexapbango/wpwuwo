@@ -51,21 +51,25 @@ const STATS = [
 // A costume after the first is not playable until it has its own rig and skill (then: playable: true on the costume).
 const ROSTER = [
   { id:'ranger1',  role:'ranger',   atkIcon: 'atk_archer', fxColor: '#f2bd6b', name:'Forest Archer', spr:'ranger1', dom:['mech'], ranged:true,  proj:'arrow', info:'Ranged · bow',            fams:['bow'], base:{ maxhp:57.5, atk:22.8, def:0, mdef:0, crit:.10 }, sp:['critDmg', 'pierce', 'opening'], ab:'eagleEye', companion: true,
+    attune: [['atk', 3, 5], ['crit', 1.5, 2], ['critDmg', 1.5, 3]],      // Attuned Stat [DRAFT] (heroes/potential.js)
     playable: true, hn: 'Rowan', ttl: 'Edge of the Meadow', stars: 3, region: 'village', body: [9, 99, .40], held: { fam: 'bow', own: true } },
   { id:'ranger2',  role:'assassin', atkIcon: 'atk_scout', fxColor: '#f2bd6b', name:'Knife Scout',   spr:'ranger2', dom:['space'], atkAnim:'throw',  ranged:true,  proj:'knife', info:'Throw · dagger',            fams:['dagger'], base:{ critDmg:1.75, maxhp:101.2, atk:20.5, def:0, mdef:0, crit:.15, combo:.2, comboMax:1, dodge:.15 }, sp:['combo', 'crit', 'dodge'], ab:'shadowStep', companion: true,
+    attune: [['atk', 3, 5], ['critDmg', 2, 3], ['ddmg', 1, 2]],      // Attuned Stat [DRAFT] (heroes/potential.js)
     playable: true, hn: 'Kestrel', ttl: 'Quiet Knife', stars: 3, region: 'village', body: [10, 99.5, .58], held: { fam: 'dagger' } },
   { id:'ranger3',  role:'tank',     atkIcon: 'atk_warden', fxColor: '#f2bd6b', name:'Blade Warden',  spr:'ranger3', dom:['matter'], ranged:false, shield:false,   info:'Melee · spear',           fams:['spear'], base:{ critDmg:1.5, maxhp:223.4, atk:7.5, def:.2, mdef:.2, block:.1, threat:2.5, guard:.3 }, sp:['block', 'lastStand', 'secondWind'], ab:'ironResolve', companion: true,
-    playable: true, hn: 'Bram', ttl: 'Warden of the Gate', stars: 3, region: 'village', body: [5, 99, .49], held: { fam: 'spear', pic: 'assets/weapons/ghost_spear.png' } },
+    attune: [['maxhp', 4, 7], ['def', 2, 3]],      // Attuned Stat [DRAFT] (heroes/potential.js)
+    playable: true, hn: 'Bram', ttl: 'Warden of the Gate', stars: 3, region: 'village', body: [5, 99, .49], held: { fam: 'spear', pic: 'assets/weapons/original/ranger3.png' } },
   {
     id: 'dark_oracle3', role: 'mage', atkIcon: 'atk_oracle', fxColor: '#ffe3a3', name: '3rd Oracle', spr: 'dark_oracle3', dom: ['em'],
     atkAnim: 'attack', ranged: true, proj: 'default_orb', lance: true, info: 'Ranged · staff', fams: ['staff'],
     base: { mp:32, critDmg: 1.75, maxhp:88.17, def:0, mdef:0 }, sp: ['magicPierce', 'spellDrain', 'skillDmg'], ab: 'smite', companion: true,
-    playable: true, hn: 'Mirel', ttl: 'Third of the Oracles', stars: 5, region: 'academy', body: [2, 99.5, .55],
+    attune: [['atk', 4, 7], ['ddmg', 2, 3]],      // Attuned Stat [DRAFT] (heroes/potential.js)
+    playable: true, hn: 'Mirel', ttl: 'Third of the Oracles', stars: 5, region: 'academy', body: [2, 99.5, .55], held: { fam: 'staff', own: true },
   },
   {      // Corvin (GAME_DESIGN 2): the first costume is owned from the start, `draw` costumes come from the Draw; `art` = the portrait of a costume
     id: 'ph_raven', role: 'assassin', atkIcon: 'atk_corvin', enhAtkIcon: 'atk_corvin_enh', fxColor: '#a98bff', enhFxColor: '#ff5f82', name: 'Carrion Cloak', spr: 'ph_raven', dom: ['bio'],
     ranged: false, info: 'Melee · sword', fams: ['sword'], slashFx: 'void', ab: 'voidPillar', enhSword: 'assets/fx/sword_void_enhanced.png',
-    costumes: [{ id: 'raven', n: 'Carrion Cloak', art: 'ph_raven', stars: 5 }, { id: 'raven2', n: 'Night Auditor', art: 'ph_raven2', draw: true, stars: 3, body: [2, 98, .555] }],
+    costumes: [{ id: 'raven', n: 'Carrion Cloak', art: 'ph_raven', stars: 5, attune: [['atk', 3, 5], ['ddmg', 2, 3], ['crit', 1, 2]] }, { id: 'raven2', n: 'Night Auditor', art: 'ph_raven2', draw: true, stars: 3, body: [2, 98, .555] }],
     base: { atk: 23, critDmg: 1.75, def:0, mdef:0 }, sp: ['searVoid', 'devour', 'prey'], companion: true,
     playable: true, hn: 'Corvin', ttl: 'Lord of the Dark Castle', region: 'castle', body: [2, 99, .555], held: { fam: 'sword', own: true },
   },
@@ -75,7 +79,7 @@ const ROSTER = [
     playable: true, companion: true,
     hn: 'Mimic', ttl: 'Born of the Swamp', stars: 4, region: 'marsh',      // hero name, title, stars of costume 1, home region
     body: [5, 98.5, .48],                                                  // height chart (js/menus/stature.js)
-    held: { fam: 'sword', own: true },                                     // empty weapon slot (js/heroes/weapons.js): his own spiked bat
+    held: { fam: 'sword', own: true },                                     // original weapon (js/heroes/weapons.js): his own spiked bat
   },
   { id: 'ph_gmd', playable: false, hn: 'Zahira', ttl: 'Dancer of Mirages', name: 'Golden Mirage Dancer', role: 'support', dom: ['em','space'], mag: false, region: 'desert',
     spr: 'ph_gmd', info: '', fams: [], base: {}, sp: [], ab: null,

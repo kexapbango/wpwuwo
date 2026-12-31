@@ -13,7 +13,7 @@
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const art = e => portrait(cosArt(e.h, e.c)), key = e => e.h.id + ':' + e.c.id;
-  const pic = f => `<img src="assets/items/${f}?v=${VER}" alt="">`;
+  const pic = f => `<img src="assets/items/goods/${f}?v=${VER}" alt="">`;
   const stars = n => '★'.repeat(n);
   const num = n => n.toLocaleString('en-US');
   const pg = document.createElement('div'); pg.className = 'page drw'; pg.id = 'p-draw'; $('p-shop').before(pg);
@@ -112,7 +112,7 @@
     const isKey = x => x.nw && x.e.r === 5;      // a new 5-star is never skipped
     const later = () => { stop(); if (auto) tm = setTimeout(() => nxt(), i < 0 ? 900 : 1900); };
     function row() {
-      r.innerHTML = `<div class="stg"><div class="frow">${res.map(({ e }, j) => `<div class="fd s${e.r}" style="--i:${j}"><u class="bm"></u><b class="dm"><img src="assets/items/fortune_cookie.svg?v=${VER}" alt=""></b></div>`).join('')}</div><p class="rtap">Tap to reveal</p></div>${tools()}`;
+      r.innerHTML = `<div class="stg"><div class="frow">${res.map(({ e }, j) => `<div class="fd s${e.r}" style="--i:${j}"><u class="bm"></u><b class="dm"><img src="assets/items/goods/fortune_cookie.svg?v=${VER}" alt=""></b></div>`).join('')}</div><p class="rtap">Tap to reveal</p></div>${tools()}`;
       SFX('select_001'); wire(); later();
     }
     const tools = () => `<div class="rtop"><button class="ricon${auto ? ' on' : ''}" id="rAuto" aria-label="Auto">${ICON.auto}</button><button class="ricon" id="rSkip" aria-label="Skip">${ICON.skip}</button></div>`;

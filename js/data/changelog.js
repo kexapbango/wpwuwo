@@ -1,6 +1,11 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '14t', lines: ['Behind the scenes: two unused pieces of code are removed. Nothing changes in play.'] },
+  { v: '14s', lines: ['Behind the scenes: picture folders are tidied. Nothing changes in play.'] },
+  { v: '14r', lines: ['Mirel now holds the staff at all times, like the other heroes.'] },
+  { v: '14q', lines: ['Kestrel is a man in the story text. Mirel’s text no longer uses a pronoun.'] },
+  { v: '14p', lines: ['Behind the scenes: more code tidying. Nothing changes in play. For two players, both phones need this version.'] },
   { v: '14o', lines: ['Behind the scenes: the Free Roam code is split into smaller files. Nothing changes in play.'] },
   { v: '14n', lines: ['Behind the scenes: your code and the companion’s now share more. Nothing changes in play.'] },
   { v: '14m', lines: ['Fixed: your hero falling no longer cancels the companion’s attack.'] },
@@ -59,7 +64,7 @@ const CHANGELOG = [
     'Corvin’s skill, Void Pillar, drags enemies in, hits them 10 times and slows them. His sword then turns pink for 5 s.',
     'Corvin burns enemies; 5 stacks stay until the next hit bursts them. He has Mastery and Void Pillar ranks.',
     'Free Roam: Blade Warden has Taunt, the Archer Rush and Knife Scout Shadow Step.',
-    'The 3rd Oracle is 5 stars. Her basic attack is a lance of light.',
+    'The 3rd Oracle is 5 stars. The basic attack is a lance of light.',
     'Smite strikes with a flash and rays, stays where it was cast and does half damage at the edge. Judgement does double damage.',
     'Free Roam: Blinded enemies stumble around and swing where they think you are.',
     'Free Roam: new enemy the Goblin Archer. Step up or down, or dash, to dodge his arrows.',

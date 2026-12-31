@@ -4,12 +4,12 @@
 (function () {
   const pg = $('p-shop'), grid = $('sGrid'), on = () => pg.classList.contains('on');
   // currencies and materials: [name, picture or colour, what it is for]. A colour = no art yet, drawn as a dot like in the Bag
-  const RES = { ore: ['Ore', 'assets/items/ore.svg', 'Used by Craft Gear.'], timber: ['Timber', 'assets/items/timber.svg', 'Used by Craft Gear.'],
+  const RES = { ore: ['Ore', 'assets/items/goods/ore.svg', 'Used by Craft Gear.'], timber: ['Timber', 'assets/items/goods/timber.svg', 'Used by Craft Gear.'],
     stoneN: [GSTONE.stoneN, '#9fb4c7', 'Upgrades Common and Rare gear.'], stoneS: [GSTONE.stoneS, '#f0b64a', 'Upgrades Epic and Legendary gear.'],
     frags: ['Reforge fragments', '#a8e6dd', GFRAG + ' make 1 Reforge Stone, at the next Legendary dismantle.'], reforge: [GSWAP.currency, '#6fd3c7', 'Swaps one small stat on gear.'],
-    shards: ['Aether Shards', '#c97bff', 'Needed for the +5 upgrade of a Legendary.'], junk: ['Scrap', 'assets/items/scrap.png', 'Pays for Draw.'],
-    cookie: ['Fortune Cookie', 'assets/items/fortune_cookie.svg', 'One cookie pays for one draw.'], soul: ['Golden Soul', 'assets/items/golden_soul.svg', 'No use yet.'],
-    etok: ['Event Token', 'assets/items/event_token.svg', 'Event currency.'] };
+    shards: ['Aether Shards', '#c97bff', 'Needed for the +5 upgrade of a Legendary.'], junk: ['Scrap', 'assets/items/goods/scrap.png', 'Pays for Draw.'],
+    cookie: ['Fortune Cookie', 'assets/items/goods/fortune_cookie.svg', 'One cookie pays for one draw.'], soul: ['Golden Soul', 'assets/items/goods/golden_soul.svg', 'No use yet.'],
+    etok: ['Event Token', 'assets/items/goods/event_token.svg', 'Event currency.'] };
   const dot = c => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="${c}"/></svg>`);
   const src = i => i.startsWith('data:') ? i : i + '?v=' + VER;
   const res = s => { const [name, art, info] = RES[s.k], q = s.n || 1; return { name: q > 1 ? `${name} x${q}` : name, icon: art[0] === '#' ? dot(art) : art, info, own: S[s.k] || 0, give: () => { S[s.k] = (S[s.k] || 0) + q; } }; };
@@ -28,7 +28,7 @@
   function draw() {
     const cards = SHOP.map(s => {
       const it = ITEM[s.kind](s), l = left(s), out = l === 0, poor = S.coins < s.price;
-      return `<div class="sc buy${out ? ' out off' : poor ? ' off' : ''}" data-id="${s.id}" role="button" aria-label="Buy ${it.name}"><div class="shg"><img src="${src(it.icon)}" alt=""><i class="shq" data-id="${s.id}" role="button" aria-label="Info"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg></i>${l === Infinity ? '' : `<b class="shn">${n(l)}</b>`}</div><h4 class="shname">${it.name}</h4><small class="shres">${s.cap == null ? '' : PER[s.per]}</small><div class="shp">${out ? 'Sold out' : `<img src="assets/items/genericItem_color_159.png?v=${VER}" alt=""><b>${n(s.price)}</b>`}</div></div>`;
+      return `<div class="sc buy${out ? ' out off' : poor ? ' off' : ''}" data-id="${s.id}" role="button" aria-label="Buy ${it.name}"><div class="shg"><img src="${src(it.icon)}" alt=""><i class="shq" data-id="${s.id}" role="button" aria-label="Info"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg></i>${l === Infinity ? '' : `<b class="shn">${n(l)}</b>`}</div><h4 class="shname">${it.name}</h4><small class="shres">${s.cap == null ? '' : PER[s.per]}</small><div class="shp">${out ? 'Sold out' : `<img src="assets/items/goods/genericItem_color_159.png?v=${VER}" alt=""><b>${n(s.price)}</b>`}</div></div>`;
     });
     grid.innerHTML = cards.join('') + '<div class="sc"></div>'.repeat(Math.max(0, 8 - cards.length));
     $('sSpeech').innerHTML = 'Welcome! Take a look around.';

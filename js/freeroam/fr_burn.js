@@ -46,6 +46,7 @@
     image('burn_void'); image('burst_void');
     return {
       list,
+      net: FRSync.plain(list, ['x', 'y', 't']),      // for the friend's screen (fr_sync.js)
       add: spot => list.push({ x: spot.x, y: spot.y, t: 0 }),
       update(dt) { for (let i = list.length - 1; i >= 0; i--) if ((list[i].t += dt) >= BURST.frames / BURST.fps) list.splice(i, 1); },
       // for the y-sorted draw list: just in front of the enemy it came from

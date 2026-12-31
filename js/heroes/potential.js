@@ -3,14 +3,8 @@
 // Nodes: p0-p3 permanent (white), s0-s9 bonding (diamond), g0-g2 locked (gold). The same links in every domain; only the drawing differs (POTLAY).
 const POTV = { atk: .125, maxhp: .15, def: .045, crit: .125 / 3, critDmg: .25, ddmg: .15 };      // one unit of each stat = equal worth
 const POT_PERM = .075;                                 // units a costume's bonding stats add up to; units of one permanent node
-// costume id: [stat, units, nodes]. Units add to 6, nodes to 10. The first stat is also the hero's permanent stat. [DRAFT]
-const POT = {
-  ranger1: [['atk', 3, 5], ['crit', 1.5, 2], ['critDmg', 1.5, 3]],
-  ranger2: [['atk', 3, 5], ['critDmg', 2, 3], ['ddmg', 1, 2]],
-  ranger3: [['maxhp', 4, 7], ['def', 2, 3]],
-  dark_oracle3: [['atk', 4, 7], ['ddmg', 2, 3]],
-  raven: [['atk', 3, 5], ['ddmg', 2, 3], ['crit', 1, 2]],
-};
+// costume id: [stat, units, nodes], from `attune` on the hero's entry, or on the costume (js/data/heroes.js). Units add to 6, nodes to 10. The first stat is also the hero's permanent stat.
+const POT = Object.fromEntries(ROSTER.flatMap(h => h.costumes ? h.costumes.map(c => [c.id, c.attune]) : [[h.spr, h.attune]]).filter(e => e[1]));
 // the hero's first costume: the one he is attuned to from the start, whose first stat is his permanent stat (its id is not always the hero's)
 const potBase = h => h.costumes ? h.costumes[0].id : h.spr;
 const POT_LINK = { p0: '', p1: '', p2: '', p3: '', s0: 'p0', s1: 's0', s2: 'p1', s3: 's2', s4: 'p1', s5: 'p2', s6: 's5', s7: 'p2', s8: 'p3', s9: 'p3', g0: 's1', g1: 's4', g2: 's8' };      // node: the one before it ('' = the hero)

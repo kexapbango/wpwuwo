@@ -96,7 +96,7 @@
       stat: 'smite',
       skill: {
         label: 'SMITE', cd: 8, stun: 1.5, debuff: 4.5, range: 560,
-        ally: { busy: .5 },      // a companion casts it by herself, when an enemy her command chose is in reach (s = her cast time)
+        ally: { busy: .5 },      // a companion casts it unprompted, when an enemy its command chose is in reach (s = the cast time)
         // [DRAFT] half width along the road (full size, FRMove.full) and depth. Inside r / judge: all of it. Out to the outer size: half damage, stun and debuffs
         area: { r: 115, judge: 175, ry: .09, outer: 200, outerJudge: 300, outerRy: .14 },
         // c.targets = what it can be aimed at, c.area = what it can hit (default: the same)

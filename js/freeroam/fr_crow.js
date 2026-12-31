@@ -85,7 +85,7 @@
     const items = (ctx, camX, VH, H, scale) => list.map(c => ({ y: c.y + 2e-3, fn: () => draw(ctx, c, camX, VH, H * RULE.size * scale(c.y)) }));
     const clear = () => { list.length = 0; };
 
-    return { sheets: Object.values(img), slain, update, heroes, hit, items, clear, list };
+    return { sheets: Object.values(img), slain, update, heroes, hit, items, clear, list, net: FRSync.plain(list, ['x', 'y', 'facing', 'anim', 't', 'flash']) };
   }
 
   window.FRCrow = { create, RULE };

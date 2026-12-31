@@ -1,5 +1,5 @@
 // Free Roam basic attacks (FREEROAM 4): the one table of reach, area and timing, read by you, the companion, targeting and the shots.
-// A hero changes only the values he needs with `atkTune` in his HEROES entry, e.g. atkTune: { reach: 165 }. Loaded before js/freeroam/fr_target.js.
+// A hero changes only the values he needs with `atkTune` in his HEROES entry, e.g. atkTune: { reach: 165 }. Loaded before js/freeroam/fr_skills.js.
 (function () {
   // time = seconds per attack at 100% Attack Speed; dmg = damage multiplier of one attack; lane = how far up and down it hits (share of the screen height); anim = seconds the swing animation lasts, for a slow weapon (its middle is where a slash lands, so 2 x hit); 0 = its own length, sped up if the attack is shorter
   const BASE = { time: .6, dmg: 1, anim: 0 };
@@ -71,4 +71,27 @@
   }
 
   window.FRAttacks = { MELEE, SHOT, of, inBox, swingAt, strike, shoot, behind };
+})();
+
+// Free Roam targeting (FREEROAM 4): whether an attack has an enemy ahead, and where a button skill goes.
+(function () {
+  // an enemy the hero's basic attack could hit if he faced `dir`: in his lane, within reach and inside `view` { l, r }
+  function ahead(targets, def, x, y, dir, view) {
+    const row = FRAttacks.of(def);
+    const range = def.ranged ? row.range : row.reach, lane = row.lane, back = def.ranged ? 0 : row.back;
+    return targets.some(t => { const d = (t.x - x) * dir; return !t.dead && d > -back && d <= range && Math.abs(t.y - y) <= lane && t.x >= view.l && t.x <= view.r; });
+  }
+
+  // enemies a skill at `at` would cover: half width r along the road, half depth ry
+  const covered = (all, at, r, ry) => all.filter(t => !t.dead && Math.abs(t.x - at.x) <= r && Math.abs(t.y - at.y) <= ry).length;
+  // the best of c.targets within `range` of the caster: highest first by each score, then the nearest. null = none
+  function pick(c, range, ...scores) {
+    const rank = t => [...scores.map(f => f(t)), -Math.abs(t.x - c.x)];
+    return c.targets.filter(t => !t.dead && Math.abs(t.x - c.x) < range)
+      .map(t => ({ t, k: rank(t) }))
+      .sort((a, b) => { for (let i = 0; i < a.k.length; i++) if (a.k[i] !== b.k[i]) return b.k[i] - a.k[i]; return 0; })
+      .map(o => o.t)[0] || null;
+  }
+
+  window.FRTarget = { ahead, covered, pick };
 })();
