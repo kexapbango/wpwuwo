@@ -98,10 +98,11 @@ function drawGear() {
   $('gSub').insertAdjacentHTML('beforeend', ` <button class="gsw glock${it.l ? ' on' : ''}" data-lock="1" aria-pressed="${!!it.l}">${GLOCK} ${it.l ? 'Locked' : 'Lock'}</button>`);
   const all = gearStats(it), main = all[0], base = gearMain(it.id, it, 0), gain = main.v - base.v;
   const mainTxt = `${GSTAT[main.stat].n}${GSTAT[main.stat].k.startsWith('blk') ? ' blocked' : ''} ${gearNum(base)}` + (it.u ? ` <em>+${gearNum({ stat: main.stat, v: gain })}</em>` : '');
-  const sec = all.find(s => s.m2), secTxt = sec ? `<p class="gmain">${GSTAT[sec.stat].n} ${gearNum(sec)} <button class="gsw" data-i="-1" aria-label="Swap the second main stat">⇄</button></p>` : '';
+  const open = gearU(it) >= GUP_MAX, sw = (i, t) => open ? ` <button class="gsw" data-i="${i}" aria-label="${t}">⇄</button>` : '';
+  const sec = all.find(s => s.m2), secTxt = sec ? `<p class="gmain">${GSTAT[sec.stat].n} ${gearNum(sec)}${sw(-1, 'Swap the second main stat')}</p>` : it.r === 3 ? '<p class="gmain">? <small>Second main, unlocks at +1</small></p>' : '';
   $('gInfo').innerHTML = `<h4>Basic Attributes${it.u ? ` <b>+${it.u}</b>` : ''}</h4><p class="gmain">${mainTxt}</p>${secTxt}<h4>Option <button class="gsw ghelp" data-help="1" aria-label="Help">?</button></h4>` +
-    (gHelp ? '<small>Options are the item’s small stats. Rarity sets how many are open. ⇄ swaps a stat for another of this item’s pool.</small>' : '') +
-    all.slice(sec ? 2 : 1).map((s, i) => `<p>${gearLine(s)} <button class="gsw" data-i="${i}" aria-label="Swap this stat">⇄</button></p>`).join('');
+    (gHelp ? '<small>Options are the item’s small stats. Rarity sets how many are open. At +5, ⇄ swaps a stat for another of this item’s pool.</small>' : '') +
+    all.slice(sec ? 2 : 1).map((s, i) => `<p>${gearLine(s)}${sw(i, 'Swap this stat')}</p>`).join('');
   $('gErr').textContent = gNote || '';
   $('gDis').style.display = worn ? 'none' : ''; $('gDis').disabled = !!it.l; $('gDisT').textContent = worn ? '' : it.l ? 'Locked: cannot be dismantled.' : 'Dismantle gives ' + gearGain(it.r);
   $('gUp').style.display = cost ? '' : 'none'; $('gCost').textContent = '';
@@ -195,7 +196,7 @@ requestAnimationFrame(gearSd);
 // ---------- Gear Presets [DRAFT]: five slots per hero; a slot remembers what the hero wore when you saved it ----------
 // S.gear.pre = { heroId: [ { weapon: item, ... } | null x 5 ] } (the items are copies, like S.gear.eq). Equip finds the same copies in the bag (the same item, rarity, origin, design, arc and small stats).
 const PRE_N = 5, FLAG = '<svg viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></svg>';
-const gSig = it => it ? JSON.stringify([it.id, it.r, it.o == null ? null : it.o, it.d || 1, it.m || '', it.s || null, gearP(it)]) : '';
+const gSig = it => it ? JSON.stringify([it.id, it.r, it.o == null ? null : it.o, it.d || 1, it.m || '', it.s || null, it.r === 3 ? gearRolledP(it) : null]) : '';
 const gPres = h => { const p = S.gear.pre = S.gear.pre || {}; return p[h.id] = p[h.id] || []; };
 const gWorn = h => GROW.map(sl => gSig((S.gear.eq[h.id] || {})[sl])).join();
 function presetDraw(h) {
@@ -288,7 +289,7 @@ function filtOpen() {
   o.innerHTML = `<div class="box win wide"><div class="wh"><h3>Gear filter</h3><button class="wx" aria-label="Close">&#10005;</button></div><div class="wb gfb"><div>` +
     grp('Parts', 'slot', GROW.map(s => [s, GSLOT_NAME[s]])) + grp('Rank', 'r', GRAR.map((_, r) => [r, gearRar(r).name])) + grp('Upgrade Level', 'u', [[1, '+1▲'], [3, '+3▲'], [5, '+5']]) +
     `<label><input type="checkbox" data-c="others"> See gear equipped on other characters</label><label><input type="checkbox" data-c="locked"> Show Locked Gear Only</label></div><div>` +
-    grp('Basic Attribute', 'main', ['atk', 'atkf', 'maxhp', 'hpf', 'def', 'mdef', 'crit', 'critDmg', 'spd', 'aspd'].map(stat)) + grp('Option', 'opt', Object.keys(GSMALLV).map(stat)) +
+    grp('Basic Attribute', 'main', ['atk', 'atkf', 'maxhp', 'hpf', 'def', 'mdef', 'crit', 'critDmg', 'spd', 'aspd', 'dodge'].map(stat)) + grp('Option', 'opt', Object.keys(GSMALLV).map(stat)) +
     `</div></div><div class="wf"><button class="cbtn" data-a="reset">Reset</button><button class="cbtn" data-a="save">Save</button><button class="cbtn" data-a="ok">Confirm</button></div></div>`;
   const paint = () => { o.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', gDraft[b.dataset.g].includes(b.dataset.v))); o.querySelectorAll('[data-c]').forEach(c => { c.checked = gDraft[c.dataset.c]; }); };
   o.onchange = e => { gDraft[e.target.dataset.c] = e.target.checked; };

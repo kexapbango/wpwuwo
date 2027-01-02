@@ -26,7 +26,7 @@ const collHeroStat = h => h.base.mp ? 'mp' : 'atk';
 const collGearStat = id => COLL_MAGIC.includes(GEAR[id].base || id) ? 'mp' : 'atk';
 const collGearVal = (r, u) => COLL_GSTEP[u] * (r + 1);
 // which pieces exist at a rarity: named items are Legendary only, and their plain base never is
-const collGearIds = r => Object.keys(GEAR).filter(id => GEAR[id].base ? r === 3 : r < 3 || !GNAMED[id]);
+const collGearIds = r => Object.keys(GEAR).filter(id => GEAR[id].base ? r === 3 : r < 3 || (id !== 'iron_sword' && id !== 'lucky_charm'));
 
 function collScan() {          // records everything owned now
   if (typeof S === 'undefined' || !S) return null;

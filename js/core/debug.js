@@ -36,7 +36,7 @@ const DEBUG = [
   // --- Gear
   ['Common gear, 3 of each', false, () => { for (const id of gearBaseIds()) gearAdd(id, 0, 3); renderGear(); }, '', 'Gear'],
   ['Rare gear, 1 of each', false, () => { for (const id of gearBaseIds()) gearAdd(id, 1, 1); renderGear(); }, '', 'Gear'],
-  ['Legendary gear for this hero, 3 each', false, () => { for (const id of gearBaseIds()) if (gearUse(hero(), id)) gearAdd(id, 3, 3); renderGear(); }, '', 'Gear'],
+  ['Legendary gear for this hero, 3 each', false, () => { for (const id of collGearIds(3)) if (gearUse(hero(), id)) gearAdd(id, 3, 3); renderGear(); }, '', 'Gear'],
   ['Named Legendaries for this hero', false, () => { for (const id in GEAR) if (GEAR[id].base && gearUse(hero(), id)) gearAdd(id, 3, 1); renderGear(); }, '', 'Gear'],
   ['Every weapon design for this hero', false, () => { for (const id of gearBaseIds()) if (GEAR[id].slot === 'weapon' && gearUse(hero(), id)) for (let d = 1; d <= GDESIGNS; d++) gearAdd(id, 0, 1, 0, d); renderGear(); }, '', 'Gear'],
   ['Delete all gear', false, () => { S.gear = { bag: [], eq: {} }; renderGear(); }, '', 'Gear'],

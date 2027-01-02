@@ -17,20 +17,18 @@
   const uniq = a => [...new Set(a)];
   const charmMs = id => id === 'lucky_charm' ? Object.keys(GCHARM) : [undefined];
   const stat = (k, v) => `${statIcon(GSI[k] || k)}<span>${GSTAT[k].n}</span><b>${gearNum({ stat: k, v })}</b>`;
-  // the stats a craft is sure to give ([stat, value]; a Lucky Charm's main is one of them) and whether a random second main comes on top
-  const mains = (id, r) => {
-    const list = charmMs(id).map(m => { const k = gearBase(id, m).main; return [k, gearMainV(id, { r }, k, 0).v]; });
-    const p = r === 3 && GEAR[id].p; if (p) list.push([p, gearMainV(id, { r }, p, 0).v]);
-    return { list, rnd: r === 3 && !p };
-  };
+  // the stats a craft is sure to give ([stat, value]; a Lucky Charm's main is one of them)
+  const mains = (id, r) => charmMs(id).map(m => { const k = gearMainK(id, m, r); return [k, gearMainV(id, { r }, k, 0).v]; });
+  // Legendary weapons share one square per type: its versions, chosen on the item page
+  const group = (id, r) => r === 3 && GEAR[id].slot === 'weapon' ? gearVersions(GEAR[id].base || id) : [id];
   const pool = (id, r) => uniq(charmMs(id).flatMap(m => gearPool(id, m))).map(k => [k, gearSmall(id, k, r)]);
-  const tile = (id, r) => `<span class="sis">${mains(id, r).list.map(([k]) => statIcon(GSI[k] || k)).join('')}</span><img class="pic" style="filter:${gearTint(id)}" src="${gearIcon(id, r)}?v=${VER}" alt=""><img class="sl" src="${gSlotSrc(GEAR[id].slot)}" alt=""><em style="color:${gearRar(r).color}">${gearRar(r).name[0]}</em>`;
+  const tile = (id, r, list = mains(id, r)) => `<span class="sis">${list.map(([k]) => statIcon(GSI[k] || k)).join('')}</span><img class="pic" style="filter:${gearTint(id)}" src="${gearIcon(id, r)}?v=${VER}" alt=""><img class="sl" src="${gSlotSrc(GEAR[id].slot)}" alt=""><em style="color:${gearRar(r).color}">${gearRar(r).name[0]}</em>`;
   // what is rolled is never written as a stat line: n question marks, then everything it can be
   const roll = (name, list, n = 1) => `<p class="cfroll">${'<i>?</i>'.repeat(n)}<span>${name}, random</span></p><div class="cfpool"><em>can be:</em>${list.map(([k, v]) => `<span>${GSTAT[k].n} ${gearNum({ stat: k, v })}</span>`).join('')}</div>`;
   const FSTATS = ['atk', 'atkf', 'maxhp', 'hpf', 'def', 'mdef', 'crit', 'critDmg', 'ppen', 'mpen', 'combo', 'block', 'dodge', 'steal', 'vamp', 'rgn', 'spd', 'aspd'];
   const fname = k => GSTAT[k].n + ((k === 'atk' || k === 'maxhp') ? ' %' : (k === 'atkf' || k === 'hpf') ? ' points' : '');
   // can one item of this rarity carry every wanted stat at once? The main is given; the rest need a pool entry and a free line (small stats, plus a Legendary's second main)
-  const fits = (id, r) => !want.size || charmMs(id).some(m => { const main = gearBase(id, m).main, p = gearPool(id, m), need = [...want].filter(k => k !== main);
+  const fits = (id, r) => !want.size || charmMs(id).some(m => { const main = gearMainK(id, m, r), p = gearPool(id, m), need = [...want].filter(k => k !== main);
     return need.every(k => p.includes(k)) && need.length <= gearOpen(r) + (r === 3 ? 1 : 0); });
   const free = () => Math.max(0, equipSlots() - S.gear.bag.length);
   const most = r => { const c = CRAFT_COST[r]; return Math.min(free(), ...MATS.map(([k]) => Math.floor(have(k) / c[k])), Math.floor(S.coins / c.coins)); };
@@ -39,14 +37,18 @@
 
   function card(id, r) {
     const rc = gearRar(r).color, st = `border-color:${rc};background:linear-gradient(155deg,${rc}55,#2c3342 72%)`, k = id + ':' + r;
-    if (!gDetOn) return `<button class="gi" data-k="${k}" style="${st}" aria-label="${GEAR[id].name} (${gearRar(r).name})">${tile(id, r)}</button>`;
-    const m = mains(id, r), rows = m.list.map(([s, v]) => `<p title="${GSTAT[s].n}">${statIcon(GSI[s] || s)}<b>${gearNum({ stat: s, v })}</b></p>`).join('')
-      + (m.rnd ? '<p><b>+ random main</b></p>' : '') + `<p class="cfn"><b>${gearOpen(r)} small stat${gearOpen(r) > 1 ? 's' : ''}</b></p>`;
-    return `<button class="gi gd" data-k="${k}" style="${st}"><div class="gp">${tile(id, r)}</div><span class="nm">${GEAR[id].name}</span><div class="gr">${id === 'lucky_charm' ? '<p><b>One of:</b></p>' : ''}${rows}</div></button>`;
+    const g = group(id, r), many = g.length > 1, show = many ? g[0] : id, name = GEAR[show].name, list = g.flatMap(v => mains(v, r));
+    if (!gDetOn) return `<button class="gi" data-k="${k}" style="${st}" aria-label="${name} (${gearRar(r).name})">${tile(show, r, list)}</button>`;
+    const rows = list.map(([s, v]) => `<p title="${GSTAT[s].n}">${statIcon(GSI[s] || s)}<b>${gearNum({ stat: s, v })}</b></p>`).join('')
+      + (r === 3 ? '<p><b>+ random main</b></p>' : '') + `<p class="cfn"><b>${gearOpen(r)} small stat${gearOpen(r) > 1 ? 's' : ''}</b></p>`;
+    return `<button class="gi gd" data-k="${k}" style="${st}"><div class="gp">${tile(show, r, list)}</div><span class="nm">${name}</span><div class="gr">${many || id === 'lucky_charm' ? '<p><b>One of:</b></p>' : ''}${rows}</div></button>`;
   }
   function picker() {
     const order = low ? [0, 1, 2, 3] : [3, 2, 1, 0];
-    const list = order.map(r => { const ids = collGearIds(r).filter(id => (!fil || GEAR[id].slot === fil) && fits(id, r)); return ids.length ? `<h4>${letter(r)}</h4><div class="cfg">${ids.map(id => card(id, r)).join('')}</div>` : ''; }).join('');
+    const list = order.map(r => { const ids = collGearIds(r).filter(id => (!fil || GEAR[id].slot === fil) && fits(id, r))
+      .filter((id, i, a) => group(id, r).length === 1 || a.findIndex(x => (GEAR[x].base || x) === (GEAR[id].base || id)) === i);
+      // (above: one square per Legendary weapon type, showing its first fitting version)
+      return ids.length ? `<h4>${letter(r)}</h4><div class="cfg">${ids.map(id => card(id, r)).join('')}</div>` : ''; }).join('');
     pg.innerHTML = `<img class="cfa" src="${portrait('armorer')}" alt="The armorer"><div class="cfp">
       <div class="cfbar"><label>See Details <input type="checkbox" id="cfDet"${gDetOn ? ' checked' : ''}></label>
       ${GROW.map(s => `<button data-f="${s}" class="${fil === s ? 'on' : ''}" aria-label="${GSLOT_NAME[s]}"><img src="${gSlotSrc(s)}" alt=""></button>`).join('')}
@@ -57,12 +59,13 @@
     $('cfGrid').scrollTop = top;
   }
   function itemPage() {
-    const { id, r } = pick, max = most(r), c = CRAFT_COST[r], m = mains(id, r), charm = id === 'lucky_charm';
+    const { id, r } = pick, max = most(r), c = CRAFT_COST[r], m = mains(id, r), charm = id === 'lucky_charm', g = group(id, r);
     qty = Math.max(1, Math.min(qty, max));
     const fam = gearHasD(id);
     pg.innerHTML = `<div class="cfl">
       <h3>${letter(r)} ${GEAR[id].name}</h3><div class="cfs"><img src="${gSlotSrc(GEAR[id].slot)}" alt="">${GSLOT_NAME[GEAR[id].slot]}<em>${inBag(id, r)} in bag</em></div>
-      <div class="cfat"><div><h5>Basic Attributes</h5>${charm ? roll('Main stat', m.list) : m.list.map(([k, v]) => `<p class="m">${stat(k, v)}</p>`).join('')}${m.rnd ? roll('Second main', gearPool(id).map(k => [k, gearMainV(id, { r }, k, 0).v])) : ''}</div>
+      ${g.length > 1 ? `<div class="cfchips">${g.map(v => `<button data-v="${v}" class="${v === id ? 'on' : ''}${fits(v, r) ? '' : ' no'}">${fname(gearMainK(v, null, r))}</button>`).join('')}</div>` : ''}
+      <div class="cfat"><div><h5>Basic Attributes</h5>${charm ? roll('Main stat', m) : m.map(([k, v]) => `<p class="m">${stat(k, v)}</p>`).join('')}${r === 3 ? roll('Second main, from +1', gearPool(id, charm ? 'crit' : undefined).map(k => [k, gearMainV(id, { r }, k, 0).v])) : ''}</div>
       <div><h5>Option</h5>${roll(`${gearOpen(r)} small stat${gearOpen(r) > 1 ? 's' : ''}`, pool(id, r), gearOpen(r))}${charm ? '<small>Which ones fit depends on the main.</small>' : ''}</div></div>
       <h5>Ingredients</h5><div class="cfm">${MATS.map(([k, n]) => `<span title="${n}"><img src="${mat(k)}" alt="${n}"><b class="${have(k) < c[k] * qty ? 'no' : ''}">${have(k)}/${c[k] * qty}</b></span>`).join('')}</div>
       <div class="cfq">${[['min', 'MIN'], ['-10', '-10'], ['10', '+10'], ['max', 'MAX']].map(([a, t]) => `<button data-q="${a}">${t}</button>`).join('')}</div>
@@ -133,6 +136,7 @@
     res.innerHTML = `<div class="cfray"></div>${stars}<div class="cfw" style="--rc:${rc}"><img class="cfsi" src="${gSlotSrc(GEAR[it.id].slot)}" alt=""><button aria-label="Close">×</button>
       <div class="cft"><h3>${GEAR[it.id].name} ${letter(it.r)}</h3><div class="cfs"><img src="${gSlotSrc(GEAR[it.id].slot)}" alt="">${GSLOT_NAME[GEAR[it.id].slot]}</div>
       <h5>Basic Attributes</h5>${all.slice(0, k).map(s => `<p class="m">${stat(s.stat, s.v)}</p>`).join('')}
+      ${it.r === 3 ? '<p>? Second main, unlocks at +1</p>' : ''}
       <h5>Option</h5>${all.slice(k).map(s => `<p>◆ ${GSTAT[s.stat].n} ${gearNum(s)}</p>`).join('')}</div>
       <div class="cfbig">${gearHasD(it.id) ? '<canvas></canvas>' : `<img src="${gearIcon(it.id, it.r, it.r, gearD(it))}?v=${VER}" alt="">`}</div></div>`;
     paint(res.querySelector('.cfbig'), it.id, it.r);
@@ -149,6 +153,7 @@
     const d = b.dataset;
     if (d.k) { const [id, r] = d.k.split(':'); top = $('cfGrid').scrollTop; pick = { id, r: +r }; qty = 1; render(); SFX('click_001'); }
     else if (b.id === 'cfStats') { chips = !chips; render(); SFX('click_001'); }
+    else if (d.v) { pick.id = d.v; render(); SFX('click_001'); }
     else if (d.s) { want.has(d.s) ? want.delete(d.s) : want.add(d.s); top = 0; render(); SFX('click_001'); }
     else if (b.id === 'cfClear') { want.clear(); top = 0; render(); SFX('click_001'); }
     else if (d.f) { fil = fil === d.f ? '' : d.f; top = 0; render(); SFX('click_001'); }

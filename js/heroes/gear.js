@@ -85,7 +85,7 @@ const GEAR = {
   leather_vest:    { name: 'Leather Vest',     slot: 'armor',  ic: 'armor', pic: 'armor',  main: 'mdef',  mini: ['def', 'def', 'hpf'], pool: ['maxhp', 'hpf', 'def', 'mdef'] },
   chain_shirt:     { name: 'Chain Shirt',      slot: 'armor',  ic: 'armor', pic: 'armor',  tint: GTINT2, main: 'def',  mini: ['mdef', 'def', 'hpf'], pool: ['maxhp', 'hpf', 'def', 'mdef'] },
   worn_boots:      { name: 'Worn Boots',       slot: 'boots',  ic: 'boots', pic: 'boots',  main: 'spd',   mini: ['dodge', 'atk', 'combo'], pool: ['spd', 'dodge', 'combo', 'atk'] },
-  sturdy_boots:    { name: 'Sturdy Boots',     slot: 'boots',  ic: 'boots', pic: 'boots',  tint: GTINT2, main: 'spd',  mini: ['maxhp', 'def', 'def'], pool: ['maxhp', 'def', 'mdef', 'spd'] },
+  sturdy_boots:    { name: 'Sturdy Boots',     slot: 'boots',  ic: 'boots', pic: 'boots',  tint: GTINT2, main: 'spd', lmain: 'def',  mini: ['maxhp', 'def', 'def'], pool: ['maxhp', 'def', 'mdef', 'spd'] },
   copper_ring:     { name: 'Copper Ring',      slot: 'acc',    ic: 'acc', pic: 'acc',    main: 'crit',  mini: ['critDmg', 'combo', 'atk'], pool: ['atk', 'crit', 'critDmg', 'combo', 'ppen', 'mpen'] },
   bone_amulet:     { name: 'Bone Amulet',      slot: 'acc',    ic: 'acc', pic: 'acc',    tint: GTINT2, main: 'aspd', mini: ['maxhp', 'maxhp', 'maxhp'], pool: ['maxhp', 'aspd', 'steal', 'mdef', 'vamp'] },
 };
@@ -94,22 +94,40 @@ const GEAR = {
 const GCHARM_X = .8;
 const GCHARM = { crit: { main: 'crit', mini: ['critDmg', 'atk', 'atk'] }, hp: { main: 'maxhp', mini: ['hpf', 'maxhp', 'maxhp'] },
   atk: { main: 'atk', mini: ['atkf', 'atk', 'crit'] }, def: { main: 'def', mini: ['def', 'def', 'def'] } };
-// Named Legendaries [DRAFT names]: two per weapon and off-hand, items of their own (id <base>_n1 / _n2). base = the plain item whose art and stats they use,
-// p = the starting second main, tint = placeholder look until each has its own art. The Charm versions have a fixed main instead of a rolled one.
-const GNAMED = {
-  short_bow: [['Thornsong', 'atk'], ['Palewind', 'critDmg']],          throwing_knives: [['Nightneedle', 'critDmg'], ['Red Whisper', 'atk']],
-  spear: [['Oathkeeper', 'atk'], ['Longwatch', 'atkf']],               hand_axe: [['Gravebiter', 'atkf'], ['Emberfall', 'critDmg']],
-  cudgel: [['Bonebreaker', 'atk'], ['Old Judge', 'atkf']],             saber: [['Moonreave', 'critDmg'], ['Salt Fang', 'atk']],
-  staff: [['Hollow Star', 'atk'], ['Dusk Lantern', 'critDmg']],        sword: [['Kingsorrow', 'atkf'], ['Dawnedge', 'atk']],
-  wood_shield: [['Wardwall', 'maxhp'], ['Mirror Oak', 'mdef']],        leather_quiver: [['Hawk Quiver', 'crit'], ['Ashfletch', 'critDmg']],
-  stone: [['Heartstone', 'hpf'], ['Tidestone', 'mdef']],            combat_bracer: [['Ironknuckle', 'atkf'], ['Viper Coil', 'combo']],
-  emblem: [['Black Badge', 'critDmg'], ['Silver Badge', 'atk']],       tome: [['Ninth Psalm', 'atk'], ['Drowned Ledger', 'crit']],
-  orb: [['Deep Eye', 'maxhp'], ['Storm Glass', 'vamp']],               lucky_charm: [['Gambler\'s Knot', 'critDmg'], ['Widow\'s Token', 'hpf', 'hp']],
+// Legendary versions [DRAFT names]: one item per first main. The plain item is one version, GVARS adds the others as items of their own (<base>_n1, _n2, _n3).
+// base = the plain item whose art and stat list they use; [name, main]; the place in the list picks the placeholder tint (red, blue, green).
+const GVARS = {
+  short_bow: [['Thornsong', 'atkf'], ['Palewind', 'critDmg'], ['Bow (Crit)', 'crit']],
+  throwing_knives: [['Nightneedle', 'critDmg'], ['Red Whisper', 'atkf'], ['Dagger (Crit)', 'crit']],
+  spear: [['Oathkeeper', 'crit'], ['Longwatch', 'atkf'], ['Spear (Crit dmg)', 'critDmg']],
+  hand_axe: [['Gravebiter', 'atkf'], ['Emberfall', 'critDmg'], ['Axe (Crit)', 'crit']],
+  cudgel: [['Bonebreaker', 'crit'], ['Old Judge', 'atkf'], ['Cudgel (Crit dmg)', 'critDmg']],
+  saber: [['Moonreave', 'critDmg'], ['Salt Fang', 'atkf'], ['Saber (Crit)', 'crit']],
+  staff: [['Hollow Star', 'atkf'], ['Dusk Lantern', 'critDmg'], ['Staff (Crit)', 'crit']],
+  sword: [['Kingsorrow', 'atkf'], ['Dawnedge', 'crit'], ['Sword (Crit dmg)', 'critDmg']],
+  wood_shield: [['Wardwall', 'maxhp'], ['Mirror Oak', 'mdef']],
+  leather_quiver: [['Hawk Quiver', 'crit'], ['Ashfletch', 'critDmg']],
+  stone: [['Heartstone', 'hpf'], ['Tidestone', 'mdef']],
+  combat_bracer: [['Ironknuckle', 'crit'], ['Viper Coil', 'critDmg']],
+  emblem: [['Black Badge', 'critDmg'], ['Silver Badge', 'crit']],
+  tome: [['Ninth Psalm', 'crit'], ['Drowned Ledger', 'critDmg']],
+  orb: [['Deep Eye', 'hpf'], ['Storm Glass', 'mdef']],
+  leather_cap: [['Leather Cap (HP %)', 'maxhp']],          iron_helm: [null, null, ['Iron Helm (HP points)', 'hpf']],
+  leather_vest: [['Leather Vest (HP %)', 'maxhp']],        chain_shirt: [null, null, ['Chain Shirt (HP points)', 'hpf']],
+  worn_boots: [['Worn Boots (HP %)', 'maxhp']],            sturdy_boots: [null, null, ['Sturdy Boots (Evasion)', 'dodge']],
+  copper_ring: [null, null, ['Copper Ring (HP %)', 'maxhp']], bone_amulet: [['Bone Amulet (Crit dmg)', 'critDmg']],
+  lucky_charm: [['Gambler\'s Knot', null, 'crit'], ['Widow\'s Token', null, 'hp']],          // the Charm keeps its two: the third value is its rolled group, fixed here
 };
-const GTINT = ['sepia(1) saturate(4) hue-rotate(-40deg)', 'sepia(1) saturate(3) hue-rotate(170deg)'];
-for (const base in GNAMED) GNAMED[base].forEach(([name, p, m], i) => {
-  GEAR[base + '_n' + (i + 1)] = Object.assign({}, GEAR[base], m && { main: GCHARM[m].main, mini: GCHARM[m].mini }, { name, p, base, tint: GTINT[i] });
+const GTINT = ['sepia(1) saturate(4) hue-rotate(-40deg)', 'sepia(1) saturate(3) hue-rotate(170deg)', 'sepia(1) saturate(3) hue-rotate(60deg)'];
+for (const base in GVARS) GVARS[base].forEach((v, i) => {
+  if (!v) return;
+  const [name, main, m] = v, id = base + '_n' + (i + 1);
+  GEAR[id] = Object.assign({}, GEAR[base], main && { main }, m && { main: GCHARM[m].main, mini: GCHARM[m].mini }, { name, base, tint: GTINT[i] });
+  delete GEAR[id].lmain;
 });
+// the Legendary versions of a plain item (none for the Pike: at Legendary it is a Spear; the Charm has only its two)
+const gearVersions = base => base === 'iron_sword' ? [] : (base === 'lucky_charm' ? [] : [base]).concat(Object.keys(GEAR).filter(id => GEAR[id].base === base));
+const gearMainK = (id, m, r) => (r === 3 && GEAR[id].lmain) || gearBase(id, m).main;          // lmain = a Legendary main that differs from the lower rarities'
 const gearBaseIds = () => Object.keys(GEAR).filter(id => !GEAR[id].base);          // the plain items, without the named ones
 const gearTint = id => GEAR[id].tint || '';
 const gearBase = (id, m) => id === 'lucky_charm' ? GCHARM[m || 'crit'] : GEAR[id];
@@ -125,9 +143,10 @@ function gearPool(id, m) {
 }
 const gearPick = a => a[Math.floor(Math.random() * a.length)];
 const gearRoll = (id, m) => Array.from({ length: GSMALL }, () => gearPick(gearPool(id, m)));      // the three small stats of a new item; they can repeat and can match a main
-const gearP = it => { if (it.r !== 3) return null; const p = gearPool(it.id, it.m); return p.includes(it.p) ? it.p : GEAR[it.id].p || p[0]; };      // it.p = a Legendary's second main
+const gearRolledP = it => { const p = gearPool(it.id, it.m); return p.includes(it.p) ? it.p : p[0]; };      // it.p = a Legendary's second main, rolled with the item
+const gearP = it => it.r === 3 && gearU(it) ? gearRolledP(it) : null;                                         // it counts from +1
 const gearMainV = (id, it, k, u) => ({ stat: k, v: GMAIN[k] * (k === 'def' || k === 'mdef' ? GSHARE_DEF : GSHARE)[it.r] * (k === 'spd' || k === 'aspd' ? GUPSPD : GUP)[u] * (GEAR[id].fam === 'charm' ? GCHARM_X : 1) });
-const gearMain = (id, it, u = gearU(it)) => gearMainV(id, it, gearBase(id, it.m).main, u);
+const gearMain = (id, it, u = gearU(it)) => gearMainV(id, it, gearMainK(id, it.m, it.r), u);
 const gearSmall = (id, k, r, u = 0) => GSMALLV[k][r] * (k === 'spd' || k === 'aspd' ? GUPSPD : GSUP)[u] * (GEAR[id].fam === 'charm' ? GCHARM_X : 1);
 // the stats of one item (a copy or a worn item): [{ stat, v }], the main first, a Legendary's second main (m2), then its open small stats
 function gearStats(it) {
@@ -194,7 +213,8 @@ function gearGrow() {
 const gearSeq = () => (S.gearSeq = (S.gearSeq || 0) + 1);
 function gearNorm() {          // one item per bag square: older stacks split, each item keeps its own small stats
   const stamp = () => { const all = S.gear.bag.concat(...Object.values(S.gear.eq).map(e => Object.values(e)), ...Object.values(S.gear.pre || {}).flatMap(p => p.filter(x => x).map(e => Object.values(e))));
-    for (const it of all) if (it.r === 3 && !it.p && GEAR[it.id]) it.p = gearP(it);
+    for (const it of all) if (it.r === 3 && it.id === 'iron_sword') it.id = 'spear';          // there is no Legendary Pike
+    for (const it of all) if (it.r === 3 && !it.p && GEAR[it.id]) it.p = gearRolledP(it);
     for (const s of S.gear.bag) if (!s.q) s.q = gearSeq(); for (const e of Object.values(S.gear.eq)) for (const it of Object.values(e)) if (!it.q) it.q = gearSeq(); };
   if (S.gear.bag.every(s => s.n === 1 && s.c && s.c.length === 1 && !s.s)) return stamp();
   S.gear.bag = S.gear.bag.flatMap(s => Array.from({ length: s.n }, (_, i) => { const c = (s.c && s.c[i]) || s.s, o = Object.assign({}, s, { n: 1, c: [c ? c.slice() : null] }); delete o.s; if (i) delete o.q; return o; }));
@@ -205,7 +225,7 @@ function gearAdd(id, r, n, o = r, d = 1, x = {}) {      // returns how many fit;
   let put = 0;
   while (put < n) {
     if (!x.swap && S.gear.bag.length >= equipSlots()) break;          // a swap trades one for one, so it also works over the bag size
-    const s = { id, r, n: 0, c: [] }; if (x.u) s.u = x.u; if (x.l) s.l = 1; s.q = x.q || gearSeq(); if (o !== r) s.o = o; if (d > 1) s.d = d; if (x.m) s.m = x.m; if (r === 3) s.p = x.p || GEAR[id].p || gearPick(gearPool(id, x.m)); S.gear.bag.push(s);
+    const s = { id, r, n: 0, c: [] }; if (x.u) s.u = x.u; if (x.l) s.l = 1; s.q = x.q || gearSeq(); if (o !== r) s.o = o; if (d > 1) s.d = d; if (x.m) s.m = x.m; if (r === 3) s.p = x.p || gearPick(gearPool(id, x.m)); S.gear.bag.push(s);
     s.c.push(x.s ? x.s.slice() : gearRoll(id, x.m)); s.n++; put++;
   }
   return put;
@@ -267,6 +287,7 @@ function gearSwap(h, sel, i, stat) {
   gearNorm();
   const st = sel.slot ? null : S.gear.bag[sel.i], src = sel.slot ? (S.gear.eq[h.id] || {})[sel.slot] : st && gearCopy(st, sel.j || 0);
   if (!src || i >= gearOpen(src.r) || !gearSwapList(src, i).includes(stat)) return { err: '' };
+  if (gearU(src) < GUP_MAX) return { err: 'Stats can be swapped at +' + GUP_MAX + '.' };
   const cost = i < 0 ? GSWAP.main : GSWAP.cost;
   if (reforge() < cost) return { err: 'You need ' + cost + ' ' + GSWAP.currency + '.' };
   const set = i < 0 ? { p: stat } : { s: gearMinis(src.id, src).map((k, n) => n === i ? stat : k) };
@@ -280,8 +301,9 @@ const GEAR_DROP = [70, 22, 7, 1];          // Common, Rare, Epic, Legendary in %
 const gearDropPool = () => gearBaseIds();          // every item drops, even one no hero can use; each is equally likely (GAME_DESIGN 5)
 function rollGear() {          // one random piece of gear: { id, r, d?, m? }
   let x = Math.random() * GEAR_DROP.reduce((a, b) => a + b, 0), r = 0; for (; r < GEAR_DROP.length - 1; r++) if ((x -= GEAR_DROP[r]) < 0) break;
-  const id = gearPick(gearDropPool());      // a Legendary weapon or off-hand is always a named one
-  const g = { id: r === 3 && GNAMED[id] ? id + '_n' + (1 + Math.floor(Math.random() * GNAMED[id].length)) : id, r }, d = gearHasD(g.id) ? 1 + Math.floor(Math.random() * GDESIGNS) : 1;
+  let id = gearPick(gearDropPool());
+  if (r === 3) id = gearPick(gearVersions(id === 'iron_sword' ? 'spear' : id));      // a Legendary is one of its item's versions
+  const g = { id, r }, d = gearHasD(g.id) ? 1 + Math.floor(Math.random() * GDESIGNS) : 1;
   if (d > 1) g.d = d;
   if (g.id === 'lucky_charm') { const m = Object.keys(GCHARM)[Math.floor(Math.random() * 4)]; if (m !== 'crit') g.m = m; }
   return g;

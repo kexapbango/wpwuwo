@@ -1,6 +1,7 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
+  { v: '15b', lines: ['Legendary gear now has one version for each first main stat. In Craft, pick a Legendary weapon type, then its main.', 'A Legendary’s second main is now random and appears at +1.', 'Stats can be swapped only at +5.', 'Gear you own may have a new first main; a Legendary Pike is now a Spear.'] },
   { v: '15a', lines: ['Leather Cap and Leather Vest now give Magical DEF, Iron Helm DEF, and Bone Amulet Attack Speed.', 'The second Helm, Armor, Boots and Accessory have their own color, and the Warden’s spear is now the Pike.', 'Craft Gear has a Stats button to find items by what they can carry.'] },
   { v: '14', t: 'Gear stats, Corvin and companions', recap: true, lines: [
     'Gear: DEF is physical only and Magical DEF magical only. Small stats grow with upgrades. Penetration, Combo, Block, Evasion, Regen, Lifesteal and Spellvamp are on gear, with a stat list for each item.',
