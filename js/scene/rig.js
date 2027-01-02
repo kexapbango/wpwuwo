@@ -75,7 +75,7 @@ const Rig = (() => {
     return Object.assign({}, o, { x: c[0] + (o.x - c[0]) * k, y: c[1] + (o.y - c[1]) * k, sx: o.sx * k, sy: o.sy * k });
   }
   function paint(ctx, id, objs, x, feet, face, S, alpha, wp) {
-    const m = RIGS[id], im = (wp && wp.skin) || imgs(id), at = wp && (wp.at || wp.name); let wo = null;
+    const m = RIGS[id], im = imgs(id), at = wp && (wp.at || wp.name); let wo = null;
     for (const o0 of objs) {
       const o = wp && wp.slash && o0.n === 'SlashFX' ? slashed(o0, wp) : o0;       // the slash follows the weapon's drawn length
       if (wp) {
@@ -159,30 +159,22 @@ const Rig = (() => {
     }
     D.anims[name] = { len: sa.len, tn, tl, from: srcId + ':' + srcAnim, ml };
   }
+  // a part only the animation `from` has (the Boar King's cleaver), put into every other one that has the hand part `hand`: on the hand's bone, where `from` holds it, just under the hand
+  function keep(id, part, hand, from) {
+    const anims = RIGS[id].anims, src = anims[from], named = (an, mk, n) => mk.o.find(o => an.tn[o[2]] === n), w = named(src, src.ml[0], part), key = src.tl[w[2]][w[3]];
+    for (const an of Object.values(anims)) {
+      if (an === src || !named(an, an.ml[0], hand)) continue;
+      const ti = an.tl.push([[0, ...key.slice(1)]]) - 1; an.tn[ti] = part;
+      for (const mk of an.ml) { const h = named(an, mk, hand); mk.o.push([1 + Math.max(...mk.o.map(o => o[0])), h[1], ti, 0, h[4] - .5]); }
+    }
+  }
   // the pose the hand-made motions (js/scene/xanims.js) start from = the weapon arm held forward: the hold at the end of the rig's slash (75% of its attack), or the start of a bow rig's attack. null = the rig has no humanoid attack (Body, Left Arm, Left Hand), as the Boar and the NPCs
   function baseAt(id) {
     const an = RIGS[id] && RIGS[id].anims.attack; if (!an || !['Body', 'Left Arm', 'Left Hand'].every(n => an.tn.includes(n))) return null;
     return an.tn.includes('Bow') ? 0 : Math.round(an.len * .75);
   }
-  // recoloured copies of a creature's parts, made once; null until every part has loaded
-  const tints = {};
-  function tint(id, color) {
-    const key = id + color; if (tints[key]) return tints[key];
-    const im = Object.values(imgs(id)); if (!im.length || !im.every(ok)) return null;
-    const out = {};
-    for (const [n, src] of Object.entries(imgs(id))) {
-      const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = src.naturalWidth; c.height = src.naturalHeight;
-      g.drawImage(src, 0, 0);
-      g.globalCompositeOperation = 'color'; g.globalAlpha = .85; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
-      g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .7; g.fillRect(0, 0, c.width, c.height);
-      g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(src, 0, 0);
-      out[n] = c;
-    }
-    return (tints[key] = out);
-  }
   return { load: imgs,
-    tint,
-    derive, retarget, baseAt,
+    derive, retarget, baseAt, keep,
     part: (id, re) => (RIGS[id].anims.idle.tn.find(n => re.test(n)) || null),   // name of a part of this rig (for pose overrides), or null
     has: (id, an) => !!(RIGS[id] && RIGS[id].anims[an]),
     dur: (id, an) => get(id, an).len / 1000,                 // length of an animation in seconds

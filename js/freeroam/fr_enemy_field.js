@@ -32,8 +32,7 @@
 
   // an enemy's blow connects
   function strike(tg, h) {
-    if (tg.blindT > 0 && Math.random() < T.BLIND_MISS) addFloat(tg.x, tg.y - 0.09, 'Blinded!', '#e8e8f0');
-    else if (h.id.startsWith('crow')) crows.hit(h.id, tg);
+    if (h.id.startsWith('crow')) crows.hit(h.id, tg);
     else (h.id === 'ally' ? ally.fight : fr).enemyHit(tg);
   }
 
@@ -130,18 +129,21 @@
       ctx.restore();
   }
 
+  // the Boar King's hand is empty while his cleaver flies (fr_boss.js)
+  const thrown = tg => tg.blade ? ['Weapon_000'] : [];
+
   function drawWarned(tg, warn, an, t, loop, sx, sy, sc) {
     const half = (tg.boss ? 380 : 260) * sc, up = (tg.boss ? 500 : 340) * sc, h = up + 60 * sc, pw = Math.ceil(half * 2 * dpr), ph = Math.ceil(h * dpr);
     if (FRGfx.low()) {
       FRGfx.ring(ctx, '#ff2314', warn.a * 2, sx, sy, sc);
       ctx.save(); ctx.translate(sx + warn.shake * sc, sy); ctx.rotate(-tg.facing * 0.14 * warn.lean);
-      Rig.draw(ctx, tg.id, an, t, loop, 0, 0, tg.facing > 0, sc, tg.flash, null, Object.assign({}, bowOf(tg), { hide: ['SlashFX'], skin: skinOf(tg) }));
+      Rig.draw(ctx, tg.id, an, t, loop, 0, 0, tg.facing > 0, sc, tg.flash, null, Object.assign({}, bowOf(tg), { hide: ['SlashFX', ...thrown(tg)] }));
       ctx.restore(); return;
     }
     if (spare.width < pw || spare.height < ph) { spare.width = Math.max(spare.width, pw); spare.height = Math.max(spare.height, ph); }
     sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, spare.width, spare.height);
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    Rig.draw(sctx, tg.id, an, t, loop, half, up, tg.facing > 0, sc, tg.flash, null, Object.assign({}, bowOf(tg), { hide: warn.rage ? [] : ['SlashFX'], skin: skinOf(tg) }));      // no swing smear while he holds
+    Rig.draw(sctx, tg.id, an, t, loop, half, up, tg.facing > 0, sc, tg.flash, null, Object.assign({}, bowOf(tg), { hide: [...(warn.rage ? [] : ['SlashFX']), ...thrown(tg)] }));      // no swing smear while he holds
     sctx.globalCompositeOperation = 'source-atop'; sctx.globalAlpha = warn.a; sctx.fillStyle = warn.color;
     sctx.fillRect(0, 0, half * 2, h);
     sctx.globalCompositeOperation = 'source-over'; sctx.globalAlpha = 1;
@@ -151,8 +153,6 @@
     ctx.drawImage(spare, 0, 0, pw, ph, -half, -up, pw / dpr, ph / dpr);
     ctx.restore();
   }
-
-  const skinOf = tg => tg.kind && tg.kind.tint ? Rig.tint(tg.id, tg.kind.tint) : null;
 
   function drawTarget(tg) {
     const sx = tg.x + tg.off - camX;
@@ -181,7 +181,7 @@
       else {      // creature rigs face left
         ctx.save();
         if (tg.rush && !tg.dead) { ctx.translate(sx, sy); ctx.rotate(tg.facing * 0.09); ctx.translate(-sx, -sy); }      // leans in when all may attack
-        Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing > 0, sc, tg.flash, null, bowOf(tg) || (tg.kind && tg.kind.caster && { hide: ['SlashFX'] }) || (skinOf(tg) && { skin: skinOf(tg) }));
+        Rig.draw(ctx, tg.id, an, t, loop, sx, sy, tg.facing > 0, sc, tg.flash, null, bowOf(tg) || (tg.kind && tg.kind.caster && { hide: ['SlashFX'] }) || (tg.blade && { hide: thrown(tg) }) || null);
         ctx.restore();
       }
     } else {
@@ -243,5 +243,5 @@
   const net = { arrows: FRSync.plain(foeArrows, ['x', 'y', 'dir', 'd', 'sc', 'path'], fly(FOE_ARROW.speed)), orbs: FRSync.plain(foeOrbs, ['x', 'y', 'dir', 'd', 't', 'sc'], fly(FOE_ORB.speed)) };
   return { net, look, react, strike, lagOf, parry, foeShoot, foeArrowStep, foeOrbStep, foeArrows, foeOrbs, drawFoeArrow, drawFoeOrb, drawTarget, spare, sctx, keyOf, count, addFoe };
   }
-  window.FRFoes = { ENEMY_DEFS, DUMMY_DEFS, GROUP_DEFS, MODES, goblin, make, create };
+  window.FREnemyField = { ENEMY_DEFS, DUMMY_DEFS, GROUP_DEFS, MODES, goblin, make, create };
 })();

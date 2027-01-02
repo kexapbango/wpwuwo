@@ -1,5 +1,5 @@
 // Player profile window (UI 3, Profile): three tabs, ID Card, Info and Avatar, as BD2. Loaded after js/menus/lobby.js (the avatar and wallpaper helpers, `lobbyKit`) and js/menus/cardedit.js (the card, `cardKit`).
-// Save: S.pname (name), S.pid (player ID, made once), S.pmsg (the one-line message), S.pshow ([{h, c}|null, {h, c}|null] showcase heroes), S.pcard (the ID card, see js/menus/cardedit.js), S.rec ({ runs, wins } filled by `recEnd`).
+// Save: S.pname (name), S.pid (player ID, made once), S.pmsg (the one-line message), S.pshow ([{h, c}|null, {h, c}|null] showcase heroes), S.pcard (the ID card, see js/menus/cardedit.js).
 // `profilePower()` is a rough score of the owned heroes (no effect in fights); `profileId()` the player ID.
 (function () {
   const K = window.lobbyKit, C = window.cardKit, MAXM = 24, ttl = () => typeof achTitle === 'function' ? achTitle() : 'Newcomer';

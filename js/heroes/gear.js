@@ -20,13 +20,17 @@ const GDIS = [{ stoneN: 1 }, { stoneN: 2 }, { stoneS: 1 }, { stoneS: 2, frags: 1
 const gearOrigin = it => it.o == null ? it.r : it.o;
 const gearLook = it => it.r === 3 && gearU(it) === GUP_MAX ? 4 : gearOrigin(it);
 // Stat values [DRAFT]. Main: the Legendary +0 value x the rarity's share x the upgrade step. Small stats: fixed by rarity, not upgraded. No scaling by arc.
-const GMAIN = { atk: .125, atkf: 18, maxhp: .15, hpf: 135, def: .045, mdef: .045, crit: .125 / 3, critDmg: .25, spd: 4.2, aspd: .2 };
+const GMAIN = { atk: .125, atkf: 18, maxhp: .15, hpf: 135, def: .045, mdef: .045, crit: .125 / 3, critDmg: .25, spd: 4.2, aspd: .2,
+  ppen: .07, mpen: .07, combo: .07, block: .05, dodge: .025, steal: .006, vamp: .006, rgn: .004 };
 const GUPSPD = [1, 1.1, 1.2, 1.3, 1.4, 1.5];          // both speeds' own upgrade steps: Legendary 20 to 30
+const GSUP = [1, 1.2, 1.4, 1.6, 1.8, 2];            // times the small stat's value per upgrade; both speeds use GUPSPD
 const GSHARE = [.4, .4, .7, 1], GSHARE_DEF = [1 / 3, 1 / 3, .58, 1];
 const GSMALLV = { atkf: [1, 2, 4, 6], atk: [.0135, .018, .0315, .045], hpf: [12, 16, 28, 48], maxhp: [.0135, .018, .0315, .054],
-  def: [.0054, .0072, .0126, .0216], mdef: [.0054, .0072, .0126, .0216], crit: [.0045, .006, .0105, .015], critDmg: [.027, .036, .063, .09], spd: [.5, .6, 1.1, 1.5], aspd: [.03, .04, .06, .08] };          // these are all the stats gear has
+  def: [.0054, .0072, .0126, .0216], mdef: [.0054, .0072, .0126, .0216], crit: [.0045, .006, .0105, .015], critDmg: [.027, .036, .063, .09], spd: [.5, .6, 1.1, 1.5], aspd: [.03, .04, .06, .08],
+  ppen: [.012, .016, .028, .04], mpen: [.012, .016, .028, .04], combo: [.009, .012, .021, .03], block: [.0075, .01, .0175, .025], dodge: [.0036, .0048, .0084, .012],
+  steal: [.00075, .001, .00175, .0025], vamp: [.00075, .001, .00175, .0025], rgn: [.0006, .0008, .0014, .002] };          // these are all the stats gear has
 // Older small stats outside the list count as these (read through gearMinis, saves are not rewritten). Movement Speed exists on boots only, Attack Speed on accessories only.
-const GCONV = { ppen: 'atk', mpen: 'atk', combo: 'atk', acc: 'atk', pdef: 'def', dr: 'def', block: 'def', dodge: 'def', resil: 'def', rgn: 'maxhp', steal: 'maxhp', vamp: 'maxhp', ahl: 'maxhp' };      // ahl: a removed stat that old saved items may still hold
+const GCONV = { acc: 'atk', pdef: 'def', dr: 'def', resil: 'def', ahl: 'maxhp' };      // ahl: a removed stat that old saved items may still hold
 const gConv = (id, k) => k === 'spd' && GEAR[id].slot !== 'boots' ? 'atk' : GCONV[k] || k;
 const GDESIGNS = 8;          // designs per weapon family and shield
 // An item carries d = its design (a weapon or shield), written only above 1.
@@ -41,11 +45,11 @@ function gearCopy(s, j = 0) {
 }
 
 // How each stat is given. pct = a percentage of ATK or HP (level value + flat points); ATK goes to the higher of ATK and Magic Power;
-// flat = plain points (ATK points, HP points, Movement Speed); pts = percentage points added to the stat; blk / blkP / blkM = a blocked share (both / Physical / Magical DEF), added to the upgrades, at most 90%.
+// flat = plain points (ATK points, HP points, Movement Speed); pts = percentage points added to the stat; blkP / blkM = a blocked share (Physical / Magical DEF), added to the upgrades, at most 90%.
 // Thorns is card only, never on gear. rgn = Regen (a share of max HP healed at the start of each of your turns).
 const GSTAT = {
   atk: { k: 'pct' }, atkf: { k: 'flat' }, maxhp: { k: 'pct' }, hpf: { k: 'flat' }, spd: { k: 'flat' }, aspd: { k: 'pts' },
-  def: { k: 'blk' }, pdef: { n: 'Phys DEF', k: 'blkP' }, mdef: { k: 'blkM' }, dr: { k: 'pts' }, block: { k: 'pts' },
+  def: { k: 'blkP' }, mdef: { k: 'blkM' }, dr: { k: 'pts' }, block: { k: 'pts' },
   crit: { k: 'pts' }, critDmg: { k: 'pts' }, ppen: { k: 'pts' }, mpen: { k: 'pts' }, combo: { k: 'pts' },
   dodge: { k: 'pts' }, acc: { k: 'pts' }, resil: { k: 'pts' }, steal: { k: 'pts' }, vamp: { k: 'pts' },
   rgn: { k: 'pts' },
@@ -56,39 +60,40 @@ const GSWAP = { currency: 'Reforge Stones', cost: 1, main: 3 };          // swap
 const reforge = () => S.reforge || 0;
 
 // slot, fam (weapons and off-hands: the family a hero must be allowed to use; head / armor / boots / accessories fit every hero), ic = icon file in assets/items/gear/, 
-// main = its main stat (value: GMAIN), mini = the small stats of an item with none rolled (saves from before the rolls). Values of small stats: GSMALLV.
+// main = its main stat (value: GMAIN), pool = what its small stats, swaps and second main can be, mini = the small stats of an item with none rolled (saves from before the rolls). Values of small stats: GSMALLV.
+const GTINT2 = 'sepia(.8) saturate(2.2) hue-rotate(170deg)';      // recolor for the second item that shares a picture, until it has its own art
 const GEAR = {
-  short_bow:       { name: 'Bow',              slot: 'weapon', fam: 'bow',    ic: 'bow',     main: 'atk',   mini: ['atkf', 'critDmg', 'crit'] },
-  throwing_knives: { name: 'Dagger',           slot: 'weapon', fam: 'dagger', ic: 'dagger',  main: 'atk',   mini: ['atkf', 'combo', 'crit'] },
-  iron_sword:      { name: 'Spear',            slot: 'weapon', fam: 'spear',  ic: 'spear',   main: 'atk',   mini: ['atkf', 'ppen', 'crit'] },       // a spear for the Blade Warden; the id stays so saves keep working
-  spear:           { name: 'Spear',            slot: 'weapon', fam: 'spear',  ic: 'spear',   main: 'atk',   mini: ['atkf', 'acc', 'crit'] },
-  hand_axe:        { name: 'Axe',              slot: 'weapon', fam: 'axe',    ic: 'axe',     main: 'atk',   mini: ['atkf', 'crit', 'ppen'] },
-  cudgel:          { name: 'Cudgel',           slot: 'weapon', fam: 'cudgel', ic: 'cudgel',  main: 'atk',   mini: ['atkf', 'ppen', 'crit'] },
-  saber:           { name: 'Saber',            slot: 'weapon', fam: 'saber',  ic: 'saber',   main: 'atk',   mini: ['atkf', 'crit', 'combo'] },
-  staff:           { name: 'Staff',            slot: 'weapon', fam: 'staff',  ic: 'staff',   main: 'atk',   mini: ['atkf', 'mpen', 'crit'] },
-  sword:           { name: 'Sword',            slot: 'weapon', fam: 'sword',  ic: 'sword',   main: 'atk',   mini: ['atkf', 'crit', 'ppen'] },
-  wood_shield:     { name: 'Wooden Shield',    slot: 'off',    fam: 'shield', ic: 'shield',  main: 'def',  mini: ['block', 'dodge', 'maxhp'] },
-  leather_quiver:  { name: 'Leather Quiver',   slot: 'off',    fam: 'quiver', ic: 'quiver', pic: 'quiver',  main: 'atk', mini: ['crit', 'ppen', 'atk'] },
-  stone:           { name: 'Stone',            slot: 'off',    fam: 'stone',  pic: 'stone',                 main: 'maxhp', mini: ['mdef', 'resil', 'maxhp'] },
-  combat_bracer:   { name: 'Combat Bracer',    slot: 'off',    fam: 'bracer', pic: 'bracer',                main: 'atk',  mini: ['atkf', 'combo', 'maxhp'] },
-  emblem:          { name: 'Badge',            slot: 'off',    fam: 'emblem', pic: 'emblem',                main: 'atk', mini: ['critDmg', 'dodge', 'atk'] },
-  tome:            { name: 'Tome',             slot: 'off',    fam: 'tome',   pic: 'tome',                  main: 'atk',   mini: ['atk', 'crit', 'steal'] },
-  orb:             { name: 'Orb',              slot: 'off',    fam: 'orb',    pic: 'orb',                   main: 'maxhp',  mini: ['maxhp', 'block', 'rgn'] },
-  lucky_charm:     { name: 'Lucky Charm',      slot: 'off',    fam: 'charm',  ic: 'charm', pic: 'charm',   main: 'crit', mini: ['critDmg', 'ppen', 'atk'] },   // every role's off-hand; its main is rolled (GCHARM), this row is the Crit one
-  leather_cap:     { name: 'Leather Cap',      slot: 'head',   ic: 'head', pic: 'head',   main: 'maxhp', mini: ['hpf', 'dodge', 'block'] },
-  iron_helm:       { name: 'Iron Helm',        slot: 'head',   ic: 'head', pic: 'head',   main: 'maxhp', mini: ['hpf', 'block', 'dodge'] },
-  leather_vest:    { name: 'Leather Vest',     slot: 'armor',  ic: 'armor', pic: 'armor',  main: 'def',  mini: ['pdef', 'dodge', 'hpf'] },
-  chain_shirt:     { name: 'Chain Shirt',      slot: 'armor',  ic: 'armor', pic: 'armor',  main: 'def',  mini: ['mdef', 'block', 'hpf'] },
-  worn_boots:      { name: 'Worn Boots',       slot: 'boots',  ic: 'boots', pic: 'boots',  main: 'spd',   mini: ['dodge', 'acc', 'combo'] },
-  sturdy_boots:    { name: 'Sturdy Boots',     slot: 'boots',  ic: 'boots', pic: 'boots',  main: 'spd',  mini: ['hpf', 'def', 'block'] },
-  copper_ring:     { name: 'Copper Ring',      slot: 'acc',    ic: 'acc', pic: 'acc',    main: 'crit',  mini: ['critDmg', 'combo', 'atk'] },
-  bone_amulet:     { name: 'Bone Amulet',      slot: 'acc',    ic: 'acc', pic: 'acc',    main: 'critDmg', mini: ['resil', 'maxhp', 'rgn'] },
+  short_bow:       { name: 'Bow',              slot: 'weapon', fam: 'bow',    ic: 'bow',     main: 'atk',   mini: ['atkf', 'critDmg', 'crit'], pool: ['atk', 'atkf', 'critDmg', 'crit', 'ppen'] },
+  throwing_knives: { name: 'Dagger',           slot: 'weapon', fam: 'dagger', ic: 'dagger',  main: 'atk',   mini: ['atkf', 'atk', 'crit'], pool: ['atk', 'atkf', 'critDmg', 'crit', 'ppen'] },
+  iron_sword:      { name: 'Pike',            slot: 'weapon', fam: 'spear',  ic: 'spear',   tint: GTINT2, main: 'atk',   mini: ['atkf', 'ppen', 'crit'], pool: ['atk', 'atkf', 'critDmg', 'crit', 'ppen'] },       // a pike (spear family) for the Blade Warden; the id stays so saves keep working
+  spear:           { name: 'Spear',            slot: 'weapon', fam: 'spear',  ic: 'spear',   main: 'atk',   mini: ['atkf', 'atk', 'crit'], pool: ['atk', 'atkf', 'critDmg', 'crit', 'ppen'] },
+  hand_axe:        { name: 'Axe',              slot: 'weapon', fam: 'axe',    ic: 'axe',     main: 'atk',   mini: ['atkf', 'crit', 'ppen'], pool: ['atk', 'atkf', 'critDmg', 'crit', 'ppen'] },
+  cudgel:          { name: 'Cudgel',           slot: 'weapon', fam: 'cudgel', ic: 'cudgel',  main: 'atk',   mini: ['atkf', 'ppen', 'crit'], pool: ['atk', 'atkf', 'critDmg', 'crit', 'ppen'] },
+  saber:           { name: 'Saber',            slot: 'weapon', fam: 'saber',  ic: 'saber',   main: 'atk',   mini: ['atkf', 'crit', 'atk'], pool: ['atk', 'atkf', 'critDmg', 'crit', 'ppen'] },
+  staff:           { name: 'Staff',            slot: 'weapon', fam: 'staff',  ic: 'staff',   main: 'atk',   mini: ['atkf', 'mpen', 'crit'], pool: ['atk', 'atkf', 'critDmg', 'crit', 'mpen'] },
+  sword:           { name: 'Sword',            slot: 'weapon', fam: 'sword',  ic: 'sword',   main: 'atk',   mini: ['atkf', 'crit', 'ppen'], pool: ['atk', 'atkf', 'critDmg', 'crit', 'ppen'] },
+  wood_shield:     { name: 'Wooden Shield',    slot: 'off',    fam: 'shield', ic: 'shield',  main: 'def',  mini: ['block', 'def', 'maxhp'], pool: ['maxhp', 'def', 'mdef', 'block'] },
+  leather_quiver:  { name: 'Leather Quiver',   slot: 'off',    fam: 'quiver', ic: 'quiver', pic: 'quiver',  main: 'atk', mini: ['crit', 'ppen', 'atk'], pool: ['atk', 'crit', 'critDmg', 'ppen'] },
+  stone:           { name: 'Stone',            slot: 'off',    fam: 'stone',  pic: 'stone',                 main: 'maxhp', mini: ['mdef', 'maxhp', 'maxhp'], pool: ['maxhp', 'hpf', 'mdef', 'rgn'] },
+  combat_bracer:   { name: 'Combat Bracer',    slot: 'off',    fam: 'bracer', pic: 'bracer',                main: 'atk',  mini: ['atkf', 'combo', 'maxhp'], pool: ['atk', 'atkf', 'maxhp', 'combo'] },
+  emblem:          { name: 'Badge',            slot: 'off',    fam: 'emblem', pic: 'emblem',                main: 'atk', mini: ['critDmg', 'dodge', 'atk'], pool: ['atk', 'crit', 'critDmg', 'dodge'] },
+  tome:            { name: 'Tome',             slot: 'off',    fam: 'tome',   pic: 'tome',                  main: 'atk',   mini: ['atk', 'crit', 'maxhp'], pool: ['atk', 'crit', 'mpen', 'maxhp', 'vamp'] },
+  orb:             { name: 'Orb',              slot: 'off',    fam: 'orb',    pic: 'orb',                   main: 'maxhp',  mini: ['maxhp', 'maxhp', 'rgn'], pool: ['maxhp', 'hpf', 'mdef', 'rgn', 'vamp'] },
+  lucky_charm:     { name: 'Lucky Charm',      slot: 'off',    fam: 'charm',  ic: 'charm', pic: 'charm',   main: 'crit', mini: ['critDmg', 'atk', 'atk'] },   // every role's off-hand; its main is rolled (GCHARM), this row is the Crit one
+  leather_cap:     { name: 'Leather Cap',      slot: 'head',   ic: 'head', pic: 'head',   main: 'mdef', mini: ['hpf', 'def', 'def'], pool: ['maxhp', 'hpf', 'def', 'mdef'] },
+  iron_helm:       { name: 'Iron Helm',        slot: 'head',   ic: 'head', pic: 'head',   tint: GTINT2, main: 'def', mini: ['hpf', 'def', 'def'], pool: ['maxhp', 'hpf', 'def', 'mdef'] },
+  leather_vest:    { name: 'Leather Vest',     slot: 'armor',  ic: 'armor', pic: 'armor',  main: 'mdef',  mini: ['def', 'def', 'hpf'], pool: ['maxhp', 'hpf', 'def', 'mdef'] },
+  chain_shirt:     { name: 'Chain Shirt',      slot: 'armor',  ic: 'armor', pic: 'armor',  tint: GTINT2, main: 'def',  mini: ['mdef', 'def', 'hpf'], pool: ['maxhp', 'hpf', 'def', 'mdef'] },
+  worn_boots:      { name: 'Worn Boots',       slot: 'boots',  ic: 'boots', pic: 'boots',  main: 'spd',   mini: ['dodge', 'atk', 'combo'], pool: ['spd', 'dodge', 'combo', 'atk'] },
+  sturdy_boots:    { name: 'Sturdy Boots',     slot: 'boots',  ic: 'boots', pic: 'boots',  tint: GTINT2, main: 'spd',  mini: ['maxhp', 'def', 'def'], pool: ['maxhp', 'def', 'mdef', 'spd'] },
+  copper_ring:     { name: 'Copper Ring',      slot: 'acc',    ic: 'acc', pic: 'acc',    main: 'crit',  mini: ['critDmg', 'combo', 'atk'], pool: ['atk', 'crit', 'critDmg', 'combo', 'ppen', 'mpen'] },
+  bone_amulet:     { name: 'Bone Amulet',      slot: 'acc',    ic: 'acc', pic: 'acc',    tint: GTINT2, main: 'aspd', mini: ['maxhp', 'maxhp', 'maxhp'], pool: ['maxhp', 'aspd', 'steal', 'mdef', 'vamp'] },
 };
 
 // The Lucky Charm rolls its main stat when it drops: m = the group (none = crit). Its main is 0.8 x the normal main of that stat, its small stats too (GCHARM_X); they roll from the pool of that group.
 const GCHARM_X = .8;
-const GCHARM = { crit: { main: 'crit', mini: ['critDmg', 'ppen', 'atk'] }, hp: { main: 'maxhp', mini: ['hpf', 'dodge', 'block'] },
-  atk: { main: 'atk', mini: ['atkf', 'combo', 'crit'] }, def: { main: 'def', mini: ['pdef', 'resil', 'block'] } };
+const GCHARM = { crit: { main: 'crit', mini: ['critDmg', 'atk', 'atk'] }, hp: { main: 'maxhp', mini: ['hpf', 'maxhp', 'maxhp'] },
+  atk: { main: 'atk', mini: ['atkf', 'atk', 'crit'] }, def: { main: 'def', mini: ['def', 'def', 'def'] } };
 // Named Legendaries [DRAFT names]: two per weapon and off-hand, items of their own (id <base>_n1 / _n2). base = the plain item whose art and stats they use,
 // p = the starting second main, tint = placeholder look until each has its own art. The Charm versions have a fixed main instead of a rolled one.
 const GNAMED = {
@@ -97,9 +102,9 @@ const GNAMED = {
   cudgel: [['Bonebreaker', 'atk'], ['Old Judge', 'atkf']],             saber: [['Moonreave', 'critDmg'], ['Salt Fang', 'atk']],
   staff: [['Hollow Star', 'atk'], ['Dusk Lantern', 'critDmg']],        sword: [['Kingsorrow', 'atkf'], ['Dawnedge', 'atk']],
   wood_shield: [['Wardwall', 'maxhp'], ['Mirror Oak', 'mdef']],        leather_quiver: [['Hawk Quiver', 'crit'], ['Ashfletch', 'critDmg']],
-  stone: [['Heartstone', 'hpf'], ['Tidestone', 'critDmg']],            combat_bracer: [['Ironknuckle', 'atkf'], ['Viper Coil', 'crit']],
+  stone: [['Heartstone', 'hpf'], ['Tidestone', 'mdef']],            combat_bracer: [['Ironknuckle', 'atkf'], ['Viper Coil', 'combo']],
   emblem: [['Black Badge', 'critDmg'], ['Silver Badge', 'atk']],       tome: [['Ninth Psalm', 'atk'], ['Drowned Ledger', 'crit']],
-  orb: [['Deep Eye', 'maxhp'], ['Storm Glass', 'crit']],               lucky_charm: [['Gambler\'s Knot', 'critDmg'], ['Widow\'s Token', 'hpf', 'hp']],
+  orb: [['Deep Eye', 'maxhp'], ['Storm Glass', 'vamp']],               lucky_charm: [['Gambler\'s Knot', 'critDmg'], ['Widow\'s Token', 'hpf', 'hp']],
 };
 const GTINT = ['sepia(1) saturate(4) hue-rotate(-40deg)', 'sepia(1) saturate(3) hue-rotate(170deg)'];
 for (const base in GNAMED) GNAMED[base].forEach(([name, p, m], i) => {
@@ -112,12 +117,10 @@ const gearOpen = r => Math.min(r + 1, GSMALL);                                  
 const gearMinis = (id, it) => { const base = gearBase(id, it && it.m).mini; return base.map((x, i) => gConv(id, (it && it.s && it.s[i]) || x)); };      // it.s = the rolled (or swapped) small stats
 // An item's stat pool: what a Legendary's second main can be and what small stats roll from and swap to. The first entry is the second main of an item without one.
 function gearPool(id, m) {
-  const slot = GEAR[id].slot, main = gearBase(id, m).main;
-  if (slot === 'weapon') return ['atk', 'atkf', 'critDmg'];
-  if (slot === 'boots') return ['maxhp', 'def', 'mdef', 'spd'];
-  if (slot === 'acc') return ['atk', 'maxhp', 'crit', 'critDmg', 'aspd'];
-  if (slot === 'off' && (main === 'atk' || main === 'crit')) return ['atk', 'atkf', 'crit', 'critDmg'];
-  if (slot === 'off' && main === 'maxhp') return ['maxhp', 'hpf', 'crit', 'critDmg'];
+  if (GEAR[id].fam !== 'charm') return GEAR[id].pool;
+  const main = gearBase(id, m).main;          // the Lucky Charm: by the group it rolled
+  if (main === 'atk' || main === 'crit') return ['atk', 'atkf', 'crit', 'critDmg'];
+  if (main === 'maxhp') return ['maxhp', 'hpf', 'crit', 'critDmg'];
   return ['maxhp', 'hpf', 'def', 'mdef'];
 }
 const gearPick = a => a[Math.floor(Math.random() * a.length)];
@@ -125,17 +128,17 @@ const gearRoll = (id, m) => Array.from({ length: GSMALL }, () => gearPick(gearPo
 const gearP = it => { if (it.r !== 3) return null; const p = gearPool(it.id, it.m); return p.includes(it.p) ? it.p : GEAR[it.id].p || p[0]; };      // it.p = a Legendary's second main
 const gearMainV = (id, it, k, u) => ({ stat: k, v: GMAIN[k] * (k === 'def' || k === 'mdef' ? GSHARE_DEF : GSHARE)[it.r] * (k === 'spd' || k === 'aspd' ? GUPSPD : GUP)[u] * (GEAR[id].fam === 'charm' ? GCHARM_X : 1) });
 const gearMain = (id, it, u = gearU(it)) => gearMainV(id, it, gearBase(id, it.m).main, u);
-const gearSmall = (id, k, r) => GSMALLV[k][r] * (GEAR[id].fam === 'charm' ? GCHARM_X : 1);
+const gearSmall = (id, k, r, u = 0) => GSMALLV[k][r] * (k === 'spd' || k === 'aspd' ? GUPSPD : GSUP)[u] * (GEAR[id].fam === 'charm' ? GCHARM_X : 1);
 // the stats of one item (a copy or a worn item): [{ stat, v }], the main first, a Legendary's second main (m2), then its open small stats
 function gearStats(it) {
   const mini = gearMinis(it.id, it), out = [gearMain(it.id, it)], p = gearP(it);
   if (p) out.push(Object.assign(gearMainV(it.id, it, p, gearU(it)), { m2: 1 }));
-  for (let i = 0; i < gearOpen(it.r); i++) out.push({ stat: mini[i], v: gearSmall(it.id, mini[i], it.r) });
+  for (let i = 0; i < gearOpen(it.r); i++) out.push({ stat: mini[i], v: gearSmall(it.id, mini[i], it.r, gearU(it)) });
   return out;
 }
 const gearPct = v => Math.round(v * 10000) / 100;
 const gearNum = s => GSTAT[s.stat].k === 'flat' ? String(s.stat === 'spd' ? statText('spd', s.v) : round1(s.v)) : gearPct(s.v) + '%';
-const gearLine = s => GSTAT[s.stat].k === 'flat' ? '+' + gearNum(s) + ' ' + GSTAT[s.stat].n : '+' + gearPct(s.v) + '% ' + GSTAT[s.stat].n + (GSTAT[s.stat].k.startsWith('blk') ? ' blocked' : s.stat === 'rgn' ? ' per turn' : '');
+const gearLine = s => GSTAT[s.stat].k === 'flat' ? '+' + gearNum(s) + ' ' + GSTAT[s.stat].n : '+' + gearPct(s.v) + '% ' + GSTAT[s.stat].n + (GSTAT[s.stat].k.startsWith('blk') ? ' blocked' : s.stat === 'rgn' ? ' every 1.5 s' : '');
 const gearRar = r => RARITY[GRAR[r]];                                                     // { name, color, ... }
 const gearFams = h => {                  // the families a hero may use: his weapon families (h.fams), one role off-hand (the Shield when he holds one, else ROLES.off) and the Charm
   const r = ROLES[h.role] || {}, sh = h.shield != null ? h.shield : r.shield;      // a hero's own `shield` overrides the role
@@ -146,7 +149,7 @@ const gearUse = (h, id) => !GEAR[id].fam || gearFams(h).includes(GEAR[id].fam);
 // Adds gear and the other permanent bonuses of hero h to p (his stats after level and upgrades); b0 = his level 1 stats. Called at the end of heroBase().
 // ATK, Magic Power and HP: (level value + flat) x (1 + gear % + collection %). The point stats (atkf, hpf) are flat, a share of b0.
 function gearApply(p, h, b0) {
-  const eq = (S.gear && S.gear.eq[h.id]) || {}, blk = [], blkP = [], blkM = [], mk = b0.mp > b0.atk ? 'mp' : 'atk';      // ATK goes to the higher of ATK and Magic Power, never both
+  const eq = (S.gear && S.gear.eq[h.id]) || {}, blkP = [], blkM = [], mk = b0.mp > b0.atk ? 'mp' : 'atk';      // ATK goes to the higher of ATK and Magic Power, never both
   let atkFlat = 0, atkPct = 0, hpFlat = 0, hpPct = 0;
   for (const sl of GSLOTS) {
     const it = eq[sl]; if (!it || !GEAR[it.id]) continue;
@@ -156,11 +159,11 @@ function gearApply(p, h, b0) {
       else if (k === 'flat') { if (stat === 'atkf') atkFlat += v; else if (stat === 'hpf') hpFlat += v; else p.spd += v; }
       else if (stat === 'dr') p.dr = Math.min(statMax('dr'), (p.dr || 0) + v);
       else if (k === 'pts') p[stat] = (p[stat] || 0) + v;
-      else (k === 'blk' ? blk : k === 'blkP' ? blkP : blkM).push(v);
+      else (k === 'blkP' ? blkP : blkM).push(v);
     }
   }
   const pot = potStats(h);          // potential nodes (js/heroes/potential.js): the % stats add to gear and the collection buff
-  atkPct += pot.atk || 0; hpPct += pot.maxhp || 0; if (pot.def) blk.push(pot.def);
+  atkPct += pot.atk || 0; hpPct += pot.maxhp || 0; if (pot.def) blkP.push(pot.def);
   for (const k of ['crit', 'critDmg', 'ddmg']) if (pot[k]) p[k] = (p[k] || 0) + pot[k];
   const aw = awkStats(h);           // Awakening (js/heroes/awakening.js): engraved points are flat, the center is %
   atkFlat += aw.atkf || 0; hpFlat += aw.hpf || 0; atkPct += aw.atk || 0; hpPct += aw.maxhp || 0; if (aw.ddmg) p.ddmg = (p.ddmg || 0) + aw.ddmg;
@@ -168,8 +171,8 @@ function gearApply(p, h, b0) {
   const c = collBuff();
   p[mk] += atkFlat; p.atk *= 1 + c.atk + (mk === 'atk' ? atkPct : 0); p.mp *= 1 + c.mp + (mk === 'mp' ? atkPct : 0);
   p.maxhp = (p.maxhp + hpFlat) * (1 + hpPct + c.hp);
-  for (const [k, extra] of [['def', blkP], ['mdef', blkM]]) {          // blocked share: base + upgrades + gear, added up, at most 90%
-    const all = blk.concat(extra); if (!all.length) continue;
+  for (const [k, all] of [['def', blkP], ['mdef', blkM]]) {          // blocked share: base + upgrades + gear, added up, at most 90%
+    if (!all.length) continue;
     p[k] = Math.max(p[k], Math.min(statMax(k), p[k] + all.reduce((a, v) => a + v, 0)));
   }
 }

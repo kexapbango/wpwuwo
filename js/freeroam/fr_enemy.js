@@ -161,7 +161,7 @@
 
   // walks toward (x, y) in one direction; depth counts as longer, so it is slower. Each enemy has its own pace and bend
   function move(tg, x, y, dt, mul = 1) {
-    const max = AI.speed * mul * tg.pace * tg.spd / 100 * (tg.paraT > 0 ? .8 : 1) * (1 - (tg.slow || 0));
+    const max = AI.speed * mul * tg.pace * tg.spd / 100 * (tg.paraT > 0 ? .8 : 1);
     const deep = tall / FRMove.depth();
     let dx = x - tg.x, dy = (y - tg.y) * deep;
     const far = Math.hypot(dx, dy), v = far < 4 ? 0 : Math.min(max, far * 6);      // eases in at the end
@@ -179,12 +179,15 @@
   }
 
   // Blinded: he only guesses where his target is, stumbles there and swings or shoots at the guess
-  function grope(tg, h, dt) {
-    if ((tg.guessT -= dt) <= 0 || !tg.guess) {
+  function guessAt(tg, h, dt) {
+    if ((tg.guessT = (tg.guessT || 0) - dt) <= 0 || !tg.guess) {
       tg.guessT = .5 + Math.random() * .5;
       tg.guess = { x: h.x + (Math.random() * 2 - 1) * 160, y: Math.max(.56, Math.min(.87, h.y + (Math.random() * 2 - 1) * .1)) };
     }
-    const g = tg.guess, dist = Math.abs(g.x - tg.x), bow = ranged(tg);
+    return tg.guess;
+  }
+  function grope(tg, h, dt) {
+    const g = guessAt(tg, h, dt), dist = Math.abs(g.x - tg.x), bow = ranged(tg);
     if (Math.abs(g.x - tg.x) > 20) tg.facing = g.x > tg.x ? 1 : -1;
     if (tg.cool <= 0 && dist <= (bow ? gun(tg).range : AI.reach) && Math.abs(g.y - tg.y) <= (bow ? gun(tg).lane : AI.lane)) { tg.aim = h.id; set(tg, 'windup'); return; }
     move(tg, caster(tg) && dist < CAST.stand ? tg.x : g.x - tg.facing * (bow ? BOW.stand : AI.reach * .8), g.y + Math.sin(tg.stT * 9) * .035, dt);      // weaves
@@ -195,12 +198,12 @@
   // env = { heroes, strike(tg, hero), shoot(tg) }
   function update(tg, dt, env) {
     tg.stepped = false;
-    if (tg.boss) FRBoss.update(tg, dt, env); else act(tg, dt, env);
+    if (tg.boss) FRBoss.update(tg, dt, env, guessAt); else act(tg, dt, env);
     if (!tg.stepped) tg.vx = tg.vy = 0;      // anything but walking stops him at once
   }
   function act(tg, dt, env) {
     tg.stT += dt; tg.moving = false;
-    if (tg.cool > 0) tg.cool -= dt * (tg.paraT > 0 ? .8 : 1) * (1 - (tg.slow || 0));
+    if (tg.cool > 0) tg.cool -= dt * (tg.paraT > 0 ? .8 : 1);
     if (tg.stunT > 0) { set(tg, 'idle'); tg.aim = null; return; }      // Smite's stun breaks a wind-up
     if (tg.stagT > 0) { tg.stagT -= dt; return; }
     if (tg.calm) { if (tg.st !== 'idle') set(tg, 'idle'); if (tg.patrol && !(tg.sus > 0)) patrol(tg, dt); return; }      // stops while the "!" fills

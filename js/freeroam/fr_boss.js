@@ -1,6 +1,7 @@
 // Free Roam boss (FREEROAM 2): the Boar King chases, stops, swings, charges and throws his cleaver; an attack pressed just before a heavy
 // swing, charge or cleaver reaches you parries it. fr_enemy.js hands tg.boss targets to update / hurt / pose / warn / reset here.
-// Free Roam (fr_foes.js, fr_draw.js) calls press() on a hero's attack or skill, draw() for the flash, ground() for the marks and items() for the cleaver.
+// Free Roam (fr_enemy_field.js, fr_draw.js) calls press() on a hero's attack or skill, draw() for the flash, ground() for the marks and items() for the cleaver.
+// While the cleaver flies (tg.blade) fr_enemy_field.js hides the one in his hand.
 (function () {
   // times in s; dmg = times a Goblin's hit (1 = 1/8 of an even hero's HP)      [DRAFT]
   const RULE = {
@@ -19,7 +20,8 @@
    
   };
   const PIC = Object.assign(new Image(), { src: 'assets/creatures/boar/10.png' });      // his cleaver
-  const CC = ['stunT', 'paraT', 'blindT', 'slowT', 'tauntT'];
+  Rig.keep('boar', 'Weapon_000', 'Right Hand - L View', 'attack');      // in his hand in every pose, not only while he swings
+  const CC = ['stunT', 'paraT', 'blindT', 'tauntT'];
   const span = ([a, b]) => a + Math.random() * (b - a);
   const moveOf = tg => tg.move === 'heavy' ? RULE.big : tg.move === 'charge' ? SP.charge : tg.move === 'toss' ? SP.toss : RULE.basic;
   const inReach = (tg, h, m) => { const d = (h.x - tg.x) * tg.facing; return d > -40 && d <= m.reach && Math.abs(h.y - tg.y) <= m.lane; };
@@ -68,7 +70,7 @@
     set(tg, 'windup');
   }
 
-  function reset(tg) { Object.assign(tg, { gait: '', leanT: 0, move: '', parryT: 0, plan: 'chase', planT: span(RULE.chase), flinchT: 0, flinchCd: 0, wait: .5, cc: {}, pressed: {}, done: {}, due: [], lineY: tg.hy, blade: null, left: 0, mad: false, spCd: span(SP.special) }); }
+  function reset(tg) { Object.assign(tg, { gait: '', leanT: 0, move: '', parryT: 0, plan: 'chase', planT: span(RULE.chase), flinchT: 0, flinchCd: 0, wait: .5, cc: {}, pressed: {}, done: {}, due: [], lineY: tg.hy, blade: null, left: 0, mad: false, spCd: span(SP.special), guess: null }); }
 
   // the hero he goes for: the one taunting, else his last one, sometimes swapping after an attack
   function target(tg, heroes) {
@@ -80,8 +82,12 @@
     return h;
   }
 
+  // s left before the wind-up under way lands
+  const left = tg => warnOf(tg) - tg.stT;
+
+  // guess(tg, hero, dt) = where a Blinded enemy thinks the hero is (fr_enemy.js)
   // env = { heroes, strike(tg, hero), lag(heroId) -> s the friend's screen is behind, walk(tg, x, y, dt, mul) }
-  function update(tg, dt, env) {
+  function update(tg, dt, env, guess) {
     tg.moving = false;
     if (tg.spark && tg.spark.t > 0) tg.spark.t -= dt;
     if (tg.calm) {      // waits until a hero comes close or hurts him
@@ -133,7 +139,7 @@
       if (!b.back && (b.d >= T.range || b.x <= 60 || b.x >= 3740)) { b.back = true; b.dir = -b.dir; tg.done = {}; tg.pressed = {}; }      // a new pass: hits and parries again
       else if (b.back && (b.x - tg.x) * b.dir >= 0) {      // caught: he turns to the closer hero and slashes at once
         const near = env.heroes.filter(h => fair(h) && !h.hidden).sort((m, n) => Math.abs(m.x - tg.x) - Math.abs(n.x - tg.x))[0];
-        if (near) tg.facing = near.x > tg.x ? 1 : -1;
+        if (near && !(tg.blindT > 0)) tg.facing = near.x > tg.x ? 1 : -1;
         tg.blade = null; tg.move = 'basic'; set(tg, 'recover');
         for (const h of env.heroes) if (fair(h) && inReach(tg, h, RULE.basic)) hit(tg, h, RULE.basic.dmg, env);
       }
@@ -149,21 +155,24 @@
 
     const h = target(tg, env.heroes);
     if (!h) return;
+    // Blinded: he chases and attacks where he guesses the hero is
+    if (!(tg.blindT > 0)) tg.guess = null;
+    const at = tg.blindT > 0 ? guess(tg, h, dt) : h;
     if (tg.wait > 0) tg.wait -= dt;
-    if (Math.abs(h.x - tg.x) > 6) tg.facing = h.x > tg.x ? 1 : -1;
+    if (Math.abs(at.x - tg.x) > 6) tg.facing = at.x > tg.x ? 1 : -1;
     if (tg.leanT > 0) { tg.leanT -= dt; return; }
-    if (tg.wait <= 0 && inReach(tg, h, RULE.basic)) return attack(tg, Math.random() < RULE.heavy ? 'heavy' : 'basic', h);
-    if (tg.wait <= 0 && tg.spCd <= 0 && Math.abs(h.x - tg.x) > SP.from) {
+    if (tg.wait <= 0 && inReach(tg, at, RULE.basic)) return attack(tg, Math.random() < RULE.heavy ? 'heavy' : 'basic', at);
+    if (tg.wait <= 0 && tg.spCd <= 0 && Math.abs(at.x - tg.x) > SP.from) {
       tg.spCd = span(SP.special) * pace(tg);
-      return attack(tg, Math.random() < .55 ? 'charge' : 'toss', h);
+      return attack(tg, Math.random() < .55 ? 'charge' : 'toss', at);
     }
     if ((tg.planT -= dt) <= 0) {
       tg.plan = tg.plan === 'chase' ? 'stop' : 'chase'; tg.planT = span(RULE[tg.plan]) * (tg.plan === 'stop' ? pace(tg) : 1); tg.gait = '';
       const R = RULE.run;
-      if (tg.plan === 'chase' && Math.random() < (Math.abs(h.x - tg.x) > R.farAt ? R.far : R.chance) + (tg.mad ? SP.moreRuns : 0)) { tg.gait = 'run'; tg.leanT = R.lean; tg.planT = span(R.time); return; }
+      if (tg.plan === 'chase' && Math.random() < (Math.abs(at.x - tg.x) > R.farAt ? R.far : R.chance) + (tg.mad ? SP.moreRuns : 0)) { tg.gait = 'run'; tg.leanT = R.lean; tg.planT = span(R.time); return; }
     }
-    if (tg.gait === 'run' && Math.abs(h.x - tg.x) <= RULE.stand + 20 && Math.abs(h.y - tg.y) <= RULE.basic.lane) { tg.gait = ''; tg.plan = 'stop'; tg.planT = span(RULE.stop); }      // arrived
-    if (tg.plan === 'chase') env.walk(tg, h.x - tg.facing * RULE.stand, h.y, dt, (tg.gait === 'run' ? RULE.run.mul : RULE.speed) * (tg.mad ? SP.faster : 1));
+    if (tg.gait === 'run' && Math.abs(at.x - tg.x) <= RULE.stand + 20 && Math.abs(at.y - tg.y) <= RULE.basic.lane) { tg.gait = ''; tg.plan = 'stop'; tg.planT = span(RULE.stop); }      // arrived
+    if (tg.plan === 'chase') env.walk(tg, at.x - tg.facing * RULE.stand, at.y, dt, (tg.gait === 'run' ? RULE.run.mul : RULE.speed) * (tg.mad ? SP.faster : 1));
   }
 
   // a hero pressed attack or skill. Only the first press against an attack counts, so mashing does not parry.
@@ -257,5 +266,5 @@
     ctx.restore();
   } }));
 
-  window.FRBoss = { RULE, SP, reset, update, press, cue, seenBy, hurt, warn, pose, draw, burst, ground, items };
+  window.FRBoss = { RULE, SP, left, reset, update, press, cue, seenBy, hurt, warn, pose, draw, burst, ground, items };
 })();

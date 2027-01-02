@@ -1,26 +1,13 @@
 // Update notes shown on the Notifications page (js/inbox.js), newest first. Current series: one entry per build.
 // Older series: one recap entry each (v = series number, t = title, recap = never marked new). Rule: README_FIRST, step 5.
 const CHANGELOG = [
-  { v: '14t', lines: ['Behind the scenes: two unused pieces of code are removed. Nothing changes in play.'] },
-  { v: '14s', lines: ['Behind the scenes: picture folders are tidied. Nothing changes in play.'] },
-  { v: '14r', lines: ['Mirel now holds the staff at all times, like the other heroes.'] },
-  { v: '14q', lines: ['Kestrel is a man in the story text. Mirel’s text no longer uses a pronoun.'] },
-  { v: '14p', lines: ['Behind the scenes: more code tidying. Nothing changes in play. For two players, both phones need this version.'] },
-  { v: '14o', lines: ['Behind the scenes: the Free Roam code is split into smaller files. Nothing changes in play.'] },
-  { v: '14n', lines: ['Behind the scenes: your code and the companion’s now share more. Nothing changes in play.'] },
-  { v: '14m', lines: ['Fixed: your hero falling no longer cancels the companion’s attack.'] },
-  { v: '14l', lines: ['Behind the scenes: some code files are renamed.'] },
-  { v: '14k', lines: ['Mimic’s Info page shows a blank Attuned Stat block.'] },
-  { v: '14j', lines: ['The Info page of a hero you can’t play yet now looks like the others, with everything blank and locked.'] },
-  { v: '14i', lines: ['Heroes and costumes you can’t play yet now have the same screen as the others, with Skill, Mastery and Growth locked.', 'Night Auditor is not playable yet and is no longer in the Collection.'] },
-  { v: '14h', lines: ['Mimic’s attack shows only his own slash.', 'Other costumes no longer show the first costume’s skill, and have new star ratings.'] },
-  { v: '14g', lines: ['Free Roam: Mimic can be picked as a companion. He follows and attacks; he has no skill yet.'] },
-  { v: '14f', lines: ['Behind the scenes: old save handling is cleared out.'] },
-  { v: '14e', lines: ['Old junk items are removed from the game.'] },
-  { v: '14d', lines: ['Behind the scenes: more unused code is cleared out.'] },
-  { v: '14c', lines: ['Behind the scenes: unused code is cleared out. Heroes and numbers are unchanged.'] },
-  { v: '14b', lines: ['Fixed: Craft Gear’s hammer and finish sounds were silent.', 'Out-of-date text is corrected on the Regen and Movement Speed stats and on Expedition.'] },
-  { v: '14a', lines: ['The old Loot bag is removed. Gear still in it moves to your equipment bag (it waits if the bag is full), and old junk is sold for coins.'] },
+  { v: '15a', lines: ['Leather Cap and Leather Vest now give Magical DEF, Iron Helm DEF, and Bone Amulet Attack Speed.', 'The second Helm, Armor, Boots and Accessory have their own color, and the Warden’s spear is now the Pike.', 'Craft Gear has a Stats button to find items by what they can carry.'] },
+  { v: '14', t: 'Gear stats, Corvin and companions', recap: true, lines: [
+    'Gear: DEF is physical only and Magical DEF magical only. Small stats grow with upgrades. Penetration, Combo, Block, Evasion, Regen, Lifesteal and Spellvamp are on gear, with a stat list for each item.',
+    'Lifesteal heals from basic attacks only; skills heal from Spellvamp.',
+    'Skills: new Smite, a wider Void Pillar, and reworked crows for Corvin.',
+    'Free Roam: Mimic can be picked as a companion. The Boar King keeps his cleaver until he throws it.',
+    'Heroes: the old Loot bag is gone, and heroes you can’t play yet have locked screens.'] },
   { v: '13', t: 'Recap 13a to 13z', recap: true, lines: [
     'Adventure is removed, with Fruit, Hunger, its missions and achievements (including the Monster Slayer title).',
     'New hero: Mimic, a 4-star Fighter. His skill, Mastery and Potential come later.',

@@ -46,7 +46,6 @@ const GLOSSARY = [      // [umbrella, colour, [[section, text, colour], ...]]: r
   ]],
   ['Control effects', 'y', [
     ['Stunned', 'Can’t act. A stun also stops an attack being wound up.', 'y'],
-    ['Slowed', 'Walks and recovers from attacks more slowly. Up to 50%.', 'b'],
     ['Taunted', 'Must go after the hero who taunted it.', 'r'],
     ['Resilience', 'A chance for an enemy to resist a stun.', 'b'],
     ['On bosses', 'Control effects last half as long.', 'm'],
@@ -54,7 +53,7 @@ const GLOSSARY = [      // [umbrella, colour, [[section, text, colour], ...]]: r
   ['Debuffs', 'm', [
     ['Exposed', 'Takes 20% more damage from skills.', 'r'],
     ['Paralyzed', 'Deals 20% less damage, and walks and recovers 20% slower.', 'y'],
-    ['Blinded', 'Loses track of you and swings where it guesses you are. 40% of its hits miss.', 'y'],
+    ['Blinded', 'Loses track of you and swings where it guesses you are.', 'y'],
     ['Burning', 'Corvin’s burn. Each stack deals 6% of his ATK as magic damage every second for 4 seconds, and a new stack restarts the time. Hitting an enemy with 5 stacks makes them burst: all that burn at once, plus 20% of it to enemies close by.', 'r'],
     ['Effect Resistance', 'A chance for an enemy to resist Exposed, Paralyzed, Blinded or a burn stack.', 'b'],
   ]],
@@ -64,7 +63,7 @@ const GLOSSARY = [      // [umbrella, colour, [[section, text, colour], ...]]: r
     ['Domain DMG and Resist', 'Extra damage dealt, or less damage taken, on top of the matchup.', 'm'],
   ]],
   ['Smite', 'm', [
-    ['Smite', 'The 3rd Oracle’s skill. It lands where the enemy stood, so it can miss one that walks away. Enemies at the edge get half the effect.', 'm'],
+    ['Smite', 'The 3rd Oracle’s skill. It lands where the enemy stood, so it can miss one that walks away. The cracked ground takes all of it; a wide box around it takes 30%.', 'm'],
     ['Judgement Smite', 'A stronger Smite that happens by chance: double damage, wider area, and it Exposes, Paralyzes and Blinds.', 'y'],
     ['Smite bonuses', 'Smite DMG on the stat sheet already includes Skill DMG. Smite vamp includes Spellvamp.', 'r'],
   ]],

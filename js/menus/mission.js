@@ -3,7 +3,7 @@
 // Save: S.ms = { d: local day, w: first day of the week (Monday), c: today's counters { shop, feed }, wc: this week's { days: [days logged in], feed, dclaim: Daily Missions claimed },
 //   got: { daily: { id: 1 }, weekly: { id: 1 } }, sec: { daily: { 1: 1, 3: 1, 5: 1 }, weekly: {...} } (claimed Section Rewards), nt: { daily: { id: 1 }, weekly: {...} } (rows already announced) }. Daily parts restart when the day changes, weekly parts on Monday.
 // Draws are counted from S.drawLog. The "Complete ..." row counts the other rows.
-// compToast(label, text): the pink banner at the top ("Daily Mission  Visit the Shop 1 / 1 Completed!"), queued; it waits while a run is on screen. Other systems (Achievement) call it too.
+// compToast(label, text): the pink banner at the top ("Daily Mission  Visit the Shop 1 / 1 Completed!"), queued. Other systems (Achievement) call it too.
 // Classic script, loaded after js/menus/eventexchange.js. window.missionKit = { DAILY, WEEKLY, SECTION, state, dot }; Debug: missionDebug.reset / done.
 (function () {
   const K = window.evKit; if (!K) return;

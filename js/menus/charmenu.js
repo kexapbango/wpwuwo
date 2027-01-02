@@ -1,4 +1,4 @@
-// Character menu: hero cards. The Character tab opens it; one tap on a card opens the selected hero screen (heroview.js), a double fast tap makes that hero the active one.
+// Character menu: hero cards. The Character tab opens it; one tap on a card opens the selected hero screen (heroview.js).
 // Classic script, loaded after js/menus/mainmenu.js.
 (function () {
   const pg = document.createElement('div'); pg.className = 'page'; pg.id = 'p-chars';

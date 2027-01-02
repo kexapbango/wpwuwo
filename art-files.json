@@ -47,7 +47,7 @@
 "js/freeroam/fr_draw.js",
 "js/freeroam/fr_emote.js",
 "js/freeroam/fr_enemy.js",
-"js/freeroam/fr_foes.js",
+"js/freeroam/fr_enemy_field.js",
 "js/freeroam/fr_gfx.js",
 "js/freeroam/fr_input.js",
 "js/freeroam/fr_move.js",

@@ -1,5 +1,5 @@
 // Free Roam drawing: scenery, both heroes, the y-sorted scene, effects, damage numbers and the companion's small view.
-// Enemies draw themselves (fr_foes.js). Loaded before freeroam.js.
+// Enemies draw themselves (fr_enemy_field.js). Loaded before freeroam.js.
 (function () {
   function create(env) {
   const { ctx, p, ally, fr, targets, foes, crows, pillars, bursts, fx, allyFx, waves, cmdEl, abilEl, getHeroDef, playerName, scaleAt, SMITE_FX,
@@ -301,7 +301,7 @@
     if (!FRPerf.f.chars) drawList.push({ y: p.y, fn: drawHeroAndGhosts });
     if (ally.on && !FRPerf.f.chars) drawList.push({ y: ally.y, fn: drawAlly });
     if (!FRPerf.f.chars) drawList.push(...crows.items(ctx, camX, VH, H, scaleAt));
-    if (!FRPerf.f.fx) drawList.push(...pillars.items(ctx, camX, VH, H), ...bursts.items(ctx, camX, VH, H)); 
+    if (!FRPerf.f.fx) drawList.push(...pillars.items(ctx, camX, VH), ...bursts.items(ctx, camX, VH)); 
     // what flies is drawn at its own depth, so one passing behind you is hidden behind you
     if (!FRPerf.f.fx) drawList.push(...fx.items(ctx, camX, VH), ...allyFx.items(ctx, camX, VH), ...foeArrows.map(a => ({ y: a.y, fn: () => drawFoeArrow(a) })), ...foeOrbs.map(o => ({ y: o.y, fn: () => drawFoeOrb(o) })));
     if (!FRPerf.f.chars && !FRPerf.f.unseen) drawList.push(...FRBoss.items(ctx, targets, camX, VH));
@@ -350,7 +350,7 @@
     for (const b of bolts) {
       const f = SMITE_FX[b.kind];
       if (!imgOk(f.img)) continue;
-      const i = Math.min(f.n - 1, Math.floor(b.t * 24)), u = FRMove.full(H * f.size), x = b.x - camX, y = b.y * VH;
+      const i = Math.min(f.n - 1, Math.floor(b.t * 24)), u = f.u, x = b.x - camX, y = b.y * VH;
       ctx.drawImage(Sheets.pic(f.img), (i % f.cols) * f.fw, Math.floor(i / f.cols) * f.fh, f.fw, f.fh, x - f.ax * u, y - f.ay * u, f.fw * u, f.fh * u);
       if (b.kind === 'judge') SmiteFX.shafts(ctx, b.t - SmiteFX.HIT.judge, x, y, u);
       // rays and flash only when the strike is in this view (your screen, or the companion's window)

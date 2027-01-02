@@ -8,7 +8,6 @@
     COMBO_GAP: 0.18,
     GUARD: 0.5, GUARD_CD: 1, REVIVE: 3,
     COMBO_MUL: 0.5,                                      // a combo hit: this share of the hit it follows
-    SLOW: { max: .5, time: 2 },   // a new slow restarts the time [DRAFT time]
   };
   const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -35,7 +34,7 @@
       FRDebug.dummy(tg);
       revive(tg);
     }
-    function revive(tg) { Object.assign(tg, { curHp: tg.hp, dead: false, stunT: 0, vulnT: 0, paraT: 0, blindT: 0, slow: 0, slowT: 0, burn: null, swingCd: 0.6, swingT: 0 }); if (tg.ai) FREnemy.reset(tg); }
+    function revive(tg) { Object.assign(tg, { curHp: tg.hp, dead: false, stunT: 0, vulnT: 0, paraT: 0, blindT: 0, splash: null, burn: null, swingCd: 0.6, swingT: 0 }); if (tg.ai) FREnemy.reset(tg); }
 
     function endFight() { F.attacks = 0; F.opened = false; F.rgnT = 0; hook('endFight'); }
     function reset(h, targets) {
@@ -69,16 +68,16 @@
       if (tg.curHp <= 0) view.killTarget(tg);
       touch();
     }
-    // the burst: all of it on the burning enemy, a share on those close by (no stacks to them)
+    // the burst: all of it on the burning enemy, a splash share on those close by (no stacks to them)
     function burst(p, main) {
-      const R = FRBurn.RULE, spot = { x: main.x, y: main.y };
+      const spot = { x: main.x, y: main.y };
       view.burstFx(spot);
       if (p.devour && F.skillCd > 0) F.skillCd = Math.max(0, F.skillCd - p.devour);      // Devour
-      for (const t of allTargets) if (!t.dead && (t === main || FRBurn.near(spot, t))) sear(t, FRBurn.amount(p, t, FRBurn.full() * (t === main ? 1 : R.area), t === main || !!t.burn), t === main);
+      for (const t of allTargets) if (!t.dead && (t === main || FRBurn.near(spot, t))) sear(t, FRBurn.amount(p, t, FRBurn.full() * (t === main ? 1 : FRBurn.splash(t)), t === main || !!t.burn), t === main);
     }
 
     // ---- your attacks ----
-    // one basic shot; free = { mul } for a Shadow Step knife: a skill (no shot count, combo or Opening Shot)
+    // one basic shot; free = { mul } for a skill's hit (no shot count, combo or Opening Shot; it heals by Spellvamp, not Lifesteal)
     function shot(free) {
       const p = F.p, s = { group: {}, atk: p.atype === 'mag' ? p.mp : p.atype === 'hyb' ? p.atk + p.mp : p.atk, pen: penOf(p, p.atype), charged: false, free: !!free, skill: !!free, roll: rand(.9, 1.1) };
       if (free) s.atk *= free.mul;
@@ -93,6 +92,7 @@
     }
     function land(s, tg, dir) {
       if (tg.dead || F.down) return;
+      if (!s.free) F.k.foe = tg;      // who your basic attack is on
       const p = F.p;
       if (missed(tg, p)) return;
       let atk = s.atk * (s.crit ? p.critDmg : 1);
@@ -101,9 +101,9 @@
       if (s.echo) dmg = Math.max(1, Math.round(dmg * FR.COMBO_MUL));
       if (!s.free && !s.echo) F.opened = true;
       damage(tg, dmg, dmg + (s.crit ? '!' : '') + domTag(), DMG_COL[p.atype], s.crit && 'crit', dir, s.group);
-      if (p.steal) heal(dmg * p.steal, s.group);
-      if (s.slow && !s.echo) slow(tg, s.slow);      // a combo hit triggers nothing
-      if (s.burn && !s.echo) kindle(tg, p);
+      const leech = s.skill ? p.vamp : p.steal;
+      if (leech) heal(dmg * leech, s.group);
+      if (s.burn && !s.echo) kindle(tg, p);      // a combo hit triggers nothing
     }
     // enemy Evasion less your Accuracy
     function missed(tg, p) { const m = Math.random() < tg.dodge - (p.acc || 0); if (m) view.float(tg, 'Miss!', '#9fe3ff'); return m; }
@@ -113,7 +113,6 @@
       if (Math.random() < tg.eres) view.float(tg, 'Resisted!', '#9fe3ff');
       else if (FRBurn.ignite(tg, p)) burst(p, tg);
     }
-    function slow(tg, v) { if (!tg.dead) Object.assign(tg, { slow: Math.min(FR.SLOW.max, tg.slow + v), slowT: FR.SLOW.time }); }
     // a dash cancels the attack: what has not landed or left the hand never does. live() taken at the press tells whether it was cancelled
     const live = () => { const n = F.cuts | 0; return () => (F.cuts | 0) === n; };
     const cut = () => { F.cuts = (F.cuts | 0) + 1; };
@@ -200,11 +199,11 @@
       }
       for (const tg of targets) {
         if (tg.dead) continue;
-        for (const k of ['stunT', 'vulnT', 'paraT', 'blindT', 'tauntT', 'slowT']) if (tg[k] > 0) tg[k] = Math.max(0, tg[k] - dt);
-        if (!tg.slowT) tg.slow = 0;
+        for (const k of ['stunT', 'vulnT', 'paraT', 'blindT', 'tauntT']) if (tg[k] > 0) tg[k] = Math.max(0, tg[k] - dt);
+        if (tg.splash && (tg.splash.left -= dt) <= 0) tg.splash = null;
         FRBurn.step(tg, dt, dmg => sear(tg, dmg));
         if (tg.dead) continue;
-        if (tg.swingCd > 0) tg.swingCd -= dt * (tg.paraT > 0 ? .8 : 1) * (1 - tg.slow);
+        if (tg.swingCd > 0) tg.swingCd -= dt * (tg.paraT > 0 ? .8 : 1);
         if (tg.ai || !F.hitBack || F.down || tg.stunT > 0 || tg.swingCd > 0 || F.stealth > 0 || !inReach(tg)) continue;
         tg.swingCd = FR.ROUND * 100 / tg.spd;
         const one = () => {
@@ -212,8 +211,7 @@
           view.swing(tg);
           later(tg.id === 'goblin' || tg.id === 'orc' ? FREnemy.IMPACT : 0.28, () => {
             if (tg.dead || !inReach(tg)) return;
-            if (tg.blindT > 0 && Math.random() < T.BLIND_MISS) view.float(tg, 'Blinded!', '#e8e8f0');
-            else enemyHit(tg);
+            enemyHit(tg);
           });
         };
         one();

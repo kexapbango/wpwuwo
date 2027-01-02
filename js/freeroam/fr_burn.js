@@ -1,10 +1,11 @@
 // Free Roam, Corvin's burn (FREEROAM 4): stacks on an enemy (tg.burn), their ticks, the burst, and both flipbooks.
 // fr_combat.js calls ignite() and step() and deals the damage; Free Roam draws. Loaded before js/freeroam/fr_combat.js.
 (function () {
-  // [DRAFT] area = share of the burst on enemies close by; r = half width along the road, ry = half depth
-  const RULE = { pct: .06, time: 4, tick: 1, max: 5, area: .2, r: 110, ry: .09 };
+  // splash = share of a burst on the others close by, by how many that enemy has taken within `forget` s of the first;
+  // r = half width along the road, ry = half depth (world px) [DRAFT]
+  const RULE = { pct: .06, time: 4, tick: 1, max: 5, splash: [.2, .15, .1, .05], forget: 10, r: 110, ry: 51 };
   const FLAME = { cell: 128, cols: 4, frames: 12, fps: 12, size: 1.1 };      // size = share of the enemy's height
-  const BURST = { cell: 256, cols: 4, frames: 16, fps: 24, size: .7, up: .1 };   // size, up (centre above the ground) = shares of the screen height
+  const BURST = { cell: 256, cols: 4, frames: 16, fps: 24, size: 280, up: 45 };   // size, up (centre above the ground) = world px; the blast spans 2 x RULE.r
 
   // one magic hit of `share` ATK from the hero build p: no crit, roll or domain
   // Searing Void (p.sear) raises it; Prey (p.prey) when the enemy burns
@@ -19,7 +20,12 @@
   }
   // the full burn of a burst's stacks, as a share of ATK
   const full = () => RULE.max * RULE.pct * RULE.time / RULE.tick;
-  const near = (a, t) => Math.abs(t.x - a.x) <= RULE.r && Math.abs(t.y - a.y) <= RULE.ry;
+  const near = (a, t) => Math.abs(t.x - a.x) <= RULE.r && Math.abs(t.y - a.y) <= FRMove.lane(RULE.ry);
+  // the share this enemy takes of one more splash (fr_combat.js runs tg.splash's clock)
+  function splash(tg) {
+    const s = tg.splash || (tg.splash = { n: 0, left: RULE.forget });
+    return RULE.splash[Math.min(s.n++, RULE.splash.length - 1)];
+  }
 
   function step(tg, dt, deal) {
     const b = tg.burn;
@@ -50,10 +56,10 @@
       add: spot => list.push({ x: spot.x, y: spot.y, t: 0 }),
       update(dt) { for (let i = list.length - 1; i >= 0; i--) if ((list[i].t += dt) >= BURST.frames / BURST.fps) list.splice(i, 1); },
       // for the y-sorted draw list: just in front of the enemy it came from
-      items: (ctx, camX, VH, H) => list.map(a => ({ y: a.y + 1e-3, fn: () => frame(ctx, 'burst_void', BURST, Math.floor(a.t * BURST.fps), a.x - camX, a.y * VH - H * BURST.up, H * BURST.size) })),
+      items: (ctx, camX, VH) => list.map(a => ({ y: a.y + 1e-3, fn: () => frame(ctx, 'burst_void', BURST, Math.floor(a.t * BURST.fps), a.x - camX, a.y * VH - BURST.up, BURST.size) })),
       clear() { list.length = 0; },
     };
   }
 
-  window.FRBurn = { sheets: () => [image('burn_void'), image('burst_void')], RULE, ignite, step, amount, full, near, flames, bursts };
+  window.FRBurn = { sheets: () => [image('burn_void'), image('burst_void')], RULE, ignite, step, amount, full, near, splash, flames, bursts };
 })();

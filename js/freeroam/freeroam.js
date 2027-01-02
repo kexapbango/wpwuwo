@@ -1,5 +1,5 @@
 // Free Roam: the side-scrolling screen, its HUD, the player's actions and the frame loop. Input is in fr_input.js, drawing in fr_draw.js,
-// enemies on screen in fr_foes.js, two players in fr_coop.js. Combat rules (hero stats, damage, abilities) are in js/freeroam/fr_combat.js, enemies in js/freeroam/fr_enemy.js.
+// enemies on screen in fr_enemy_field.js, two players in fr_coop.js. Combat rules (hero stats, damage, abilities) are in js/freeroam/fr_combat.js, enemies in js/freeroam/fr_enemy.js.
 // Entry button is placed beside Expedition (#hQuick).
 (function () {
   const WORLD_LEN = 3800;
@@ -253,11 +253,11 @@
   const btnSwap = document.getElementById('frSwap'), cmdEl = document.getElementById('frCmd'), dotsEl = document.getElementById('frDots');
   document.getElementById('frExit').onclick = close;
 
-  const { ENEMY_DEFS, DUMMY_DEFS, GROUP_DEFS, MODES, goblin, make } = FRFoes;
+  const { ENEMY_DEFS, DUMMY_DEFS, GROUP_DEFS, MODES, goblin, make } = FREnemyField;
   let mode = 'group';
   const targets = MODES[mode].map(make);      // shared with the shots, the rules and the panels: change it in place
-  // 24 fps flipbooks, pivot (ax, ay) on the ground; size = drawn px per cell px, as a share of the screen height
-  const SMITE_FX = { smite: { src: 'assets/fx/smite.webp', fw: 360, fh: 480, cols: 8, n: 56, ax: 180, ay: 408, size: .95 / 480 }, judge: { src: 'assets/fx/smite_judgement.webp', fw: 400, fh: 320, cols: 10, n: 74, ax: 200, ay: 272, size: 1 / 385 } };
+  // 24 fps flipbooks, pivot (ax, ay) on the ground; u = world px per cell px, so the ground cracks match the Smite's full-damage width
+  const SMITE_FX = { smite: { src: 'assets/fx/smite.webp', fw: 360, fh: 480, cols: 8, n: 56, ax: 180, ay: 408, u: 270 / 241 }, judge: { src: 'assets/fx/smite_judgement.webp', fw: 400, fh: 320, cols: 10, n: 74, ax: 200, ay: 272, u: 390 / 251 } };
   for (const f of Object.values(SMITE_FX)) { f.img = new Image(); f.img.src = f.src + '?v=' + VER; }
 
   // State
@@ -345,10 +345,15 @@
 
   const fx = FRShots.create({ targets, land: (shot, tg, dir) => fr.land(shot, tg, dir), dust: (x, y) => spawnDust(x, y, 4, '#d8c49a') });
 
-  const pillars = FRPillar.create(targets);
+  const pillars = FRPillar.create(targets, inColumn => crows.scorch(inColumn));
   const bursts = FRBurn.bursts();
-  // Corvin's servants (rank 5): raised by whichever of you has the ability
-  const crowOwner = () => fr.p && fr.p.servant ? { fight: fr, x: p.x, y: p.y, facing: p.facing } : ally.on && ally.fight.p && ally.fight.p.servant ? { fight: ally.fight, x: ally.x, y: ally.y, facing: ally.facing } : null;
+  // Corvin's servants (rank 5): raised by whichever of you has the ability. view = the screen of the one who plays him
+  const crowOwner = () => {
+    const mine = !!(fr.p && fr.p.servant);
+    if (!mine && !(ally.on && ally.fight.p && ally.fight.p.servant)) return null;
+    const who = mine ? p : ally, l = !mine && coop.friend ? ally.x - VW / 2 : camX;      // a friend's camera follows him
+    return { fight: mine ? fr : ally.fight, x: who.x, y: who.y, facing: who.facing, view: { l, r: l + VW } };
+  };
   const crows = FRCrow.create({
     targets, owner: crowOwner,
     float: (c, text, color) => addFloat(c.x, c.y - 0.13, text, color),
@@ -363,7 +368,12 @@
     blast(spot, build) {
       bursts.add(spot);
       const f = (crowOwner() || { fight: fr }).fight;
-      for (const t of targets) if (!t.dead && FRBurn.near(spot, t)) { f.sear(t, FRBurn.amount(build, t, FRBurn.full(), !!t.burn), true); f.kindle(t, build); }
+      // a burst with no burning enemy of its own: the nearest takes all of it, the others a splash share; each gets a stack
+      const far = t => Math.hypot(t.x - spot.x, (t.y - spot.y) / FRMove.lane(1));
+      targets.filter(t => !t.dead && FRBurn.near(spot, t)).sort((a, b) => far(a) - far(b)).forEach((t, i) => {
+        if (t.dead) return;
+        f.sear(t, FRBurn.amount(build, t, FRBurn.full() * (i ? FRBurn.splash(t) : 1), !!t.burn), true); f.kindle(t, build);
+      });
     },
   });
   function fell(tg) { tg.dead = true; tg.deadT = 0; tg.respawnT = 2.2; spawnDust(tg.x, tg.y, 14, '#f5d98e'); crows.slain(tg); }
@@ -493,8 +503,8 @@
     }),
   });
 
-  // enemies: their shots, hits and drawing (fr_foes.js)
-  const foes = FRFoes.create({ ctx, targets, p, ally, fr, fx, crows, spawnDust, addFloat, doShake, scaleAt, HERO_SCALE, WORLD_LEN, LANE_TOP, friend: () => coop.friend });
+  // enemies: their shots, hits and drawing (fr_enemy_field.js)
+  const foes = FREnemyField.create({ ctx, targets, p, ally, fr, fx, crows, spawnDust, addFloat, doShake, scaleAt, HERO_SCALE, WORLD_LEN, LANE_TOP, friend: () => coop.friend });
   const { react, strike, lagOf, parry, foeShoot, foeArrowStep, foeOrbStep, foeArrows, foeOrbs, keyOf, count, addFoe } = foes;
 
   // you take over the companion; he takes over your hero
@@ -1001,7 +1011,7 @@
   FRLive.mount({ root, info() {
     const n = (...a) => a.reduce((t, x) => t + x.length, 0), both = k => n(fx[k], allyFx[k]);
     return { enemies: targets.filter(t => !t.dead).length, attack: p.act && p.act.kind === 'attack' ? 1 : 0, skill: p.act && p.act.kind === 'skill' ? 1 : 0,
-      'two-player': coop.guest || coop.friend ? 1 : 0, pillar: n(pillars.items(ctx, camX, VH, H)), 'burn burst': n(bursts.items(ctx, camX, VH, H)), crows: n(crows.items(ctx, camX, VH, H, scaleAt)),
+      'two-player': coop.guest || coop.friend ? 1 : 0, pillar: n(pillars.items(ctx, camX, VH)), 'burn burst': n(bursts.items(ctx, camX, VH)), crows: n(crows.items(ctx, camX, VH, H, scaleAt)),
       smite: n(bolts), slash: both('slashes'), shot: both('shots'), thrust: both('thrusts'), flash: both('flashes'), 'sword arc': n(slashes), dust: n(dust), numbers: n(floats), 'enemy shot': n(foeArrows, foeOrbs) };
   } });
 

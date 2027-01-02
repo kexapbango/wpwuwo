@@ -150,8 +150,12 @@
       a.low = a.low ? share <= NEAR.ok : share < NEAR.low;
       a.help = a.help ? mine <= NEAR.ok : mine < NEAR.low;
 
-      // a heavy's area swing: anyone but a tank gets out
-      const area = !tank && foes().find(t => t.st === 'windup' && t.kind && t.kind.area && (a.x - t.x) * t.facing > -30 && Math.abs(a.x - t.x) <= FREnemy.AI.reach + 10 && Math.abs(a.y - t.y) <= FREnemy.AI.lane);
+      // a heavy's area swing: anyone but a tank gets out. The Boar King's is long: he dashes just before it lands, so he does not walk back under it
+      const area = !tank && foes().find(t => {
+        if (t.st !== 'windup') return false;
+        const m = t.boss ? t.move === 'heavy' && FRBoss.left(t) <= .3 && FRBoss.RULE.big : t.kind && t.kind.area && FREnemy.AI, d = (a.x - t.x) * t.facing;
+        return m && d > (t.boss ? -40 : -30) && d <= m.reach + 10 && Math.abs(a.y - t.y) <= m.lane;
+      });
       if (area && dash(away(area), 0)) return;
 
       const chasers = after();

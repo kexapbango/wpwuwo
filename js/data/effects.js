@@ -12,7 +12,6 @@ const EFF_IC = {
 };
 const EFFECTS = {
   burn:    { n: 'Burning',       ic: 'flame',  col: '#ff8a3d' },
-  slow:    { n: 'Slowed',        ic: 'chev',   col: '#9fd0ff' },
   foeStun: { n: 'Stunned',       ic: 'star',   col: '#ffd23f' },
   vuln:  { n: 'Exposed',   ic: 'target', col: '#ff7a59' },
   para:  { n: 'Paralyzed', ic: 'bolt',   col: '#ffe14d' },

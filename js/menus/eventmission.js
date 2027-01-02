@@ -70,7 +70,6 @@
   if (shop) new MutationObserver(() => { const on = shop.classList.contains('on'); if (on && !was) { tally().shop = 1; save(); K.tabDot(); } was = on; }).observe(shop, { attributes: true, attributeFilter: ['class'] });
   const redo = () => { save(); K.render(); K.tabDot(); };
   const dbg = window.evDebug || (window.evDebug = {});
-  dbg.tokens = () => { S.etok = (S.etok || 0) + 100; save(); showStats(); };
   dbg.resetMissions = () => { S.em = null; tally(); redo(); };
   dbg.doneMissions = () => { const o = tally(); o.shop = 1; o.draw = 1; redo(); };
 })();

@@ -31,7 +31,7 @@ function expPoolHtml() {          // what a trip can bring, from the same number
   const mats = Object.entries(T.EXP_MATS).map(([k, [lo, hi]]) => `<span><img src="assets/items/goods/${k}.svg?v=${VER}" alt="">${EXP_MATN[k]} ${lo}-${hi}</span>`).join('');
   const rar = GEAR_DROP.map((w, r) => `<span style="color:${gearRar(r).color}">${gearRar(r).name} ${expPct(100 * w / sum)}</span>`).join('');
   const items = GSLOTS.map(sl => { const ids = pool.filter(id => GEAR[id].slot === sl);
-    return `<h4>${GSLOT_NAME[sl]}</h4><div class="xpg">${ids.map(id => `<figure><img src="${gearIcon(id, 0)}?v=${VER}" alt=""><figcaption>${GEAR[id].name}<b>${each}</b></figcaption></figure>`).join('')}</div>`; }).join('');
+    return `<h4>${GSLOT_NAME[sl]}</h4><div class="xpg">${ids.map(id => `<figure><img src="${gearIcon(id, 0)}?v=${VER}" style="filter:${gearTint(id)}" alt=""><figcaption>${GEAR[id].name}<b>${each}</b></figcaption></figure>`).join('')}</div>`; }).join('');
   return `<div id="expPool"><h4>Materials, every trip</h4><div class="xpr">${mats}</div>
     <h4>Gear: ${T.EXP_ROLLS} tries, ${expPct(100 * T.EXP_P)} each</h4><div class="xpr">${rar}</div>
     <p>The rate under an item is its share of the gear found. A weapon or shield gets one of ${GDESIGNS} designs, equally likely. A Legendary weapon or off-hand is a named one.</p>${items}</div>`;

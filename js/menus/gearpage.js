@@ -7,7 +7,7 @@ const gMsg = t => { const m = $('gMsg'); if (m) m.textContent = t || ''; };
 const GROW = ['weapon', 'armor', 'head', 'acc', 'boots', 'off'];   // slot order of the row and the filter
 let gInfOn = false;              // See information: a tap on an item opens its window instead of picking it
 let gDetOn = false;              // See Details: the bag and the hero's Gear tab show each item as a card (name and stat rows), same switch in both
-const GSI = { atkf: 'atk', hpf: 'maxhp', pdef: 'def', dr: 'def', block: 'def', resil: 'def', ppen: 'pen', mpen: 'pen', combo: 'spd', acc: 'crit', steal: 'maxhp', vamp: 'mp', rgn: 'maxhp' };      // gear stats that borrow another stat's icon
+const GSI = { atkf: 'atk', hpf: 'maxhp', dr: 'def', block: 'def', resil: 'def', ppen: 'pen', mpen: 'pen', combo: 'spd', acc: 'crit', steal: 'maxhp', vamp: 'mp', rgn: 'maxhp' };      // gear stats that borrow another stat's icon
 function gCell(s, i, sel, tint) {          // one bag square (or, with See Details, a card: picture, name, one row per stat)
   const rc = gearRar(s.r).color, slot = GEAR[s.id].slot, n = s.n > 1 ? `<b>\u00d7${s.n}</b>` : '';
   const st = `border-color:${rc}` + (tint ? `;background:linear-gradient(155deg,${rc}55,#2c3342 72%)` : '');
@@ -113,7 +113,7 @@ function drawSwap(i) {          // the list of stats small stat i can become, wi
   const h = gH(), it = gSel.slot ? (S.gear.eq[h.id] || {})[gSel.slot] : gearCopy(S.gear.bag[gSel.i], gSel.j || 0);
   const cost = i < 0 ? GSWAP.main : GSWAP.cost, st = gearStats(it), now = i < 0 ? st.find(s => s.m2) : st.filter((s, n) => n && !s.m2)[i];
   $('gPick').innerHTML = `<small>Swap ${gearLine(now)} for another stat.<br>${GSWAP.currency} needed: ${cost} (you have ${reforge()}).</small> <button class="gsw" data-x="1">Cancel</button><div>` +
-    gearSwapList(it, i).map(k => `<button class="gsw" data-k="${k}" data-i="${i}"${reforge() < cost ? ' disabled' : ''}>${gearLine({ stat: k, v: i < 0 ? gearMainV(it.id, it, k, gearU(it)).v : gearSmall(it.id, k, it.r) })}</button>`).join('') + '</div>';
+    gearSwapList(it, i).map(k => `<button class="gsw" data-k="${k}" data-i="${i}"${reforge() < cost ? ' disabled' : ''}>${gearLine({ stat: k, v: i < 0 ? gearMainV(it.id, it, k, gearU(it)).v : gearSmall(it.id, k, it.r, gearU(it)) })}</button>`).join('') + '</div>';
 }
 $('gearOv').querySelector('.box').addEventListener('click', e => {
   const b = e.target.closest('.gsw'); if (!b) return;
@@ -258,7 +258,7 @@ function gVal(s, k, base) {          // what an item is sorted by; percentages c
   if (k === 'acq') return s.q || 0;
   if (k === 'upg') return gearU(s) * 10 + s.r;
   return gearStats(s.c ? gearCopy(s) : s).reduce((t, x) => t + (k === 'atk' ? x.stat === 'atk' ? x.v * base.atk : x.stat === 'atkf' ? x.v : 0
-    : k === 'hp' ? x.stat === 'maxhp' ? x.v * base.maxhp : x.stat === 'hpf' ? x.v : 0 : x.stat === 'def' ? x.v : x.stat === 'pdef' || x.stat === 'mdef' ? x.v / 2 : 0), 0);
+    : k === 'hp' ? x.stat === 'maxhp' ? x.v * base.maxhp : x.stat === 'hpf' ? x.v : 0 : x.stat === 'def' || x.stat === 'mdef' ? x.v : 0), 0);
 }
 const gSorted = (h, idx) => { const b = heroBase(h); return idx.map(i => [i, gVal(S.gear.bag[i], gSort.k, b)]).sort((x, y) => (gSort.asc ? x[1] - y[1] : y[1] - x[1]) || y[0] - x[0]).map(x => x[0]); };
 const gNoFilt = () => ({ slot: [], r: [], u: [], main: [], opt: [], others: true, locked: false });

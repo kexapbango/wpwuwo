@@ -19,7 +19,7 @@
     const { p, ally, fr, targets } = c;
     const BODY = ['x', 'y', 'z', 'facing', 'anim', 'animT', 'loop', 'hurtT', 'legs'];
     const FIGHT = ['hp', 'down', 'guard', 'stealth', 'enhT', 'healT'];
-    const FOE = ['id', 'name', 'sc', 'ai', 'x', 'y', 'facing', 'curHp', 'hp', 'lv', 'tier', 'st', 'stT', 'moving', 'walkT', 'rush', 'dead', 'deadT', 'flash', 'hurtT', 'atkT', 'off', 'animT', 'stunT', 'vulnT', 'paraT', 'blindT', 'tauntT', 'slowT', 'slow', 'calm', 'sus', 'alertT', 'boss', 'move', 'parryT', 'flinchT', 'gait', 'leanT', 'lineY', 'blade', 'left', 'mad', 'spark'];
+    const FOE = ['id', 'name', 'sc', 'ai', 'x', 'y', 'facing', 'curHp', 'hp', 'lv', 'tier', 'st', 'stT', 'moving', 'walkT', 'rush', 'dead', 'deadT', 'flash', 'hurtT', 'atkT', 'off', 'animT', 'stunT', 'vulnT', 'paraT', 'blindT', 'tauntT', 'calm', 'sus', 'alertT', 'boss', 'move', 'parryT', 'flinchT', 'gait', 'leanT', 'lineY', 'blade', 'left', 'mad', 'spark'];
     const pick = (o, keys) => keys.map(k => o[k]);
     const put = (o, keys, v) => { keys.forEach((k, i) => { o[k] = v[i]; }); return o; };
     const refill = (list, items) => { list.length = 0; list.push(...items); };

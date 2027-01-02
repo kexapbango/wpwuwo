@@ -95,36 +95,39 @@
     {   // 3rd Oracle
       stat: 'smite',
       skill: {
-        label: 'SMITE', cd: 8, stun: 1.5, debuff: 4.5, range: 560,
+        label: 'SMITE', cd: 9, stun: 1.5, debuff: 2.5, range: 560,      // a Judgement's stun and debuffs are twice these
         ally: { busy: .5 },      // a companion casts it unprompted, when an enemy its command chose is in reach (s = the cast time)
-        // [DRAFT] half width along the road (full size, FRMove.full) and depth. Inside r / judge: all of it. Out to the outer size: half damage, stun and debuffs
-        area: { r: 115, judge: 175, ry: .09, outer: 200, outerJudge: 300, outerRy: .14 },
+        // world px. The ground cracks take all of it: w / judge = their width, up / down = how far they reach behind and in front of the
+        // spot (j.. = Judgement). The rest of the splash box (splash wide, sy = half depth [DRAFT]) takes `share` of damage, stun and debuffs
+        area: { w: 270, up: 12, down: 26, judge: 390, jup: 19, jdown: 37, splash: 1000, splashJudge: 1500, sy: 80, share: .3 },
         // c.targets = what it can be aimed at, c.area = what it can hit (default: the same)
         cast(c) {
           const F = c.F, p = F.p, { facing } = c, area = c.area || c.targets;
           // the enemy with the highest ATK; a tie goes to the one with more enemies around it
-          const reach = this.area, main = FRTarget.pick(c, this.range, t => t.atk, t => FRTarget.covered(area, t, FRMove.full(reach.outer), reach.outerRy));
+          const A = this.area, main = FRTarget.pick(c, this.range, t => t.atk, t => FRTarget.covered(area, t, A.splash / 2, FRMove.lane(A.sy)));
           if (!main) { c.float('No target', '#c9c2b0'); return false; }
           const judge = Math.random() < (p.smJudge || .3) || (p.smite.guar && !!F.k.smiteFail);
           F.k.smiteFail = !judge;
           // it is cast where he stands now and stays there: whoever is inside when it lands takes it, so it can be walked out of
-          const spot = { x: main.x, y: main.y }, A = this.area, r = FRMove.full(judge ? A.judge : A.r), out = FRMove.full(judge ? A.outerJudge : A.outer);
+          const spot = { x: main.x, y: main.y }, twice = judge ? 2 : 1;
+          const half = (judge ? A.judge : A.w) / 2, up = judge ? A.jup : A.up, down = judge ? A.jdown : A.down, box = (judge ? A.splashJudge : A.splash) / 2;
           c.smiteFx(spot, judge);
           c.later(SmiteFX.HIT[judge ? 'judge' : 'smite'], () => {
-            const inside = (t, w, d) => Math.abs(t.x - spot.x) <= w && Math.abs(t.y - spot.y) <= d;
-            const foes = area.filter(t => !t.dead && inside(t, out, A.outerRy));
-            const share = new Map(foes.map(t => [t, inside(t, r, A.ry) ? 1 : .5]));      // fixed at the hit
+            const dx = t => Math.abs(t.x - spot.x), dy = t => t.y - spot.y;
+            const cracks = t => dx(t) <= half && dy(t) >= -FRMove.lane(up) && dy(t) <= FRMove.lane(down);
+            const foes = area.filter(t => !t.dead && (cracks(t) || dx(t) <= box && Math.abs(dy(t)) <= FRMove.lane(A.sy)));
+            const share = new Map(foes.map(t => [t, cracks(t) ? 1 : A.share]));      // fixed at the hit
             if (!foes.length) { c.floatOn(spot, 'Missed!', '#c9c2b0'); return; }
             const afflict = (t, sec) => {
               let resisted = 0;
               for (const k of ['vulnT', 'paraT', 'blindT']) { if (Math.random() < t.eres) resisted++; else t[k] = Math.max(t[k], sec); }
               if (resisted) c.floatOn(t, 'Resisted!', '#9fe3ff');
             };
-            if (judge) foes.forEach(t => afflict(t, this.debuff * share.get(t)));      // before the damage, so Exposed raises the Smite
-            const ign = penOf(p, 'mag'), mul = p.smite.mul * (1 + p.skdmg + p.smdmg) * (judge ? 2 : 1);      // a Judgement is twice a Smite
+            if (judge) foes.forEach(t => afflict(t, this.debuff * twice * share.get(t)));      // before the damage, so Exposed raises the Smite
+            const ign = penOf(p, 'mag'), mul = p.smite.mul * (1 + p.skdmg + p.smdmg) * twice;      // a Judgement is twice a Smite
             for (const t of foes) {
               if (t.dead || c.missed(t, p)) continue;
-              const dmg = Math.max(1, Math.round(reduceT(Math.max(p.atk, p.mp) * mul * rand(.9, 1.1), t.def * (1 - ign), t.mdef * (1 - ign), 'mag', 0)
+              const dmg = Math.max(1, Math.round(reduceT(Math.max(p.atk, p.mp) * mul * rand(.9, 1.1), t.def * (1 - Math.min(1, ign)), t.mdef * (1 - Math.min(1, ign)), 'mag', 0)
                 * domOut(p, t) * (t.vulnT > 0 ? 1.2 : 1) * share.get(t)));
               c.damage(t, dmg, dmg + domTag(), DMG_COL.mag, true, facing);
               const hv = dmg * (p.vamp + p.smvamp); if (hv) c.heal(hv);
@@ -132,7 +135,7 @@
             for (const t of foes) {
               if (t.dead) continue;
               if (Math.random() < t.resil) c.floatOn(t, 'Resisted!', '#9fe3ff');
-              else { t.stunT = Math.max(t.stunT, this.stun * share.get(t)); c.floatOn(t, 'Stunned!', '#fff3a0'); }
+              else { t.stunT = Math.max(t.stunT, this.stun * twice * share.get(t)); c.floatOn(t, 'Stunned!', '#fff3a0'); }
             }
           });
         },
@@ -142,22 +145,26 @@
     {   // Corvin: Void Pillar, then the pink sword. js/freeroam/fr_pillar.js shows the pillar and times its hits
       stat: 'pillar',
       skill: {
-        label: 'PILLAR', cd: 12, enh: 5, range: 560, slow: { hit: .05, basic: .1 },      // enh = seconds of pink sword and slash
+        label: 'PILLAR', cd: 12, enh: 5, range: 560,      // enh = seconds of pink sword and slash
         ally: { busy: .32 },      // a companion casts it too, when an enemy his command chose is in reach (s = the cast time)
-        // cast where it catches the most enemies (bosses are not pulled); the hits count as skill
+        // cast where its pull catches the most enemies, then where the column covers the most; the hits count as skill
         cast(c) {
           const { F } = c, area = c.area || c.targets;
-          const tg = FRTarget.pick(c, this.range, t => FRTarget.covered(area.filter(e => !e.boss), t, FRMove.full(FRPillar.RULE.r), FRPillar.RULE.ry));
+          const R = FRPillar.RULE, count = (t, w, d) => FRTarget.covered(area, t, w / 2, FRMove.lane(d / 2));
+          const tg = FRTarget.pick(c, this.range, t => count(t, R.pw, R.pd), t => count(t, R.w, R.d));
           if (!tg) { c.float('No target', '#c9c2b0'); return false; }
           F.enhT = this.enh; c.touch(); c.float('Void Pillar!', '#ff5fb4');
           c.pillarFx({ x: tg.x, y: tg.y }, t => {
             const { st, stT } = t;
-            c.land(Object.assign(c.shot({ mul: F.p.pillar }), { slow: this.slow.hit, burn: true }), t, 0);
+            c.land(Object.assign(c.shot({ mul: F.p.pillar }), { burn: true }), t, 0);
             if (t.ai) Object.assign(t, { st, stT });      // no flinch: ten in 3 s would lock him
           });
         },
       },
-      onShot(c, s) { if (c.F.enhT > 0) Object.assign(s, { slow: this.skill.slow.basic, burn: true }); },
+      onShot(c, s) {
+        c.F.k.signal = true;      // a basic attack, hit or not, sends the crows in (fr_crow.js)
+        if (c.F.enhT > 0) s.burn = true;
+      },
       tick(c, dt) { if (c.F.enhT > 0) c.F.enhT = Math.max(0, c.F.enhT - dt); },
       text(c) { return c.F.skillCd > 0 ? `Void Pillar: ${c.F.skillCd.toFixed(1)} s` : 'Void Pillar: ready'; },
     },

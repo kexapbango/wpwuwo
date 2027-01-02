@@ -17,11 +17,13 @@
   }
   // a big area skill keeps its full size: its width and art are divided by size(), which the world's drawing multiplies back
   const full = v => v / size();
+  // world px of depth as a share of the screen height (y): blast areas keep one size on every screen
+  const lane = px => px * size() / window.innerHeight;
   // one step of walking: v = the stick's share of full speed, speed = full speed (px/s), k = Movement Speed x haste x seconds
   // x is in px, y a share of the screen height
   const step = (v, speed, k, height) => ({ x: v.x * speed * k, y: v.y * speed * depth() * k / height });
   // kept on the road: len = its length, top / bot = the lanes
   const clampX = (x, len) => Math.max(60, Math.min(len - 60, x));
   const clampY = (y, top, bot) => Math.max(top, Math.min(bot, y));
-  window.FRMove = { WALK, size, depth, gait, stroll, full, step, clampX, clampY };
+  window.FRMove = { WALK, size, depth, gait, stroll, full, lane, step, clampX, clampY };
 })();
